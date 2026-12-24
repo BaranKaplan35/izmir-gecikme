@@ -19,6 +19,7 @@ class IzleyiciTest {
             .map { K(f.parse(it[0])!!.time, it[1].toInt(), it[2].toInt(), it[3].toInt(), it[4], it[5]) }.sortedBy { it.t }.toList()
         val model = Model(JSONObject(dosya("uygulama/model.json").readText()))
         val pay = ArrayList<Double>()
+        val kapanis = ArrayList<Double>()
         var kacan = 0
         var sefer = 0
         for ((_, l) in hepsi.groupBy { Triple(it.hat, it.oto, it.yon) }) {
@@ -57,8 +58,11 @@ class IzleyiciTest {
                 }
                 if (uyari == null || uyari > gercek) kacan++ else pay.add((gercek - uyari) / 60_000.0)
                 assertTrue("takip kapanmadı", bitti)
+                kapanis.add((t - gercek) / 60_000.0)
             }
         }
+        kapanis.sort()
+        println("Takip, otobüs durağa vardıktan sonra kapandı (dk): ortanca %.1f, onda dokuzu %.1f, en çok %.1f, vardığından önce kapanan %d".format(kapanis[kapanis.size / 2], kapanis[kapanis.size * 9 / 10], kapanis.last(), kapanis.count { it < 0 }))
         pay.sort()
         println("Kayıttan %d durak. Uyarı durağa varmadan önce geldi: %d, geç kaldı: %d. Öncelik (dk): en az %.1f, onda biri %.1f, ortanca %.1f, onda dokuzu %.1f, en çok %.1f".format(sefer, pay.size, kacan, pay.first(), pay[pay.size / 10], pay[pay.size / 2], pay[pay.size * 9 / 10], pay.last()))
         assertTrue(sefer > 10)

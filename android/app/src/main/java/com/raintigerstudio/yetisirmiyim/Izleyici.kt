@@ -49,16 +49,20 @@ class Izleyici(private val veri: Veri, private val model: Model, val istek: Iste
     private var hazirlandi = 0L
     private var inDendi = false
     private var koptuDendi = false
+    private var dondu = false                            // otobüs karşı yönde görünüyor: son durağa varmış
 
     /** Belediye servisinin cevabı */
     fun belediye(ham: JSONArray, t: Long) {
         var en: Double? = null
+        var karsi = false
         for (i in 0 until ham.length()) {
             val o = ham.getJSONObject(i)
-            if (o.getInt("OtobusId") != istek.oto || (if (o.getInt("Yon") == 1) 1 else 2) != istek.yon) continue
+            if (o.getInt("OtobusId") != istek.oto) continue
+            if ((if (o.getInt("Yon") == 1) 1 else 2) != istek.yon) { karsi = true; continue }
             val s = yol.yer(sayi(o.get("KoorX")), sayi(o.get("KoorY")), oto?.s) ?: continue
             if (en == null || abs(s - (oto?.s ?: s)) < abs(en - (oto?.s ?: s))) en = s
         }
+        dondu = en == null && karsi && oto.let { it != null && it.s > istek.hedef * 0.6 }
         if (en == null) return
         val o = oto
         if (o != null && en < o.s - 400) return          // geri gitmez; yanlış okunan yer
@@ -96,6 +100,7 @@ class Izleyici(private val veri: Veri, private val model: Model, val istek: Iste
         // Belediyenin verisi bazen dakikalarca susuyor ama otobüs gidiyor. İnme uyarısı bu süreyi de sayar; erken çalması geç kalmasından iyidir.
         var yakin = false
         var tahmini = 0.0
+        var asti = false                                 // hesaba göre durağı dört dakikadan çok önce geçmiş olmalı
         if (n.s < 150) {
             val k = veri.kalkislar(istek.hat, istek.yon, z.tarife).firstOrNull { it >= z.dk - 2 } ?: z.dk
             val m = model.varis(yol.ad, t, 0.0, istek.hedef, null)
@@ -107,6 +112,7 @@ class Izleyici(private val veri: Veri, private val model: Model, val istek: Iste
             val sessiz = min(360.0, (t - n.t) / 1000.0)
             yakin = m.orta - sessiz <= ORTA_KALA || m.en - sessiz <= EN_KALA
             tahmini = max(0.0, m.orta - sessiz) / 60
+            asti = (t - n.t) / 1000.0 - m.orta > 240
         }
         val sim = tahmin(n, t)
         val kalan = istek.hedef - sim
@@ -144,7 +150,7 @@ class Izleyici(private val veri: Veri, private val model: Model, val istek: Iste
         }
 
         // İnme uyarısı: yaklaşık üç dakika kala, bir de telefon otobüsün içindeyse durağın hemen önünde
-        val inis = if (kendi && kalan <= 130 && !inDendi) "Burada in: ${istek.durak}" else if (hazirlandi == 0L && n.s >= 150 && (yakin || kalan <= 500)) "İnmeye hazırlan: ${istek.durak}" else null
+        val inis = if (kendi && kalan <= 130 && !inDendi) "Burada in: ${istek.durak}" else if (hazirlandi == 0L && n.s >= 150 && (yakin || kalan <= 500 || dondu)) "İnmeye hazırlan: ${istek.durak}" else null
         if (inis != null) {
             if (kendi && kalan <= 130) inDendi = true
             if (hazirlandi == 0L) hazirlandi = t
@@ -152,7 +158,7 @@ class Izleyici(private val veri: Veri, private val model: Model, val istek: Iste
         }
         uyari = uyari ?: kopukMu(t)
 
-        val gecti = n.s > istek.hedef + 60 || (hazirlandi > 0 && t - hazirlandi > 900_000) || t - sonVeri > 1_200_000 || t - basla > 3 * 3_600_000L
+        val gecti = n.s > istek.hedef + 60 || (hazirlandi > 0 && (asti || dondu || t - hazirlandi > 900_000)) || t - sonVeri > 1_200_000 || t - basla > 3 * 3_600_000L
         val baslik = when { istek.metro -> if (aralik != null) "Metro bekletmez" else "Metro yok"; h == null -> "Tren kalmadı"; hal == Hal.YESIL -> "Yetişirsin"; hal == Hal.SARI -> "Ucu ucuna"; else -> "Yetişemezsin" }
         val yer = if (dk <= 0) "${istek.durak} durağındasın." else "${istek.durak} ${sureYaz(dk)} sonra."
         val sustu = ((t - sonVeri) / 60_000.0).roundToInt()

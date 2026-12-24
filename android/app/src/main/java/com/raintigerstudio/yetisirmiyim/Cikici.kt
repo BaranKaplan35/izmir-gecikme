@@ -40,6 +40,7 @@ class Cikici(private val istek: CikIstek, model0: Model, private val basla: Long
     var no = 0; private set
     private var sonGorus = 0L
     private var sonOkuma = 0L
+    private var bekleyen = -1                            // son cevapta ilk durakta duran otobüs; -1 bilinmiyor
     private var hazirDendi = false
     private var yokDendi = false
     private var soylenen = 0L                            // en son haber verilen çıkış anı
@@ -49,6 +50,7 @@ class Cikici(private val istek: CikIstek, model0: Model, private val basla: Long
         val y = yol ?: return
         sonOkuma = t
         var en: Triple<Int, Double, Double>? = null      // otobüs, yer, tarifedeki seferden sapma
+        bekleyen = if (ham.length() == 0) -1 else (0 until ham.length()).count { i -> ham.getJSONObject(i).let { y.ilkeUzak(sayi(it.get("KoorX")), sayi(it.get("KoorY"))) < 250 } }
         for (i in 0 until ham.length()) {
             val o = ham.getJSONObject(i)
             if ((if (o.getInt("Yon") == 1) 1 else 2) != istek.yon) continue
@@ -83,13 +85,20 @@ class Cikici(private val istek: CikIstek, model0: Model, private val basla: Long
             val kay = ((durakta - istek.kalk) / 60_000.0).roundToInt()
             nerede = if (kay >= 2) "${istek.ad} $kay dakika geç geliyor. " else if (kay <= -2) "${istek.ad} ${-kay} dakika erken geliyor. " else "${istek.ad} vaktinde geliyor. "
         }
+        // Kalkışa az kala ilk durağa bakılır: kayıtlarımızda orada otobüs yoksa sefer çoğu kez görünmedi (model/genel.py ilk_durak)
+        val taze = t - sonOkuma < 150_000
+        if (n == null && istek.hat != 0 && taze && istek.kalkis - t in -150_000L..480_000L) nerede = when {
+            bekleyen > 0 -> "${istek.ad} ilk durakta bekliyor. "
+            bekleyen == 0 -> "İlk durakta ${istek.ad} görünmüyor, sefer yapılmayabilir. " + (if (istek.sonraki.isEmpty()) "" else "Sonraki ${istek.sonraki}. ")
+            else -> ""
+        }
         // Kalkış saati geçti, servis çalışıyor ama otobüs yolda yok: şu anda kalksa bile durağa bu kadar sürede gelir, o zamana kadar evde beklenir
-        val kalkmadi = n == null && istek.hat != 0 && t > istek.kalkis + 150_000 && t - sonOkuma < 150_000
+        val kalkmadi = n == null && istek.hat != 0 && t > istek.kalkis + 150_000 && taze
         if (kalkmadi) {
             val v = model.varis(k, t, 0.0, istek.s, null)
             val erken = t + (v.en * 1000).toLong() - ((istek.yuru + 1) * 60_000).toLong()
             if (erken > cik) { cik = erken; durakta = t + (v.orta * 1000).toLong() }
-            nerede = "${istek.ad} daha yola çıkmadı. "
+            nerede = if (bekleyen == 0) "${istek.ad} ne yolda ne ilk durakta görünüyor. " else "${istek.ad} daha yola çıkmadı. "
         }
         val gecti = n != null && n.s >= istek.s + 60
         val kala = (cik - t) / 60_000.0

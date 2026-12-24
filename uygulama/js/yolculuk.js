@@ -6,7 +6,7 @@ import { ucretYol } from './plan.js';
 import { ledCiz, ledKapi, ledYazi } from './led.js';
 import { yerSec } from './sec.js';
 
-let O, S = [], sec = null, son = '', hesapNo = 0, hesapT = 0, donusT = null, eskiHal = '';
+let O, S = [], sec = null, son = '', hesapNo = 0, hesapT = 0, hesapHat = new Set(), donusT = null, eskiHal = '';
 const GUNSN = 86400e3;
 const K = { nereden: null, nereye: null, mod: 'cik', saat: 840, gun: 0, ...(bellek.oku().yolculuk || {}) };
 const sakla = () => bellek.yaz({ yolculuk: K });
@@ -73,7 +73,7 @@ function canliKoy(G) {
   const M = new Map(), A = O.A, km = (A.model.kalkis || [0.6, 1.2, 2.3])[1] * 60; if (G.g === 0) for (const [hat, t] of Object.entries(O.C.okundu)) {
     if (Date.now() - t > 150e3) continue; for (const y in A.hatlar[hat]?.yon || {}) {
       const p = A.hatlar[hat].yon[y], d = A.desen[p], oto = O.C.hattaki(+hat, +y).filter(o => o.s > 150 && Date.now() - o.t < 600e3).map(o => { const a = A.sure(d.k, o.s), r = A.pay(d.k, Math.max(20, a)), T = (o.t - G.bas) / 1000; return { K: T - km - a * Math.exp(r[1]), s: o.s, t: T, id: o.id, yok: o.yok }; });
-      M.set(p, { tar: G.tar, t: (t - G.bas) / 1000, oto, bekleyen: O.C.hattaki(+hat, +y).filter(o => o.s <= 150 && Date.now() - o.son < 150e3).length });
+      M.set(p, { tar: G.tar, t: (t - G.bas) / 1000, oto, bekleyen: (O.C.ham[hat] || []).filter(([id, X, Y]) => { const o = O.C.oto.get(id); return Math.hypot(X - A.X[d.N[0]], Y - A.Y[d.N[0]]) < 250 && !(o && o.yon === +y && o.s > 150); }).length, sayi: (O.C.ham[hat] || []).length });
     }
   }
   O.P.canliKoy(M, G.simdi);
@@ -81,7 +81,7 @@ function canliKoy(G) {
 export async function hesapla(sifirla = false) {
   const no = ++hesapNo; if (!O.A) { ciz(); return; } if (sifirla) { S = []; sec = null; donusT = null; son = ''; $('#saat-kutu')?.remove(); ciz(); } const a = yerAc(K.nereden), b = yerAc(K.nereye); if (!a || !b) { S = []; ciz(); return; }
   if (K.mod === 'var' && K.gunT) { const f = Math.round((Date.parse(K.gunT + 'T00:00:00+03:00') - gunBasi()) / GUNSN); K.gun = Math.max(0, f); if (!K.gun) K.gunT = null; }
-  const G = gun(); canliKoy(G); hesapT = Date.now(); const onceki = sec !== null && S[sec] ? S[sec].cik : null, elle = son === 'elle'; let L = [];
+  const G = gun(); canliKoy(G); hesapT = Date.now(); hesapHat = new Set(Object.keys(O.C.okundu)); const onceki = sec !== null && S[sec] ? S[sec].cik : null, elle = son === 'elle'; let L = [];
   const it = K.mod === 'cik' ? O.P.cikisAdim(a, b, G.simdi, G.tar) : O.P.varisAdim(a, b, hedefSn(), G.tar, { enErken: G.simdi - 45 });
   for (;;) { const r = it.next(); if (r.done) break; L = r.value; if (no !== hesapNo) return; if (sifirla || !S.length) { S = L; secim(onceki, elle); ciz(); } await nefes(); if (no !== hesapNo) return; }
   if (!L.length && K.mod === 'var') { L = O.P.cikis(a, b, G.simdi, G.tar, 3); L.gec = true; }
@@ -94,7 +94,12 @@ function secim(onceki, elle) { if (!S.length) { sec = null; return; } const ana 
 export function izlenecek() { const y = S[sec]; if (!y || !O.A) return []; const G = gun(); if (G.g) return []; return [...new Set(y.bacak.filter(b => b.tip === 'otobus' && b.kalk - G.simdi < 4200 && b.var > G.simdi).map(b => b.hat))].slice(0, 3); }
 export const plan = () => (S[sec] ? { y: S[sec], G: gun(), nereden: yerAc(K.nereden), nereye: yerAc(K.nereye) } : null);
 /** Yeni canlı konum geldi ya da vakit geçti: gerekiyorsa yeniden hesapla */
-export function canliGeldi() { if (Date.now() - hesapT > 24e3 && document.body.dataset.ekran === 'yol' && !$('#saat-kutu')) hesapla(); }
+/** Bir hattın canlı verisi ilk kez gelince hemen, sonra yarım dakikada bir yeniden hesaplanır */
+let canliSira = 0;
+export function canliGeldi() {
+  if (document.body.dataset.ekran !== 'yol' || $('#saat-kutu')) return; const g = Date.now() - hesapT, yeni = Object.keys(O.C.okundu).some(h => !hesapHat.has(h));
+  if (g > 24e3 || (yeni && g > 900)) hesapla(); else if (yeni && !canliSira) canliSira = setTimeout(() => { canliSira = 0; canliGeldi(); }, 950 - g);
+}
 
 /* ---------- Çizim ---------- */
 const kisaAd = b => (b.tip === 'otobus' ? String(b.hat) : { izban: 'İZBAN', metro: 'METRO', tramvay: 'TRAM', vapur: 'VAPUR' }[b.tip]);
@@ -123,6 +128,7 @@ function karar(y, G, ilk, hazir) {
   let c = G.g === 1 ? 'Yarın ' : ''; c += ilkB.siklik ? `${G.g === 1 ? arac.toLocaleLowerCase('tr') : arac} ${String(Math.round(ilkB.siklik * 10) / 10).replace('.', ',')} dakikada bir geliyor. ` : `${G.g === 1 ? arac.toLocaleLowerCase('tr') : arac} ${saatEk(st(ilkB.kalk))} ${bin} ${ilkB.tip === 'otobus' ? 'durağında' : ilkB.tip === 'vapur' ? 'önünde' : 'istasyonunda'}. `; if (d <= 60 && d >= 1.5) c = `Yani ${saatEk(st(y.cik))}. ` + c;
   c += `${buyuk(saatEk(st(y.var)))} ${adEk(K.nereye, 'de')}sin`.replace(/([aıou])sin$/, '$1sın'); let hal = halAd(y.p);
   if (kal !== null) { if (S.gec || kal < -1) { hal = 'kirmizi'; return ['Yetişemezsin', `Şimdi çıksan bile ${saatEk(st(y.var))} oradasın, ${dakika(-kal)} geç.`, hal]; } c += kal >= 1 ? `, ${dakika(kal)} erken.` : ', tam vaktinde.'; } else c += '.';
+  if (ilkB.bekliyor === false) c += ' İlk durakta otobüs görünmüyor, sefer yapılmayabilir.';
   const zayif = y.bacak.filter(b => !b.siklik && b.ih < 0.88)[0]; if (hal === 'sari') c += ` Böyle 10 seferin ${UNDE[Math.max(1, Math.min(9, Math.round(y.p * 10)))]} ${K.mod === 'var' ? 'yetişilir' : 'bu saatte varılır'}.`; else if (zayif && zayif.sonraki && K.mod === 'var') c += ` ${zayif.tip === 'izban' ? 'Treni' : zayif.tip === 'otobus' ? zayif.hat + ' numarayı' : 'Aracı'} kaçırsan da sonrakiyle yetişirsin.`;
   return [bas, c, hal];
 }
@@ -136,7 +142,7 @@ const DURAK = b => (b.tip === 'otobus' ? 'durak' : 'istasyon');
 let seritIm = '';
 function serit(y, G) {
   const A = O.A, L = [], dug = (sn, ad, alt, tur = '') => L.push(el('li', { class: `dugum ${tur}` }, el('span', { class: 'saat' }, sn === null ? '' : st(sn)), el('i'), el('div', {}, el('strong', {}, ad), alt ? el('span', {}, alt) : null))), par = (tur, ...ic) => L.push(el('li', { class: `parca ${tur}` }, el('span', { class: 'saat' }), el('i', { html: '' }), el('div', {}, ...ic)));
-  const im = [y.cik, sec, ...y.bacak.flatMap(b => [Math.round(b.kalk / 60), Math.round(b.var / 60), b.canli?.id, b.canli && Math.round(b.canli.s / 60), Math.round(b.ih * 20)]), Math.floor(G.simdi / 30)].join(); if (im === seritIm) return; seritIm = im;
+  const im = [y.cik, sec, ...y.bacak.flatMap(b => [Math.round(b.kalk / 60), Math.round(b.var / 60), b.canli?.id, b.canli && Math.round(b.canli.s / 60), b.bekliyor, Math.round(b.ih * 20)]), Math.floor(G.simdi / 30)].join(); if (im === seritIm) return; seritIm = im;
   dug(y.cik, `${buyuk(adEk(K.nereden, 'den'))} çık`, null, 'uc');
   y.bacak.forEach((b, i) => {
     const yu = Math.round(b.yuru / 60), onc = y.bacak[i - 1], bin = A.adi(b.binN), inn = A.adi(b.inN);
@@ -157,6 +163,7 @@ function serit(y, G) {
 function canliYazi(b, G) {
   if (b.tip !== 'otobus') return null; const d = (b.kalk - G.simdi) / 60;
   if (b.canli) { const o = O.C.oto.get(b.canli.id), Y = O.A.yol(b.hat, b.yon); if (!o || !Y) return null; const n = Y.neresi(O.tahminiYer(o)), kac = Y.durak.filter(q => q[2] > o.s + 60 && q[2] <= O.A.desen[b.p].S[b.bin] + 60).length; return el('p', { class: 'canli' }, `Otobüs şimdi ${n.ad} ${n.var ? 'durağında' : 'yakınında'}${kac > 0 ? `, ${kac} durak geride` : ''}`); }
+  if (b.bekliyor !== undefined && O.C.okundu[b.hat]) return el('p', { class: 'canli' }, b.bekliyor ? `Otobüs ilk durakta bekliyor, ${saatEk(st(b.kalkis))} kalkacak` : `İlk durakta otobüs görünmüyor, ${st(b.kalkis)} seferi yapılmayabilir`);
   if (d < 45 && d > -3 && O.C.okundu[b.hat]) return el('p', { class: 'canli' }, b.kalkis > G.simdi - 60 ? `${st(b.kalkis)} seferi, daha yola çıkmadı` : 'Yolda görünmüyor, tarifeye bakıyorum'); return null;
 }
 function kart(y) {

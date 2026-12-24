@@ -10,7 +10,7 @@ koyu = '--koyu' in A; A = [a for a in A if a != '--koyu']; W, H = int(al('--gen'
 class S(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(S, directory=f'{KOK}/uygulama')); threading.Thread(target=srv.serve_forever, daemon=True).start(); url = f'http://127.0.0.1:{srv.server_port}/'
-KAPI = 8700 + os.getpid() % 900; sahte = subprocess.Popen(['node', f'{KOK}/test/sahte-servis.mjs', str(KAPI), saat], stdout=subprocess.PIPE); sahte.stdout.readline(); t0 = time.time(); bas = dt.datetime.strptime(saat, '%Y-%m-%d %H:%M:%S'); HATA = []
+KAPI = 8700 + os.getpid() % 900; sahte = subprocess.Popen(['node', f'{KOK}/test/sahte-servis.mjs', str(KAPI), saat], stdout=subprocess.PIPE); sahte.stdout.readline(); [urllib.request.urlopen(f'http://127.0.0.1:{KAPI}/hayalet/{h}').read() for h in os.environ.get('HAYALET', '').split(',') if h]; t0 = time.time(); bas = dt.datetime.strptime(saat, '%Y-%m-%d %H:%M:%S'); HATA = []
 SAHTE = """(()=>{let t='';window.__cubuk=[];window.Telefon={surum:()=>3,surumAdi:()=>'0.3',bosluk:()=>'30,22,0',cubuk:(a,b)=>window.__cubuk.push([a,b]),hazir:()=>{},takip:()=>t,takipBaslat:j=>{const o=JSON.parse(j);window.__istek=o;t=JSON.stringify({...o,bildirim:true})},cikBaslat:j=>{const o=JSON.parse(j);window.__cik=o;const d=new Date(o.cik+3*3600e3);t=JSON.stringify({mod:'cik',cikDk:d.getUTCHours()*60+d.getUTCMinutes(),bildirim:true})},takipBitir:()=>{t=''},paylas:()=>{}}})()"""
 EV = {'ad': 'Ev', 'tur': 'dugum', 'kod': [23746, 23747], 'ek': 5, 'duragi': 'Mustafa Fehmi Kubilay'}; IS = {'ad': 'Aliağa İZBAN', 'tur': 'dugum', 'kod': ['1-1']}; KONAK = {'ad': 'Konak iskelesi', 'tur': 'dugum', 'kod': ['4-1']}
 with sync_playwright() as p:

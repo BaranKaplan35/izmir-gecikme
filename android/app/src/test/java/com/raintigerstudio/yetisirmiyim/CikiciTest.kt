@@ -12,10 +12,10 @@ class CikiciTest {
     private val model = Model(JSONObject(dosya("uygulama/model.json").readText()))
     private val hatlar = JSONArray(dosya("android/app/build/hatlar.json").readText())
 
-    private class Sonuc(val bekleme: Double, val yalnizTarife: Double, val hazirlik: Boolean, val bindi: Boolean, val no: Int, val yokHaberi: Boolean, val cikti: Boolean, val yol: Double)
+    private class Sonuc(val bekleme: Double, val yalnizTarife: Double, val hazirlik: Boolean, val bindi: Boolean, val no: Int, val yokHaberi: Boolean, val cikti: Boolean, val yol: Double, val bosHaberi: Boolean, val varHaberi: Boolean)
 
     /** gecikme: ilk duraktan kaç dakika geç çıktığı, hiz: yolda modelin kaç katı sürede gittiği */
-    private fun dene(h: JSONObject, gecikme: Double, hiz: Double, sus: Boolean = false, olu: Boolean = false, kesik: Boolean = false): Sonuc {
+    private fun dene(h: JSONObject, gecikme: Double, hiz: Double, sus: Boolean = false, olu: Boolean = false, kesik: Boolean = false, bos: Boolean = false): Sonuc {
         val hat = h.getInt("hat"); val yon = h.getInt("yon"); val k = "$hat-$yon"
         val m = model.ile(k, h.getJSONObject("yol"))
         val s = h.getDouble("bin")
@@ -35,6 +35,8 @@ class CikiciTest {
         var hazir = false
         var bindi = false
         var yok = false
+        var bosHaberi = false
+        var varHaberi = false
         while (t < gercek + 1_500_000) {
             // kesik: otobüs kalkmadan az önce internet gidiyor, duraktan geçtikten iki dakika sonra geliyor
             if ((t / 10_000) % 2 == 0L && !olu && !(kesik && t > kalkis - 60_000 && t < gercek + 120_000)) {
@@ -42,16 +44,17 @@ class CikiciTest {
                 val x = yer(g)
                 val a = JSONArray()
                 // Bir önceki ve bir sonraki sefer de yolda: karışmamalı
-                for ((id, fark) in listOf(11 to -30, 22 to 0, 33 to 30)) { val q = if (fark == 0) x else yer(g - fark * 60_000L); if (q > 0 && !(sus && fark == 0)) { val p = nokta.getJSONArray(min(nokta.length() - 1, (q / 100).toInt())); a.put(JSONObject().put("OtobusId", id).put("Yon", if (yon == 1) 1 else 0).put("KoorX", p.getDouble(0)).put("KoorY", p.getDouble(1))) } }
+                // Kendi otobüsümüz kalkmadan ilk durakta bekler; bos denirse beklemez
+                for ((id, fark) in listOf(11 to -30, 22 to 0, 33 to 30)) { val q = if (fark == 0) x else yer(g - fark * 60_000L); if ((q > 0 || (fark == 0 && !bos && g > kalkis - 540_000)) && !(sus && fark == 0)) { val p = nokta.getJSONArray(min(nokta.length() - 1, (q / 100).toInt())); a.put(JSONObject().put("OtobusId", id).put("Yon", if (yon == 1) 1 else 0).put("KoorX", p.getDouble(0)).put("KoorY", p.getDouble(1))) } }
                 c.belediye(a, t)
             }
             val d = c.hesapla(t)
-            d.uyari?.let { if (it.baslik.startsWith("Şimdi")) cikti = t else if (it.baslik.endsWith("görünmüyor")) yok = true else hazir = true }
+            d.uyari?.let { if (it.metin.startsWith("İlk durakta") || it.metin.contains("ne ilk durakta")) bosHaberi = true; if (it.metin.contains("ilk durakta bekliyor")) varHaberi = true; if (it.baslik.startsWith("Şimdi")) cikti = t else if (it.baslik.endsWith("görünmüyor")) yok = true else hazir = true }
             if (d.bitti) { bindi = d.bindi; break }
             t += 10_000
         }
         val durakta = cikti + (yuru / 1.13 * 60_000).toLong()
-        return Sonuc((gercek - durakta) / 60_000.0, (gercek - (cik + (yuru / 1.13 * 60_000).toLong())) / 60_000.0, hazir, bindi, c.no, yok, cikti > 0, t0 / 60)
+        return Sonuc((gercek - durakta) / 60_000.0, (gercek - (cik + (yuru / 1.13 * 60_000).toLong())) / 60_000.0, hazir, bindi, c.no, yok, cikti > 0, t0 / 60, bosHaberi, varHaberi)
     }
 
     @Test fun beklemeler() {
@@ -75,9 +78,14 @@ class CikiciTest {
         println("Yolda internet giderse: otobüsü sonradan tanıyan %d/%d, kaçıran %d".format(a.count { it.bindi && it.no == 22 }, a.size, a.count { it.bekleme < 0 }))
         println("   başka otobüsü kendisininki sanan ${a.count { it.no != 0 && it.no != 22 }}")
         assertTrue(a.count { it.bindi && it.no == 22 } >= a.size * 0.7 && a.count { it.no != 0 && it.no != 22 } <= a.size * 0.03)
-        val y = List(hatlar.length()) { dene(hatlar.getJSONObject(it), 1.0, 1.0, sus = true) }
+        val y = List(hatlar.length()) { dene(hatlar.getJSONObject(it), 1.0, 1.0, sus = true, bos = true) }
         println("Sefer yapılmazsa: \"yolda görünmüyor\" haberi %d/%d, boşuna \"şimdi çık\" denen %d".format(y.count { it.yokHaberi }, y.size, y.count { it.cikti }))
+        println("   boşuna çıkanlardan önceden uyarılan %d/%d".format(y.count { it.cikti && it.bosHaberi }, y.count { it.cikti }))
         assertTrue(y.count { it.yokHaberi || it.cikti } >= y.size * 0.9)
+        assertTrue("ilk durak boşken uyarmıyor", y.count { it.cikti && it.bosHaberi } >= y.count { it.cikti } * 0.7)
+        val v = List(hatlar.length()) { dene(hatlar.getJSONObject(it), 1.0, 1.0) }
+        println("Otobüs ilk durakta beklerken: bekliyor denen %d, boşuna korkutulan %d".format(v.count { it.varHaberi }, v.count { it.bosHaberi }))
+        assertTrue(v.none { it.bosHaberi })
     }
 
     /** Trenle başlayan yolculukta yalnız saate bakılır */

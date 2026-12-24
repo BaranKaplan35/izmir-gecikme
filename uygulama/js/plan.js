@@ -145,8 +145,9 @@ export class Plan {
   otoDene(p, K, tar) {
     const A = this.a, d = A.desen[p], c = this.canli.get(p), o = c?.oto.find(q => Math.abs(q.K - K) < 1), km = A.model.kalkis || [0.6, 1.2, 2.3];
     if (o && o.s > 150) { const a = A.sure(d.k, o.s); return { canli: o, z: (i, z1, z2) => { const t = Math.max(0, A.sure(d.k, d.S[i]) - a); return o.t + t * Math.exp(cek(A.pay(d.k, Math.max(20, t)), z2)); } }; }
-    const bek = c && c.tar === tar ? c.bekleyen || 0 : 0, sira = bek ? Array.from(d.K[tar]).filter(k => k > c.t - 180).indexOf(K) : -1;
-    return { canli: null, r: sira >= 0 && sira < bek ? 0.98 : A.oran(d.k, K), z: (i, z1, z2) => { const t = A.sure(d.k, d.S[i]); return K + Math.max(i ? -30 : 0, cek(km, z1) * 60) + t * Math.exp(cek(A.pay(d.k, Math.max(20, t)), z2)); } };
+    // Kalkış yakınsa ilk durağa bakılır. Duran otobüs, sıradaki seferlere sırayla sayılır; hiç duran yoksa sefer yapılmayabilir
+    const dk = c && c.tar === tar ? (K - c.t) / 60 : 99, bek = c?.bekleyen || 0, yakin = dk > -3 && dk < 10, sira = yakin && bek ? Array.from(d.K[tar]).filter(k => k > c.t - 180).indexOf(K) : -1, bekliyor = !yakin ? undefined : sira >= 0 && sira < bek ? true : bek || !(c.sayi || A.model.kayitli?.[d.k]) ? undefined : false;
+    return { canli: null, bekliyor, r: bekliyor === undefined ? A.oran(d.k, K) : A.kalkma(d.k, K, dk, bekliyor), z: (i, z1, z2) => { const t = A.sure(d.k, d.S[i]); return K + Math.max(i ? -30 : 0, cek(km, z1) * 60) + t * Math.exp(cek(A.pay(d.k, Math.max(20, t)), z2)); } };
   }
   /** Aynı iki durak arasında binilebilecek bütün araçlar, kalkış sırasıyla: [{p, bin, in, K|no, kalk, var}] */
   araclar(binN, inN, tar, bas, son) {
@@ -165,7 +166,7 @@ export class Plan {
       const d = A.desen[r.p], onc = i ? yol[i - 1].inN : -1; let y, m = 0;
       if (!i) y = E0.get(r.binN) || 0; else if (onc === r.binN) y = 0; else { m = Math.hypot(A.X[onc] - A.X[r.binN], A.Y[onc] - A.Y[r.binN]); y = this.gecis(onc, r.binN, m); }
       yuruTop += y; const hazir = t + y, b = { ...r, tip: d.tip === 'oto' ? 'otobus' : Object.keys(TUR)[d.tur], yuru: y, hazir, hat: d.hat, yon: d.yon, son: d.son, durakSay: r.in - r.bin };
-      if (d.tip === 'oto') { const D = this.otoDene(r.p, r.K, tar); b.kalk = D.z(r.bin, 0, 0); b.var = D.z(r.in, 0, 0); b.erken = Math.max(D.canli ? 0 : r.bin ? 0 : r.K, D.z(r.bin, -1.2816, -0.9)); b.canli = D.canli; b.gelme = D.canli ? 1 : D.r; b.gorulme = A.gorulme(d.k, r.K); b.kalkis = r.K; }
+      if (d.tip === 'oto') { const D = this.otoDene(r.p, r.K, tar); b.kalk = D.z(r.bin, 0, 0); b.var = D.z(r.in, 0, 0); b.erken = Math.max(D.canli ? 0 : r.bin ? 0 : r.K, D.z(r.bin, -1.2816, -0.9)); b.canli = D.canli; b.gelme = D.canli ? 1 : D.r; b.bekliyor = D.bekliyor; b.gorulme = A.gorulme(d.k, r.K); b.kalkis = r.K; }
       else if (d.tip === 'tren') { const q = d.T[tar][r.no]; b.kalk = b.erken = q.k[r.bin]; b.var = q.v[r.in]; }
       else { b.siklik = siklikDk(d.P[tar], hazir - d.R[r.bin]) || d.P[tar][0]?.[2] / 60 || 10; b.kalk = hazir + b.siklik * 30; b.erken = hazir; b.var = b.kalk + d.R[r.in] - d.R[r.bin]; b.enGec = hazir + b.siklik * 60; }
       bacak.push(b); t = b.var;

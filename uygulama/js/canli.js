@@ -1,5 +1,6 @@
 // Otobüslerin canlı konumu: belediyenin açık servisinden okunur. Servis saniyede birden sık sorguyu reddettiği için
 // sorgular sıraya konur; uygulama arka plandayken hiç sorgu atılmaz.
+import { xy } from './hesap.js';
 const KOK = (window.Telefon?.servis?.() || 'https://openapi.izmir.bel.tr') + '/api/iztek/', ADRES = KOK + 'hatotobuskonumlari/', DURAK = KOK + 'duragayaklasanotobusler/';
 const bekle = ms => new Promise(r => setTimeout(r, ms));
 const say = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : 0; };
@@ -9,6 +10,7 @@ export class Canli {
     this.yolBul = yolBul; this.haber = haber;     // yolBul(hat, yön) -> Yol
     this.oto = new Map();                         // otobüs no -> {id, hat, yon, s, t, iz}
     this.okundu = {};                             // hat -> son başarılı okuma
+    this.ham = {};                                // hat -> son cevaptaki bütün otobüsler [no, x, y]; ilk durakta duran da burada
     this.durak = {};                              // durak no -> {t, L: [{hat, yon, id, kalan, s}]}
     this.hata = 0; this.donuyor = false;
   }
@@ -45,6 +47,7 @@ export class Canli {
   isle(hat, ham, t) {
     const G = new Map();
     for (const o of ham) { const e = say(o.KoorX), b = say(o.KoorY); if (e > 37.8 && e < 39.5 && b > 26 && b < 28.7) { if (!G.has(o.OtobusId)) G.set(o.OtobusId, []); G.get(o.OtobusId).push([o.Yon === 1 ? 1 : 2, e, b]); } }
+    this.ham[hat] = [...G].filter(([, K]) => K.length === 1).map(([id, K]) => [id, ...xy(K[0][1], K[0][2])]);
     for (const [id, K] of G) {
       const on = this.oto.get(id); let en = null;
       for (const [yon, e, b] of K) {

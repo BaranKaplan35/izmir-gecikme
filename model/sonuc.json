@@ -1,92 +1,92 @@
 {
- "tarih": "2026-12-25 02:09",
+ "tarih": "2026-12-25 02:10",
  "gun": [
   "2026-12-24"
  ],
- "sefer": 73,
- "konum": 2874,
+ "sefer": 75,
+ "konum": 2967,
  "sinama": "seferler beşe bölündü, hepsi aynı günlerden",
  "olcum": {
   "ortalama hız": {
-   "ortalama_hata_dk": 2.61,
-   "aktarmada_hata_dk": 2.51,
-   "yuzde80_araliga_giren": 0.823,
-   "pinball_sn": 54.96
+   "ortalama_hata_dk": 2.45,
+   "aktarmada_hata_dk": 2.35,
+   "yuzde80_araliga_giren": 0.837,
+   "pinball_sn": 52.59
   },
   "yol tablosu": {
-   "ortalama_hata_dk": 1.93,
-   "aktarmada_hata_dk": 1.95,
-   "yuzde80_araliga_giren": 0.748,
-   "pinball_sn": 39.98
+   "ortalama_hata_dk": 1.86,
+   "aktarmada_hata_dk": 1.87,
+   "yuzde80_araliga_giren": 0.762,
+   "pinball_sn": 38.62
   },
   "sinir ağı": {
-   "ortalama_hata_dk": 2.02,
-   "aktarmada_hata_dk": 2.06,
-   "yuzde80_araliga_giren": 0.604,
-   "pinball_sn": 44.2
+   "ortalama_hata_dk": 1.92,
+   "aktarmada_hata_dk": 1.97,
+   "yuzde80_araliga_giren": 0.636,
+   "pinball_sn": 41.88
   }
  },
- "ornek": 17723,
+ "ornek": 18412,
  "kullanilan": "yol tablosu",
  "butun_ag": {
   "ek_sefer": 32,
   "hat": 23,
   "kare": 2126,
   "kapsam": 0.104,
-  "hic_gorulmemis_hat_hata_dk": 3.05,
+  "hic_gorulmemis_hat_hata_dk": 3.04,
   "hat_hata_dk": {
    "128": 5.19,
    "168": 1.51,
-   "268": 2.05,
-   "295": 4.69,
-   "428": 2.23,
-   "560": 4.49,
-   "585": 2.56,
-   "602": 2.89,
-   "608": 1.53,
-   "658": 2.34,
-   "660": 2.44,
-   "705": 3.55,
-   "745": 2.11,
+   "268": 2.04,
+   "295": 4.68,
+   "428": 2.24,
+   "560": 4.47,
+   "585": 2.55,
+   "602": 2.86,
+   "608": 1.51,
+   "658": 2.35,
+   "660": 2.41,
+   "705": 3.53,
+   "745": 2.12,
    "748": 6.18,
-   "749": 3.44,
-   "750": 3.89,
-   "757": 6.06,
-   "800": 3.44,
-   "808": 2.48,
+   "749": 3.45,
+   "750": 3.92,
+   "757": 6.04,
+   "800": 3.37,
+   "808": 2.46,
    "826": 2.52,
-   "827": 0.47,
-   "828": 2.64,
-   "879": 1.34
+   "827": 0.48,
+   "828": 2.63,
+   "879": 1.33
   },
   "tarifedeki_sefer": [
    0,
    0,
    0,
-   83
+   86
   ],
   "canlida_gorulen": [
    0,
    0,
    0,
-   61
+   63
   ],
   "ilk_durakta_bekleyen_varsa": [
    [
-    47,
+    50,
+    45
+   ],
+   [
+    49,
     43
-   ],
-   [
-    47,
-    42
-   ],
-   [
-    42,
-    39
    ],
    [
     44,
     40
+   ],
+   [
+    47,
+    42
    ]
   ],
   "ilk_durakta_bekleyen_yoksa": [
@@ -95,12 +95,12 @@
     0
    ],
    [
-    9,
-    1
+    10,
+    2
    ],
    [
-    14,
-    4
+    15,
+    5
    ],
    [
     12,
@@ -109,9 +109,9 @@
   ],
   "kalkis_sapmasi_dk": [
    0.73,
-   1.33,
+   1.32,
    2.08
   ],
-  "kalkis_sayisi": 47
+  "kalkis_sayisi": 48
  }
 }

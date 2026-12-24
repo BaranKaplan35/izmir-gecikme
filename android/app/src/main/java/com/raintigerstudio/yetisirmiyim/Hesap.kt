@@ -58,6 +58,9 @@ class Yol private constructor(val ad: String, private val x: DoubleArray, privat
         fun ekrandan(ad: String, g: JSONArray) = (g.length() / 2).let { n -> Yol(ad, DoubleArray(n) { g.getDouble(2 * it) }, DoubleArray(n) { g.getDouble(2 * it + 1) }) }
     }
 
+    /** Konumun ilk durağa kuş uçuşu uzaklığı, metre */
+    fun ilkeUzak(enlem: Double, boylam: Double) = hypot((boylam - 27.08) * KX - x[0], (enlem - 38.6) * KY - y[0])
+
     /** Konumun yol üzerindeki yeri. Yol kendine yaklaşıyorsa (Menemen'deki halka gibi) önceki yere göre seçer. */
     fun yer(enlem: Double, boylam: Double, onceki: Double? = null, sinir: Double = 150.0): Double? {
         val px = (boylam - 27.08) * KX

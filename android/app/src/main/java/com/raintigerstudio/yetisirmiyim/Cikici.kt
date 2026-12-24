@@ -58,8 +58,9 @@ class Cikici(private val istek: CikIstek, model0: Model, private val basla: Long
             if (s < 150) continue
             // Bu otobüs ilk duraktan ne zaman çıkmış olmalı? Bineceğimiz seferin kalkışına en yakın olan bizimkidir.
             val sapma = abs(t - model.sure(k, 0.0, s) * 1000 - istek.kalkis) / 60_000
-            // Duraktan geçmiş bir otobüs ancak kişi yola çıktıysa ve sefer çok iyi tutuyorsa bizimkidir: arada veri kesilmiş, otobüs o sırada geçmiştir
-            if (no == 0 && (sapma > 14 || (s > istek.s + 60 && (sapma > 5 || ciktiDendi == 0L || t < ciktiDendi + (istek.yuru * 45_000).toLong())))) continue
+            // Duraktan geçmiş bir otobüs ancak kişi yola çıktıysa ve sefer çok iyi tutuyorsa bizimkidir: arada veri kesilmiş, otobüs o sırada geçmiştir.
+            // Son durakta bekleyen önceki otobüs de zamanla aynı sefere benzer; yolun sonu bu yüzden sayılmaz.
+            if (no == 0 && (sapma > 14 || (s > istek.s + 60 && (sapma > 5 || s > y.uz - 400 || ciktiDendi == 0L || t < ciktiDendi + (istek.yuru * 45_000).toLong())))) continue
             if (en == null || sapma < en.third) en = Triple(id, s, sapma)
         }
         if (en == null) { if (no != 0 && t - sonGorus > 420_000 && ciktiDendi == 0L) { no = 0; oto = null; iz.clear() }; return }

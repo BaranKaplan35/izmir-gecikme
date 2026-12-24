@@ -1,0 +1,32 @@
+// Ekranların ortak araçları: öğe kurma, kayıt, Türkçe ekler, saat ve para yazımı.
+export const $ = s => document.querySelector(s);
+export const el = (e, o = {}, ...c) => { const d = document.createElement(e); for (const k in o) k === 'class' ? (d.className = o[k]) : k.startsWith('on') ? (d[k] = o[k]) : o[k] === false || o[k] == null ? 0 : d.setAttribute(k, o[k] === true ? '' : o[k]); d.append(...c.flat().filter(x => x != null && x !== false)); return d; };
+export const svg = (yol, kutu = '0 0 24 24') => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', kutu); s.setAttribute('aria-hidden', 'true'); s.innerHTML = yol; return s; };
+export const TEL = window.Telefon || null;      // Android uygulamasının içindeyken telefonun kendi işleri (titreşim, takip, paylaşma)
+export const yazi = (d, t) => { if (d.textContent !== t) d.textContent = t; };
+
+/* ---------- Telefonda kalan kayıt ---------- */
+export const bellek = { oku: () => { try { return JSON.parse(localStorage.getItem('yetisir') || '{}'); } catch { return {}; } }, yaz: o => { try { localStorage.setItem('yetisir', JSON.stringify({ ...bellek.oku(), ...o })); } catch { /* gizli sekme */ } } };
+
+/* ---------- Türkçe ekler ---------- */
+const SAYI = { 0: 'sıfır', 1: 'bir', 2: 'iki', 3: 'üç', 4: 'dört', 5: 'beş', 6: 'altı', 7: 'yedi', 8: 'sekiz', 9: 'dokuz' }, ON = { 1: 'on', 2: 'yirmi', 3: 'otuz', 4: 'kırk', 5: 'elli', 6: 'altmış', 7: 'yetmiş', 8: 'seksen', 9: 'doksan' };
+const okunus = n => (n % 10 || n < 10 ? SAYI[n % 10] : n % 100 ? ON[Math.floor(n / 10) % 10] : 'yüz');
+/** Ek: 'de' bulunma, 'e' yönelme, 'den' ayrılma. Kalın-ince ve sert-yumuşak uyumuna bakar. */
+export function ek(ad, tur) {
+  let s = ad.trim().toLocaleLowerCase('tr').replace(/[)"’']+$/, ''); const m = s.match(/(\d+)$/); if (m) s = okunus(+m[1]);
+  const u = (s.match(/[aeıioöuü]/g) || ['e']).pop(), kalin = 'aıou'.includes(u), son = s[s.length - 1], unlu = 'aeıioöuü'.includes(son), sert = 'fstkçşhp'.includes(son), v = kalin ? 'a' : 'e';
+  // Tamlama: Menemen Aktarma Merkezi’nde, Konak iskelesi’ne
+  if (/(s[iıuü]|merkezi|parkı|evler?i|yolu|kavşağı|durağı|garajı|meydanı|sokağı|pazarı|üstü|önü|mezarlığı|müdürlüğü|konağı|çıkışı|girişi|ayrımı|ortaokulu|ilkokulu|okulu)$/.test(s)) return tur === 'e' ? 'n' + v : 'nd' + v + (tur === 'den' ? 'n' : '');
+  return tur === 'e' ? (unlu ? 'y' : '') + v : (sert ? 't' : 'd') + v + (tur === 'den' ? 'n' : '');
+}
+export const ekli = (ad, tur) => `${ad}’${ek(ad, tur)}`;
+/** 12.25 -> 12.25’te */
+export const saatEk = (s, tur = 'de') => { const [h, m] = s.split('.').map(Number); return `${s}’${ek(String(m || h), tur)}`; };
+export const UNDE = ['', '1’inde', '2’sinde', '3’ünde', '4’ünde', '5’inde', '6’sında', '7’sinde', '8’inde', '9’unda', '10’unda'];
+export const dkYaz = d => { const m = Math.max(0, Math.round(d)); return m >= 60 ? `${Math.floor(m / 60)} sa${m % 60 ? ` ${m % 60} dk` : ''}` : `${m} dk`; };
+export const dakika = d => { const m = Math.max(0, Math.round(d)); return m >= 60 ? `${Math.floor(m / 60)} saat${m % 60 ? ` ${m % 60} dakika` : ''}` : `${m} dakika`; };
+export const tl = x => x.toFixed(2).replace('.', ',');
+export const GUN = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'], AY = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+export const tarihYaz = t => { const [y, a, d] = t.split('-').map(Number); return `${d} ${AY[a - 1]} ${y}`; };
+/** Telefonun konumu; izin yoksa null */
+export const konumAl = (ms = 15000) => new Promise(r => (navigator.geolocation ? navigator.geolocation.getCurrentPosition(r, () => r(null), { enableHighAccuracy: true, timeout: ms, maximumAge: 8000 }) : r(null)));

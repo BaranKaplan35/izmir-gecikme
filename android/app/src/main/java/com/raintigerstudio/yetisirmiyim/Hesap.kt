@@ -43,21 +43,19 @@ fun saatYaz(dk: Double): String {
 }
 
 /** Bir hattın bir yönü: yolun çizgisi ve durakların yol üzerindeki yeri (metre) */
-class Yol(val ad: String, z: JSONObject) {
-    val son: String = z.getString("son")
-    private val x: DoubleArray
-    private val y: DoubleArray
-    private val c: DoubleArray
-    val uz: Double
+class Yol private constructor(val ad: String, private val x: DoubleArray, private val y: DoubleArray) {
+    private val c = DoubleArray(x.size).also { for (i in 1 until x.size) it[i] = it[i - 1] + hypot(x[i] - x[i - 1], y[i] - y[i - 1]) }
+    val uz = c[c.size - 1]
 
-    init {
-        val g = z.getJSONArray("guz")
-        val n = g.length() / 2
-        x = DoubleArray(n) { (g.getInt(2 * it + 1) / 1e5 - 27.08) * KX }
-        y = DoubleArray(n) { (g.getInt(2 * it) / 1e5 - 38.6) * KY }
-        c = DoubleArray(n)
-        for (i in 1 until n) c[i] = c[i - 1] + hypot(x[i] - x[i - 1], y[i] - y[i - 1])
-        uz = c[n - 1]
+    companion object {
+        /** veri.json'daki hâli: enlem ve boylam, yüz binde bir derece */
+        fun veriden(ad: String, z: JSONObject): Yol {
+            val g = z.getJSONArray("guz")
+            val n = g.length() / 2
+            return Yol(ad, DoubleArray(n) { (g.getInt(2 * it + 1) / 1e5 - 27.08) * KX }, DoubleArray(n) { (g.getInt(2 * it) / 1e5 - 38.6) * KY })
+        }
+        /** Ekranın gönderdiği hâl: metre. Bütün hatlar için çalışır. */
+        fun ekrandan(ad: String, g: JSONArray) = (g.length() / 2).let { n -> Yol(ad, DoubleArray(n) { g.getDouble(2 * it) }, DoubleArray(n) { g.getDouble(2 * it + 1) }) }
     }
 
     /** Konumun yol üzerindeki yeri. Yol kendine yaklaşıyorsa (Menemen'deki halka gibi) önceki yere göre seçer. */
@@ -95,7 +93,7 @@ class Veri(j: JSONObject) {
     private val izban = j.getJSONObject("izban")
     private val metro = j.getJSONObject("metro")
 
-    fun yol(hatNo: Int, yon: Int) = Yol("$hatNo-$yon", hat.getJSONObject("$hatNo").getJSONObject("yon").getJSONObject("$yon"))
+    fun yol(hatNo: Int, yon: Int) = Yol.veriden("$hatNo-$yon", hat.getJSONObject("$hatNo").getJSONObject("yon").getJSONObject("$yon"))
 
     fun kalkislar(hatNo: Int, yon: Int, tarife: Int): List<Double> {
         val k = hat.getJSONObject("$hatNo").getJSONObject("kalkis").optJSONObject("$tarife")?.optJSONArray("$yon") ?: return emptyList()
@@ -136,13 +134,16 @@ class Hiz(val saniye: Double, val metre: Double, val tablo: Double)
 class Nokta(val t: Long, val s: Double)
 
 /** Kayıtlardan öğrenilen model (model.json): yol tablosu, yanılma payları ve varsa küçük sinir ağı */
-class Model(j: JSONObject) {
-    private val parca = j.getDouble("parca")
-    private val tablo: Map<String, DoubleArray> = j.getJSONObject("tablo").let { t -> t.keys().asSequence().associateWith { sayilar(t.getJSONArray(it)) } }
-    private val yayilim = j.getJSONArray("yayilim").let { a -> Array(a.length()) { sayilar(a.getJSONArray(it)) } }
-    private val ag: List<Array<DoubleArray>>? = j.optJSONArray("ag")?.let { a ->
-        List(a.length()) { i -> val w = a.getJSONArray(i); if (w.opt(0) is JSONArray) Array(w.length()) { sayilar(w.getJSONArray(it)) } else arrayOf(sayilar(w)) }
-    }
+class Model private constructor(private val parca: Double, private val tablo: Map<String, DoubleArray>, private val yayilim: Array<DoubleArray>, private val ag: List<Array<DoubleArray>>?) {
+    constructor(j: JSONObject) : this(
+        j.getDouble("parca"),
+        j.getJSONObject("tablo").let { t -> t.keys().asSequence().associateWith { sayilar(t.getJSONArray(it)) } },
+        pay(j.getJSONArray("yayilim")),
+        j.optJSONArray("ag")?.let { a -> List(a.length()) { i -> val w = a.getJSONArray(i); if (w.opt(0) is JSONArray) Array(w.length()) { sayilar(w.getJSONArray(it)) } else arrayOf(sayilar(w)) } }
+    )
+
+    /** Kendi tablosu olmayan hatlar için ekranın gönderdiği tablo ve pay kullanılır */
+    fun ile(k: String, yol: JSONObject?): Model = if (k in tablo || yol == null) this else Model(parca, mapOf(k to sayilar(yol.getJSONArray("tablo"))), pay(yol.getJSONArray("yay")), null)
 
     fun sure(k: String, s0: Double, s1: Double): Double {
         val p = tablo.getValue(k)
@@ -199,6 +200,7 @@ class Model(j: JSONObject) {
     private companion object {
         val YONLER = listOf("602-1", "602-2", "748-1", "748-2", "749-1", "749-2", "800-1", "800-2")
         fun sayilar(a: JSONArray) = DoubleArray(a.length()) { a.getDouble(it) }
+        fun pay(a: JSONArray) = Array(a.length()) { sayilar(a.getJSONArray(it)) }
     }
 }
 

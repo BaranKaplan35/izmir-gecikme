@@ -1,0 +1,44 @@
+"""0.3 ekranları, sahte canlı servisle.  python3 test/ekran3.py <klasör> [--koyu] [--gen 390] [--boy 844] [--saat "2026-12-25 12:00:00"] [sahne ...]
+Sahneler: ilk plan simdi ara durak pano otobus harita hepsi"""
+import sys, os, json, time, threading, http.server, functools, datetime as dt, subprocess, urllib.request
+from playwright.sync_api import sync_playwright
+KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); A = sys.argv[1:]; cik = A.pop(0)
+def al(ad, v):
+    if ad in A: i = A.index(ad); A.pop(i); return A.pop(i)
+    return v
+koyu = '--koyu' in A; A = [a for a in A if a != '--koyu']; W, H = int(al('--gen', 390)), int(al('--boy', 844)); saat = al('--saat', '2026-12-25 12:00:00'); ek = al('--ek', '') + ('-koyu' if koyu else ''); sahne = A or ['hepsi']
+class S(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(S, directory=f'{KOK}/uygulama')); threading.Thread(target=srv.serve_forever, daemon=True).start(); url = f'http://127.0.0.1:{srv.server_port}/'
+KAPI = 8700 + os.getpid() % 900; sahte = subprocess.Popen(['node', f'{KOK}/test/sahte-servis.mjs', str(KAPI), saat], stdout=subprocess.PIPE); sahte.stdout.readline(); t0 = time.time(); bas = dt.datetime.strptime(saat, '%Y-%m-%d %H:%M:%S'); HATA = []
+SAHTE = """(()=>{let t='';window.__cubuk=[];window.Telefon={surum:()=>3,surumAdi:()=>'0.3',bosluk:()=>'30,22,0',cubuk:(a,b)=>window.__cubuk.push([a,b]),hazir:()=>{},takip:()=>t,takipBaslat:j=>{const o=JSON.parse(j);window.__istek=o;t=JSON.stringify({...o,bildirim:true})},cikBaslat:j=>{const o=JSON.parse(j);window.__cik=o;const d=new Date(o.cik+3*3600e3);t=JSON.stringify({mod:'cik',cikDk:d.getUTCHours()*60+d.getUTCMinutes(),bildirim:true})},takipBitir:()=>{t=''},paylas:()=>{}}})()"""
+EV = {'ad': 'Ev', 'tur': 'dugum', 'kod': [23746, 23747], 'ek': 5, 'duragi': 'Mustafa Fehmi Kubilay'}; IS = {'ad': 'Aliağa İZBAN', 'tur': 'dugum', 'kod': ['1-1']}; KONAK = {'ad': 'Konak iskelesi', 'tur': 'dugum', 'kod': ['4-1']}
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+    def yeni(bel=None, w=W, h=H, tel=True):
+        c = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2, is_mobile=True, has_touch=True, locale='tr-TR', timezone_id='Europe/Istanbul', service_workers='block', color_scheme='dark' if koyu else 'light', geolocation={'latitude': 38.6012, 'longitude': 27.0690}, permissions=['geolocation'], user_agent='Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36')
+        s = c.new_page(); fark = int((bas - dt.datetime(1970, 1, 1)).total_seconds() * 1000) - 3 * 3600_000 - int(t0 * 1000)
+        s.add_init_script(f"(()=>{{const F={fark},D=Date;class E extends D{{constructor(...a){{a.length?super(...a):super(D.now()+F)}}static now(){{return D.now()+F}}}};window.Date=E}})()")
+        if tel: s.add_init_script(SAHTE)
+        if bel: s.add_init_script(f"if(!localStorage.getItem('yetisir'))localStorage.setItem('yetisir',{json.dumps(json.dumps(bel))})")
+        s.on('pageerror', lambda e: HATA.append(str(e)[:300])); s.on('console', lambda m: HATA.append('konsol: ' + m.text[:200]) if m.type == 'error' and 'Failed to load' not in m.text else None)
+        def serv(r): u = r.request.url.split('/api/iztek/')[1]; r.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=urllib.request.urlopen(f'http://127.0.0.1:{KAPI}/api/iztek/{u}').read())
+        s.route('**/openapi.izmir.bel.tr/**', serv); s.route('**/raw.githubusercontent.com/**', lambda r: r.abort()); s.route('**/barankaplan35.github.io/**', lambda r: r.abort()); s.goto(url); s.wait_for_function('window.__uyg&&window.__uyg.A', timeout=20000); s.wait_for_timeout(900); return s
+    def cek(s, ad, tam=False):
+        s.screenshot(path=f'{cik}/{ad}{ek}.png', full_page=tam)
+        if s.evaluate('document.documentElement.scrollWidth>document.documentElement.clientWidth'): print('TAŞMA', ad, s.evaluate("[...document.querySelectorAll('.ekran:not([hidden]) *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,5).map(e=>e.tagName+'.'+e.className+'#'+e.id)"))
+    V = lambda ad: ad in sahne or 'hepsi' in sahne; PL = {'yerler': {'Ev': EV}, 'yolculuk': {'nereden': EV, 'nereye': IS, 'mod': 'var', 'saat': 840, 'gun': 0}}
+    if V('ilk'): s = yeni(); cek(s, 'ilk')
+    if V('plan'): s = yeni(PL); s.wait_for_timeout(2500); cek(s, 'plan'); cek(s, 'plan-tam', True); print('PLAN:', s.inner_text('#y-karar'), '|', s.inner_text('#y-cumle')); print(s.inner_text('#y-serit').replace('\n', ' / '))
+    if V('konak'): s = yeni({'yolculuk': {'nereden': EV, 'nereye': KONAK, 'mod': 'var', 'saat': 540, 'gun': 0}}); s.wait_for_timeout(1500); cek(s, 'konak'); cek(s, 'konak-tam', True); print('KONAK:', s.inner_text('#y-karar'), '|', s.inner_text('#y-cumle'))
+    if V('simdi'): s = yeni({'yolculuk': {'nereden': IS, 'nereye': EV, 'mod': 'cik', 'saat': 840, 'gun': 0}}); s.wait_for_timeout(2500); cek(s, 'simdi'); print('ŞİMDİ:', s.inner_text('#y-karar'), '|', s.inner_text('#y-cumle'))
+    if V('ara'): s = yeni({'konum': [38.601, 27.069]}); s.click('#y-nereye' if s.is_visible('#y-nereye') else '.buyuk-satir'); s.wait_for_timeout(300); cek(s, 'ara1'); s.fill('#ara-giris', 'kubilay'); s.wait_for_timeout(500); cek(s, 'ara2')
+    if V('saat'): s = yeni(PL); s.wait_for_timeout(800); s.click('#y-ne'); s.wait_for_timeout(300); cek(s, 'saat')
+    if V('durak'): s = yeni({'konum': [38.601, 27.069]}); s.click('[data-git=duraklar]'); s.wait_for_timeout(300); s.click('text=Yakınımdaki duraklar'); s.wait_for_timeout(900); cek(s, 'durak1')
+    if V('pano'): s = yeni({'konum': [38.601, 27.069]}); s.click('[data-git=duraklar]'); s.fill('#duraklar input', 'menemen aktarma'); s.wait_for_timeout(500); s.click('.arama li:nth-child(1) button'); s.wait_for_timeout(5500); cek(s, 'pano'); cek(s, 'pano-tam', True)
+    if V('otobus'): s = yeni(); s.click('[data-git=ana]'); s.wait_for_timeout(400); cek(s, 'sec1'); s.fill('#hat-ara', '868'); s.wait_for_timeout(400); cek(s, 'sec2'); s.click('#sec-pano button'); s.wait_for_timeout(2500); cek(s, 'otobus'); cek(s, 'otobus-tam', True); print('OTOBÜS:', s.inner_text('#karar'), '|', s.inner_text('#cumle'))
+    if V('harita'): s = yeni(PL); s.wait_for_timeout(1800); s.click('#y-harita'); s.wait_for_timeout(1500); cek(s, 'harita')
+    if V('tablet'):
+        for ad, w, h in (('t1', 800, 1280), ('t2', 1280, 800)): s = yeni(PL, w, h); s.wait_for_timeout(2500); cek(s, ad)
+    b.close()
+sahte.kill(); print('hatalar:', HATA or 'yok')

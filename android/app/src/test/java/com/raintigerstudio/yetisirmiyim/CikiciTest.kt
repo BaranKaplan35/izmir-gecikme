@@ -1,0 +1,80 @@
+package com.raintigerstudio.yetisirmiyim
+
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.exp
+import kotlin.math.min
+
+/** Çıkma uyarısı: otobüs vaktinde, geç ya da erken geldiğinde kişi durakta ne kadar bekler, otobüsü kaçırır mı? */
+class CikiciTest {
+    private val model = Model(JSONObject(dosya("uygulama/model.json").readText()))
+    private val hatlar = JSONArray(dosya("android/app/build/hatlar.json").readText())
+
+    private class Sonuc(val bekleme: Double, val yalnizTarife: Double, val hazirlik: Boolean, val bindi: Boolean, val no: Int)
+
+    /** gecikme: ilk duraktan kaç dakika geç çıktığı, hiz: yolda modelin kaç katı sürede gittiği */
+    private fun dene(h: JSONObject, gecikme: Double, hiz: Double, sus: Boolean = false): Sonuc {
+        val hat = h.getInt("hat"); val yon = h.getInt("yon"); val k = "$hat-$yon"
+        val m = model.ile(k, h.getJSONObject("yol"))
+        val s = h.getDouble("bin")
+        val nokta = h.getJSONArray("nokta")
+        val kalkis = 1_798_200_000_000L
+        val yuru = 6.0
+        val t0 = m.sure(k, 0.0, s)
+        val pay = m.varis(k, kalkis, 0.0, s, null)
+        val plan = kalkis + ((1.2 * 60 + pay.orta) * 1000).toLong()
+        val cik = kalkis + (maxOf(0.0, pay.en) * 1000).toLong() - ((yuru + 1) * 60_000).toLong()
+        val gercek = kalkis + ((gecikme * 60 + t0 * hiz) * 1000).toLong()                    // otobüsün durağa gerçekten vardığı an
+        val c = Cikici(CikIstek(JSONObject().put("cik", cik).put("kalk", plan).put("ad", "$hat").put("durak", "Durak").put("yuru", yuru).put("var", "13.12").put("nereye", "İş").put("hat", hat).put("yon", yon).put("s", s).put("kalkis", kalkis).put("yol", h.getJSONObject("yol"))), model, cik - 2_400_000)
+        // Otobüsün o andaki yeri; servis dakikada bir yeniler
+        fun yer(t: Long): Double { val g = (t - kalkis) / 1000.0 - gecikme * 60; if (g <= 0) return 0.0; var a = 0.0; var z = nokta.length() * 100.0; repeat(24) { val o = (a + z) / 2; if (m.sure(k, 0.0, o) * hiz < g) a = o else z = o }; return a }
+        var t = cik - 2_400_000
+        var cikti = 0L
+        var hazir = false
+        var bindi = false
+        while (t < gercek + 1_500_000) {
+            if ((t / 10_000) % 2 == 0L) {
+                val g = t / 60_000 * 60_000
+                val x = yer(g)
+                val a = JSONArray()
+                // Bir önceki ve bir sonraki sefer de yolda: karışmamalı
+                for ((id, fark) in listOf(11 to -30, 22 to 0, 33 to 30)) { val q = if (fark == 0) x else yer(g - fark * 60_000L); if (q > 0 && !(sus && fark == 0)) { val p = nokta.getJSONArray(min(nokta.length() - 1, (q / 100).toInt())); a.put(JSONObject().put("OtobusId", id).put("Yon", if (yon == 1) 1 else 0).put("KoorX", p.getDouble(0)).put("KoorY", p.getDouble(1))) } }
+                c.belediye(a, t)
+            }
+            val d = c.hesapla(t)
+            d.uyari?.let { if (it.baslik.startsWith("Şimdi")) cikti = t else hazir = true }
+            if (d.bitti) { bindi = d.bindi; break }
+            t += 10_000
+        }
+        val durakta = cikti + (yuru / 1.13 * 60_000).toLong()
+        return Sonuc((gercek - durakta) / 60_000.0, (gercek - (cik + (yuru / 1.13 * 60_000).toLong())) / 60_000.0, hazir, bindi, c.no)
+    }
+
+    @Test fun beklemeler() {
+        val durumlar = listOf("vaktinde" to (0.8 to 1.0), "8 dk geç kalkıyor" to (8.0 to 1.0), "yolda yavaş" to (1.0 to exp(0.3)), "yolda hızlı" to (0.2 to exp(-0.18)))
+        for ((ad, d) in durumlar) {
+            val b = ArrayList<Sonuc>()
+            for (i in 0 until hatlar.length()) b.add(dene(hatlar.getJSONObject(i), d.first, d.second))
+            val w = b.map { it.bekleme }.sorted(); val u = b.map { it.yalnizTarife }.sorted()
+            println("Çıkma uyarısı, %s: durakta bekleme ortanca %.1f dk (yalnız tarifeyle %.1f), en çok %.1f, kaçıran %d/%d, hazırlık haberi %d, bindi sayılan %d".format(ad, w[w.size / 2], u[u.size / 2], w.last(), w.count { it < 0 }, w.size, b.count { it.hazirlik }, b.count { it.bindi && it.no == 22 }))
+            assertTrue("$ad: çok kaçırıyor", w.count { it < -0.2 } <= w.size * 0.1)
+            assertTrue("$ad: yanlış otobüs", b.count { it.no == 22 } >= b.size * 0.85)
+        }
+        val s = List(hatlar.length()) { dene(hatlar.getJSONObject(it), 1.0, 1.0, sus = true) }
+        println("Canlı veri hiç gelmezse: bekleme ortanca %.1f dk, kaçıran %d/%d".format(s.map { it.bekleme }.sorted()[s.size / 2], s.count { it.bekleme < 0 }, s.size))
+        assertTrue(s.count { it.bekleme < -0.2 } <= s.size * 0.1)
+    }
+
+    /** Trenle başlayan yolculukta yalnız saate bakılır */
+    @Test fun trenle() {
+        val cik = 1_798_200_000_000L
+        val c = Cikici(CikIstek(JSONObject().put("cik", cik).put("kalk", cik + 600_000).put("ad", "İZBAN").put("durak", "Aliağa İZBAN").put("yuru", 8).put("var", "13.12").put("nereye", "Ev")), model, cik - 1_800_000)
+        val u = ArrayList<Pair<String, Long>>()
+        var t = cik - 1_800_000
+        while (t < cik + 3_600_000) { val d = c.hesapla(t); d.uyari?.let { u.add(it.baslik to (t - cik) / 1000) }; if (d.bitti) break; t += 10_000 }
+        println("Trenle çıkış uyarıları: $u, kapanış ${(t - cik) / 60_000} dk sonra")
+        assertTrue(u.size == 2 && u[1].first == "Şimdi çık" && u[1].second in -40..10)
+    }
+}

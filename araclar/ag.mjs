@@ -71,5 +71,12 @@ const K = D.filter(d => kul.has(d[0])), yeni = new Map(K.map((d, i) => [d[0], i]
 for (const d of K) { cikti.durak.id.push(d[0] - pi); cikti.durak.e.push(d[2] - pe); cikti.durak.b.push(d[3] - pb); [pi, pe, pb] = [d[0], d[2], d[3]]; }
 const eksik = []; for (const no in cikti.hat) { const o = cikti.hat[no]; if (o.eksik) eksik.push([no, o.eksik]); delete o.eksik; for (const y in o.y) { const z = o.y[y]; let p = 0; o.y[y] = [z.son, kod(z.P), z.S.map(q => yeni.get(q.id)), z.S.map(q => { const m = Math.round(q.s / 10), f = m - p; p = m; return f; })]; } }
 if (ham.vapur) cikti.vapur = ham.vapur;
+// Her durağın ilçesi: OpenStreetMap sınırlarının içinde mi (bot/il.mjs çıktısı). Kıyıda dışarıda kalanlara en yakın sınır.
+if (process.argv[3]) {
+  const I = JSON.parse(fs.readFileSync(process.argv[3])).ilce.sort((a, b) => a.ad.localeCompare(b.ad, 'tr')), H = I.map(i => i.halka.map(h => { const o = []; for (let j = 0; j < h.length; j += 2) o.push([mx(h[j + 1]), my(h[j])]); return o; }));
+  const ic = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
+  cikti.ilce = { ad: I.map(i => i.ad), no: K.map(d => { const x = mx(d[3] / 1e5), y = my(d[2] / 1e5); let k = H.findIndex(L => L.some(P => ic(P, x, y))); if (k < 0) { let en = 1e9; H.forEach((L, i) => L.forEach(P => P.forEach(q => { const u = Math.hypot(q[0] - x, q[1] - y); if (u < en) { en = u; k = i; } }))); } return String.fromCharCode(65 + k); }).join('') };
+  const say = {}; for (const c of cikti.ilce.no) { const a = cikti.ilce.ad[c.charCodeAt(0) - 65]; say[a] = (say[a] || 0) + 1; } console.log('ilçe', JSON.stringify(say));
+}
 cikti.tramvay = ham.tramvay.filter(t => t.ist.length > 1).map(t => ({ no: t.HatId, ad: t.Adi.trim(), bas: t.HatBaslangic, son: t.HatBitis, ist: t.ist, sefer: t.sefer }));
 const m = JSON.stringify(cikti); fs.writeFileSync('uygulama/ag.json', m); console.log('ag.json', (m.length / 1024).toFixed(0), 'KB | hat', Object.keys(cikti.hat).length, 'yok', yok.length, yok.slice(0, 12).join(' '), '| durak', K.length, '| atanan', atanan, '/', aday, '| eksik hat', eksik.length, eksik.sort((a, b) => b[1] - a[1]).slice(0, 14).map(e => e.join(':')).join(' '));

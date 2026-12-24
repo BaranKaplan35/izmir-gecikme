@@ -43,4 +43,24 @@ class DenkTest {
         }
         println("Ekran ile arka plan aynı: ${o.length()} durum, en büyük fark $en")
     }
+
+    /** Dört ana hat dışında: ekranın gönderdiği yolla aynı yer ve süre çıkıyor mu */
+    @Test fun butunHatlar() {
+        val o = org.json.JSONArray(dosya("android/app/build/hatlar.json").readText())
+        val m0 = Model(JSONObject(dosya("uygulama/model.json").readText()))
+        var enYer = 0.0
+        var enSure = 0.0
+        for (i in 0 until o.length()) {
+            val s = o.getJSONObject(i)
+            val k = "${s.getInt("hat")}-${s.getInt("yon")}"
+            val y = Yol.ekrandan(k, s.getJSONObject("yol").getJSONArray("guz"))
+            assertEquals(s.getDouble("uz"), y.uz, 30.0)
+            val yer = s.getJSONArray("yer")
+            for (n in 0 until yer.length()) { val q = yer.getJSONArray(n); enYer = maxOf(enYer, Math.abs(y.yer(q.getDouble(0), q.getDouble(1), q.getDouble(2))!! - q.getDouble(3))) }
+            val v = m0.ile(k, s.getJSONObject("yol")).varis(k, 1_798_200_000_000L, s.getDouble("s0"), s.getDouble("s1"), null)
+            val b = s.getJSONArray("v"); enSure = maxOf(enSure, Math.abs(v.orta - b.getDouble(1)), Math.abs(v.en - b.getDouble(0)), Math.abs(v.gec - b.getDouble(2)))
+        }
+        println("Bütün hatlar: ${o.length()} hat, yer farkı en çok %.1f m, süre farkı en çok %.1f sn".format(enYer, enSure))
+        assertTrue(enYer < 25 && enSure < 8)
+    }
 }

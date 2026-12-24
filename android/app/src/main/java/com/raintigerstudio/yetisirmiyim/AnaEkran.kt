@@ -21,12 +21,14 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import java.io.ByteArrayInputStream
 import java.io.IOException
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -36,7 +38,9 @@ class AnaEkran : Activity() {
     private var ust = 0
     private var alt = 0
     private var hazir = false
+    private var klavye = 0
     private var bekleyenTakip: String? = null
+    private var bekleyenCik: String? = null
     private var konumSoran: GeolocationPermissions.Callback? = null
     private var konumKok = ""
     private var geri: OnBackInvokedCallback? = null
@@ -55,7 +59,11 @@ class AnaEkran : Activity() {
             // Büyük yazı ayarı korunur ama ekranı bozacak kadar büyümez
             textZoom = min(118, (resources.configuration.fontScale * 100).roundToInt())
         }
-        if (BuildConfig.DENEME) WebView.setWebContentsDebuggingEnabled(true)
+        if (BuildConfig.DENEME) {
+            WebView.setWebContentsDebuggingEnabled(true)
+            Takip.SERVIS = intent.getStringExtra("servis") ?: Takip.SERVIS
+            web.settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+        }
         web.addJavascriptInterface(Kopru(), "Telefon")
         web.webViewClient = Sayfalar()
         web.webChromeClient = object : WebChromeClient() {
@@ -113,13 +121,15 @@ class AnaEkran : Activity() {
         val d = resources.displayMetrics.density
         val u: Int
         val a: Int
+        var k = 0
         if (Build.VERSION.SDK_INT >= 30) {
             val x = i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
-            u = x.top; a = x.bottom
+            u = x.top; a = x.bottom; k = max(0, i.getInsets(WindowInsets.Type.ime()).bottom - x.bottom)
         } else @Suppress("DEPRECATION") { u = i.systemWindowInsetTop; a = i.systemWindowInsetBottom }
         val yu = (u / d).roundToInt()
         val ya = (a / d).roundToInt()
-        if (yu != ust || ya != alt) { ust = yu; alt = ya; olay("bosluk") }
+        val yk = (k / d).roundToInt()
+        if (yu != ust || ya != alt || yk != klavye) { ust = yu; alt = ya; klavye = yk; olay("bosluk") }
     }
 
     private var ustAcik = false
@@ -153,7 +163,15 @@ class AnaEkran : Activity() {
         requestPermissions(eksik.toTypedArray(), TAKIP)
     }
 
+    /** Çıkma vakti için yalnızca bildirim izni gerekir */
+    private fun cikIste(j: String) {
+        if (Build.VERSION.SDK_INT >= 33 && !izinVar(permission.POST_NOTIFICATIONS)) { bekleyenCik = j; requestPermissions(arrayOf(permission.POST_NOTIFICATIONS), CIK); return }
+        Kurulu.kur(this, j)
+        olay("takip")
+    }
+
     override fun onRequestPermissionsResult(kod: Int, izinler: Array<out String>, sonuc: IntArray) {
+        if (kod == CIK) bekleyenCik?.let { bekleyenCik = null; Kurulu.kur(this, it); olay("takip") }
         // İzin verilmese de takip başlar: konum yoksa belediyenin verisi, bildirim yoksa titreşim kalır
         if (kod == TAKIP) bekleyenTakip?.let { bekleyenTakip = null; Takip.baslat(this, it); olay("takip") }
         if (kod == KONUM) { konumSoran?.invoke(konumKok, izinVar(permission.ACCESS_FINE_LOCATION), false); konumSoran = null }
@@ -164,12 +182,14 @@ class AnaEkran : Activity() {
     private inner class Kopru {
         @JavascriptInterface fun surum() = BuildConfig.VERSION_CODE
         @JavascriptInterface fun surumAdi(): String = BuildConfig.VERSION_NAME
-        @JavascriptInterface fun bosluk() = "$ust,$alt"
+        @JavascriptInterface fun bosluk() = "$ust,$alt,$klavye"
+        @JavascriptInterface fun servis(): String = Takip.SERVIS
         @JavascriptInterface fun hazir() { hazir = true }
         @JavascriptInterface fun cubuk(ustA: Boolean, altA: Boolean) = runOnUiThread { this@AnaEkran.cubuk(ustA, altA) }
-        @JavascriptInterface fun takip(): String = Takip.durum
+        @JavascriptInterface fun takip(): String = Takip.durum.ifEmpty { Kurulu.durum(this@AnaEkran) }
         @JavascriptInterface fun takipBaslat(j: String) = runOnUiThread { takipIste(j) }
-        @JavascriptInterface fun takipBitir() = runOnUiThread { Takip.bitir(this@AnaEkran) }
+        @JavascriptInterface fun takipBitir() = runOnUiThread { Kurulu.sil(this@AnaEkran); Takip.bitir(this@AnaEkran) }
+        @JavascriptInterface fun cikBaslat(j: String) = runOnUiThread { cikIste(j) }
         @JavascriptInterface fun paylas(ad: String, metin: String) = runOnUiThread {
             startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, ad).putExtra(Intent.EXTRA_TEXT, metin), ad))
         }
@@ -200,6 +220,7 @@ class AnaEkran : Activity() {
         const val ACILIS = "https://$KOK/"
         const val TAKIP = 1
         const val KONUM = 2
+        const val CIK = 3
         val TUR = mapOf("html" to "text/html", "js" to "text/javascript", "css" to "text/css", "json" to "application/json", "woff2" to "font/woff2", "png" to "image/png", "svg" to "image/svg+xml", "txt" to "text/plain")
     }
 }

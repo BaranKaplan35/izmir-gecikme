@@ -1,17 +1,18 @@
 // Otobüslerin canlı konumu: belediyenin açık servisinden okunur. Servis saniyede birden sık sorguyu reddettiği için
 // sorgular sıraya konur; uygulama arka plandayken hiç sorgu atılmaz.
-const ADRES = 'https://openapi.izmir.bel.tr/api/iztek/hatotobuskonumlari/';
+const KOK = (window.Telefon?.servis?.() || 'https://openapi.izmir.bel.tr') + '/api/iztek/', ADRES = KOK + 'hatotobuskonumlari/', DURAK = KOK + 'duragayaklasanotobusler/';
 const bekle = ms => new Promise(r => setTimeout(r, ms));
 const say = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : 0; };
 
 export class Canli {
-  constructor(yollar, haber) {
-    this.yollar = yollar; this.haber = haber;     // yollar: {'748-1': Yol}
+  constructor(yolBul, haber) {
+    this.yolBul = yolBul; this.haber = haber;     // yolBul(hat, yön) -> Yol
     this.oto = new Map();                         // otobüs no -> {id, hat, yon, s, t, iz}
     this.okundu = {};                             // hat -> son başarılı okuma
+    this.durak = {};                              // durak no -> {t, L: [{hat, yon, id, kalan, s}]}
     this.hata = 0; this.donuyor = false;
   }
-  /** hatlar(): şu an izlenecek hatlar, ara(): turlar arasındaki süre (ms) */
+  /** hatlar(): şu an izlenecek hatlar; 'd23746' gibi yazılırsa o durağa yaklaşanlar. ara(): turlar arasındaki süre (ms) */
   baslat(hatlar, ara) {
     this.hatlar = hatlar; this.ara = ara;
     document.addEventListener('visibilitychange', () => { if (!document.hidden) this.don(); });
@@ -23,7 +24,7 @@ export class Canli {
     this.donuyor = true;
     while (!document.hidden) {
       const L = this.hatlar(); this.bir = false;
-      for (const h of L) { await this.oku(h); if (document.hidden || this.bir) break; await bekle(1250); }
+      for (const h of L) { await (h[0] === 'd' ? this.durakOku(+h.slice(1)) : this.oku(h)); if (document.hidden || this.bir) break; await bekle(1250); }
       const son = Date.now() + (L.length ? this.ara() : 1000);
       while (Date.now() < son && !this.bir && !document.hidden) await bekle(250);
     }
@@ -47,7 +48,7 @@ export class Canli {
     for (const [id, K] of G) {
       const on = this.oto.get(id); let en = null;
       for (const [yon, e, b] of K) {
-        const yol = this.yollar[`${hat}-${yon}`], ayni = on && on.hat === hat && on.yon === yon, s = yol?.yer(e, b, ayni ? on.s : null); if (s === null || s === undefined) continue;
+        const yol = this.yolBul(hat, yon), ayni = on && on.hat === hat && on.yon === yon, s = yol?.yer(e, b, ayni ? on.s : null); if (s === null || s === undefined) continue;
         const u = ayni ? Math.abs(s - on.s) : 1e6; if (!en || u < en.u) en = { yon, s, u };
       }
       if (!en || (K.length > 1 && en.u > 4000)) continue;      // aynı otobüs birden çok yerde: tutarlı olanı yoksa gösterme
@@ -60,6 +61,23 @@ export class Canli {
     // Servis bazen bir otobüsü birkaç dakika göstermiyor: altı dakika tahminle sürdürülür, `yok` ne zamandır görünmediğini tutar
     for (const [id, o] of this.oto) if (o.hat === hat) { if (G.has(id)) o.yok = 0; else if (t - o.son > 360e3) this.oto.delete(id); else o.yok = o.yok || t; }
     this.okundu[hat] = t;
+  }
+  /** Durağa yaklaşan bütün otobüsler, bütün hatlar. Garajda bekleyenler (hepsi aynı noktada) ve yolun gerisinde olmayanlar atılır. */
+  async durakOku(no) {
+    for (let d = 0; d < 2; d++) {
+      try {
+        const r = await fetch(DURAK + no, { cache: 'no-store', signal: AbortSignal.timeout(12000) }); if (r.status === 429) { await bekle(2200); continue; } if (!r.ok) throw new Error(r.status);
+        const j = await r.json(), H = Array.isArray(j) ? j : j.DuragaYaklasanOtobusler || j.Otobusler || [], t = Date.now(), L = [], yer = {}; for (const o of H) { const k = `${o.KoorX},${o.KoorY}`; yer[k] = (yer[k] || 0) + 1; }
+        for (const o of H) {
+          const e = say(o.KoorX), b = say(o.KoorY), hat = +o.HatNumarasi, id = o.OtobusId; if (!(e > 37.8 && e < 39.5 && b > 26 && b < 28.7) || yer[`${o.KoorX},${o.KoorY}`] > 3) continue;
+          let en = null; for (const yon of [1, 2]) { const yol = this.yolBul(hat, yon), k = yol?.durak.find(q => q[0] === no); if (!k) continue; const on = this.oto.get(id), s = yol.yer(e, b, on && on.hat === hat && on.yon === yon ? on.s : null); if (s === null || s > k[2] + 120) continue; if (!en || k[2] - s < en.u) en = { yon, s, u: k[2] - s, hedef: k[2] }; } if (!en) continue;
+          L.push({ hat, yon: en.yon, id, kalan: o.KalanDurakSayisi, s: en.s, hedef: en.hedef }); const on = this.oto.get(id);
+          if (on && on.hat === hat && on.yon === en.yon && en.s > on.s - 400) { if (en.s > on.s + 12) { on.s = en.s; on.t = t; on.iz.push([t, en.s]); } on.son = t; on.yok = 0; } else this.oto.set(id, { id, hat, yon: en.yon, s: en.s, t, son: t, iz: [[t, en.s]] });
+        }
+        this.durak[no] = { t, L }; this.hata = 0; this.haber(); return;
+      } catch { if (d) break; await bekle(1500); }
+    }
+    this.hata++; this.haber();
   }
   hattaki(hat, yon) { return [...this.oto.values()].filter(o => o.hat === hat && (!yon || o.yon === yon)); }
 }

@@ -47,6 +47,8 @@ export class Yol {
     const [ax, ay] = this.P[a], [bx, by] = this.P[z], L = this.C[z] - this.C[a] || 1, u = (s - this.C[a]) / L;
     return [ax + (bx - ax) * u, ay + (by - ay) * u, Math.atan2(by - ay, bx - ax)];
   }
+  /** Yolun s0 ile s1 arasındaki parçası: [[x, y], ...] */
+  kesit(s0, s1) { const o = [this.nokta(s0).slice(0, 2)]; for (let i = 0; i < this.P.length; i++) if (this.C[i] > s0 && this.C[i] < s1) o.push(this.P[i]); o.push(this.nokta(s1).slice(0, 2)); return o; }
   /** s metrede hangi durağın yakınında: {ad, var: durakta mı} */
   neresi(s) {
     let en = null; for (const d of this.durak) { const u = Math.abs(d[2] - s); if (!en || u < en.u) en = { u, ad: d[1], ileri: d[2] - s }; }

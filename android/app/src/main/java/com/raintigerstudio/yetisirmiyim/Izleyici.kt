@@ -15,6 +15,10 @@ class Istek(j: JSONObject) {
     val hedef = j.getDouble("s")            // inilecek durağın yol üzerindeki yeri, metre
     val durak: String = j.getString("durak")
     val metro = j.getString("tur") == "metro"
+    /** Trene geçilmeyecek, yalnızca bir durakta inilecek */
+    val duz = j.getString("tur") == "durak"
+    /** Dört ana hat dışındakilerin yolu ve süresi ekrandan gelir */
+    val yol: JSONObject? = j.optJSONObject("yol")
     val ist = j.getInt("ist")
     val taraf: String = j.optString("taraf", "k")
     val yuru = j.getDouble("yuru")
@@ -30,9 +34,11 @@ class Durum(val hal: Hal?, val baslik: String, val metin: String, val oran: Doub
  * Otobüsü durağa kadar izler. Telefona bağlı hiçbir şey içermez; IzleyiciTest gerçek kayıtları buraya oynatıp
  * uyarının kaç dakika önce geldiğini ölçer.
  */
-class Izleyici(private val veri: Veri, private val model: Model, val istek: Istek, private val basla: Long) {
-    private val yol = veri.yol(istek.hat, istek.yon)
-    private val trenler = if (istek.metro) emptyList() else veri.trenler(istek.ist, istek.taraf)
+class Izleyici(private val veri: Veri, model0: Model, val istek: Istek, private val basla: Long) {
+    private val ad = "${istek.hat}-${istek.yon}"
+    private val model = model0.ile(ad, istek.yol)
+    private val yol = istek.yol?.let { Yol.ekrandan(ad, it.getJSONArray("guz")) } ?: veri.yol(istek.hat, istek.yon)
+    private val trenler = if (istek.metro || istek.duz) emptyList() else veri.trenler(istek.ist, istek.taraf)
 
     private var oto: Nokta? = null                       // belediyenin verdiği yer; an, yerin son değiştiği an
     private val izOto = ArrayList<Nokta>()
@@ -102,7 +108,7 @@ class Izleyici(private val veri: Veri, private val model: Model, val istek: Iste
         var tahmini = 0.0
         var asti = false                                 // hesaba göre durağı dört dakikadan çok önce geçmiş olmalı
         if (n.s < 150) {
-            val k = veri.kalkislar(istek.hat, istek.yon, z.tarife).firstOrNull { it >= z.dk - 2 } ?: z.dk
+            val k = (istek.yol?.getJSONArray("kalkis")?.let { a -> List(a.length()) { a.getDouble(it) } } ?: veri.kalkislar(istek.hat, istek.yon, z.tarife)).firstOrNull { it >= z.dk - 2 } ?: z.dk
             val m = model.varis(yol.ad, t, 0.0, istek.hedef, null)
             v = Varis(k - z.dk + m.en / 60, k - z.dk + m.orta / 60, k - z.dk + 2 + m.gec / 60)
         } else {
@@ -140,8 +146,9 @@ class Izleyici(private val veri: Veri, private val model: Model, val istek: Iste
         val h = hedefTren
         val pay = h?.let { it.dk - z.dk - v.orta - istek.yuru } ?: 0.0
         val aralik = if (istek.metro) veri.metroAralik(z.tarife, z.dk + v.orta + istek.yuru) else null
-        val hal = if (istek.metro) (if (aralik != null) Hal.YESIL else Hal.KIRMIZI) else if (h == null) Hal.KIRMIZI else hal(p(h))
+        val hal = if (istek.duz) Hal.YESIL else if (istek.metro) (if (aralik != null) Hal.YESIL else Hal.KIRMIZI) else if (h == null) Hal.KIRMIZI else hal(p(h))
         val trenYazi = when {
+            istek.duz -> ""
             istek.metro -> if (aralik != null) "Metro ${sayiYaz(aralik)} dakikada bir geliyor." else "Metro o saatte çalışmıyor."
             h == null -> "Bu yöne başka tren yok."
             hal == Hal.YESIL -> "${saatYaz(h.dk)} ${h.son} trenine ${dakika(pay)} payın var."
@@ -154,15 +161,15 @@ class Izleyici(private val veri: Veri, private val model: Model, val istek: Iste
         if (inis != null) {
             if (kendi && kalan <= 130) inDendi = true
             if (hazirlandi == 0L) hazirlandi = t
-            uyari = Uyari(inis, trenYazi + if (hal == Hal.SARI) " İnince hızlan." else "")
+            uyari = Uyari(inis, if (istek.duz) "Eşyanı topla, otobüs durağa yaklaşıyor." else trenYazi + if (hal == Hal.SARI) " İnince hızlan." else "")
         }
         uyari = uyari ?: kopukMu(t)
 
         val gecti = n.s > istek.hedef + 60 || (hazirlandi > 0 && (asti || dondu || t - hazirlandi > 900_000)) || t - sonVeri > 1_200_000 || t - basla > 3 * 3_600_000L
-        val baslik = when { istek.metro -> if (aralik != null) "Metro bekletmez" else "Metro yok"; h == null -> "Tren kalmadı"; hal == Hal.YESIL -> "Yetişirsin"; hal == Hal.SARI -> "Ucu ucuna"; else -> "Yetişemezsin" }
+        val baslik = when { istek.duz -> if (dk <= 0) "Durağa geldin" else "${sureYaz(dk)} sonra ineceksin"; istek.metro -> if (aralik != null) "Metro bekletmez" else "Metro yok"; h == null -> "Tren kalmadı"; hal == Hal.YESIL -> "Yetişirsin"; hal == Hal.SARI -> "Ucu ucuna"; else -> "Yetişemezsin" }
         val yer = if (dk <= 0) "${istek.durak} durağındasın." else "${istek.durak} ${sureYaz(dk)} sonra."
         val sustu = ((t - sonVeri) / 60_000.0).roundToInt()
-        val metin = if (!kendi && t - sonVeri > 120_000) "Otobüsün yeri $sustu dakikadır gelmiyor. ${istek.durak} " + (if (tahmini < 0.5) "yakın olmalı." else "tahminen ${sureYaz(max(1, tahmini.roundToInt()))} sonra.") else "$yer $trenYazi"
+        val metin = if (!kendi && t - sonVeri > 120_000) "Otobüsün yeri $sustu dakikadır gelmiyor. ${istek.durak} " + (if (tahmini < 0.5) "yakın olmalı." else "tahminen ${sureYaz(max(1, tahmini.roundToInt()))} sonra.") else "$yer $trenYazi".trim()
         return Durum(hal, baslik, metin, (sim / istek.hedef).coerceIn(0.0, 1.0), h?.let { t + ((it.dk - z.dk) * 60_000).toLong() }, v.orta, uyari, gecti)
     }
 

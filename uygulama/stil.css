@@ -8,7 +8,7 @@
   --peron:#e4eaed; --kagit:#ffffff; --cizgi:#d3dce1; --yazi:#16324f; --soluk:#566b7c; --vurgu:#16324f;
   --yesil:#0a7a4c; --sari:#f6b50d; --kirmizi:#c4311d; --led:#ffa726; --tabela:#0d0d0d;
   --ust:env(safe-area-inset-top,0px); --altb:env(safe-area-inset-bottom,0px); --alt:calc(64px + var(--altb));
-  --kartz:#16324f; --kartc:#3d5a78;
+  --kartz:#16324f; --kartc:#3d5a78; --sol:clamp(380px,46vw,440px);
 }
 @media (prefers-color-scheme:dark){.pano,.levha,.saha button,.izgara{box-shadow:0 0 0 1.5px #2b4153}:root{--peron:#0c1822;--kagit:#12212d;--cizgi:#24394a;--yazi:#e8eff4;--soluk:#93a8b8;--vurgu:#e8eff4;--yesil:#0b7549;--sari:#e9a90a;--kirmizi:#b92f1d;--kartz:#1b3448;--kartc:#3b5a72}}
 
@@ -35,7 +35,7 @@ a{color:inherit}
 .pano button{display:block;width:100%;border:0;background:none;padding:9px 14px;transition:background-color .12s}
 .pano button+button{border-top:1.5px solid #272727}
 .pano button:active{background:#242424}
-.pano canvas{display:block}
+.pano canvas{display:block}.pano:empty{display:none}
 .serit-kart{display:block;margin-top:24px;padding:15px 18px;border-radius:9px;background:var(--yesil);color:#fff;text-decoration:none}
 .serit-kart strong{display:block;font-size:18px}.serit-kart span{display:block;font-size:16px;line-height:1.35;margin-top:3px}
 #serit{position:fixed;left:0;right:0;top:0;height:var(--ust);background:var(--serit,var(--peron));z-index:6;transition:background-color .7s}
@@ -45,7 +45,7 @@ body[data-ekran=harita] #serit{display:none}
 
 /* ---- Sinyal: ekranın kendisi ray sinyali gibi yanar ---- */
 #ana{padding-bottom:var(--alt)}
-.sinyal{--z:var(--peron);--y:var(--yazi);background:var(--z);color:var(--y);padding:calc(14px + var(--ust)) 20px 16px;min-height:min(66svh,560px);display:flex;flex-direction:column;transition:background-color .7s,color .3s}
+.sinyal{--z:var(--peron);--y:var(--yazi);background:var(--z);color:var(--y);padding:calc(14px + var(--ust)) 20px 16px;min-height:min(66vh,560px);min-height:min(66svh,560px);display:flex;flex-direction:column;transition:background-color .7s,color .3s}
 .sinyal[data-hal=yesil]{--z:var(--yesil);--y:#fff}
 .sinyal[data-hal=sari]{--z:var(--sari);--y:#1b1400}
 .sinyal[data-hal=kirmizi]{--z:var(--kirmizi);--y:#fff}
@@ -59,7 +59,7 @@ body[data-ekran=harita] #serit{display:none}
 
 /* ---- Makas: otobüs ve tren aynı istasyona yaklaşır, eksen dakikadır ---- */
 #makas{position:relative;height:176px;margin:0 -4px}
-#makas svg{position:absolute;inset:0;overflow:visible}
+#makas svg{position:absolute;top:0;right:0;bottom:0;left:0;overflow:visible}
 #makas .isaret{position:absolute;left:0;top:0;transition:transform 1s linear;will-change:transform}
 #makas .oto{margin:-14px 0 0 -25px;width:50px;height:28px;background:var(--tabela);border-radius:6px;display:grid;place-items:center}
 #makas .tren{margin:-14px 0 0 -30px;width:60px;height:28px;border-radius:14px;background:#fff;color:#16324f;font:800 21px/29px SofiaDar,sans-serif;text-align:center}
@@ -90,7 +90,7 @@ body[data-ekran=harita] #serit{display:none}
 #otobusler button{grid-template-columns:auto 1fr auto}
 .nokta{width:22px;height:22px;border-radius:50%;border:2px solid var(--soluk);position:relative}
 .secili .nokta{border-color:var(--vurgu)}
-.secili .nokta::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--vurgu)}
+.secili .nokta::after{content:"";position:absolute;top:4px;right:4px;bottom:4px;left:4px;border-radius:50%;background:var(--vurgu)}
 .bosluk{color:var(--soluk);padding:14px 0}
 .yuruyus{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:22px;padding-top:18px;border-top:1.5px solid var(--cizgi)}
 .yuruyus span{display:block;color:var(--soluk);font-size:15px}
@@ -118,8 +118,8 @@ body[data-ekran=harita] #serit{display:none}
 .kart-tarih{margin-top:8px;font-size:14px;opacity:.78}
 
 /* ---- Harita ---- */
-#harita{position:fixed;inset:0 0 var(--alt) 0;background:var(--peron)}
-#harita-kutu,#harita-kutu canvas{position:absolute;inset:0;width:100%;height:100%}
+#harita{position:fixed;top:0;right:0;bottom:var(--alt);left:0;background:var(--peron)}
+#harita-kutu,#harita-kutu canvas{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%}
 .yakinlas{position:absolute;right:14px;top:calc(14px + var(--ust));display:grid;gap:8px}
 .yakinlas button{width:46px;height:46px;border:0;border-radius:8px;background:var(--kagit);font-size:25px;line-height:1;box-shadow:0 0 0 1.5px var(--cizgi)}
 #harita-bilgi{position:absolute;left:14px;right:14px;bottom:30px;background:var(--kagit);border-radius:10px;padding:14px 16px;box-shadow:0 0 0 1.5px var(--cizgi)}
@@ -169,12 +169,13 @@ body[data-ekran=harita] #serit{display:none}
 #alt a[aria-current] svg{stroke-width:2.600}
 
 @media (max-width:359px){.baslik{font-size:62px}.kart-iki{gap:18px}.kart-iki b{font-size:38px}.kart-sec{grid-template-columns:minmax(0,1fr)}.kart-sec select{justify-self:stretch}}
-@media (min-width:900px){
-  body{display:grid;grid-template-columns:440px 1fr;height:100vh;overflow:hidden}
+@media (min-width:760px){
+  body{display:grid;grid-template-columns:var(--sol) 1fr;height:100vh;overflow:hidden}
   .ekran:not(#harita){grid-column:1;height:100vh;overflow-y:auto;padding-bottom:90px}
-  #harita{display:block!important;position:relative;inset:auto;grid-column:2;grid-row:1;height:100vh}
-  #alt{right:auto;width:440px;grid-template-columns:repeat(2,1fr)}#alt a[data-git=harita]{display:none}
+  #harita{display:block!important;position:relative;top:auto;right:auto;bottom:auto;left:auto;grid-column:2;grid-row:1;height:100vh}
+  #alt{right:auto;width:var(--sol);grid-template-columns:repeat(2,1fr)}#alt a[data-git=harita]{display:none}
   .sinyal{min-height:520px}
+  #serit{right:auto;width:var(--sol)}
   #harita-bilgi{right:auto;width:360px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}

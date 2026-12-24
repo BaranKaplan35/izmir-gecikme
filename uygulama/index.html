@@ -12,6 +12,15 @@
 <link rel="preload" href="yazi/sofia.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="yazi/sofia-dar.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="stil.css">
+<script>
+// Eski tarayıcı motorlarında eksik olan birkaç küçük parça
+(function (E, A, S) {
+  if (!E.replaceChildren) E.replaceChildren = function () { while (this.lastChild) this.removeChild(this.lastChild); this.append.apply(this, arguments); };
+  if (!A.at) A.at = function (i) { return this[i < 0 ? this.length + i : i]; };
+  if (!S.replaceAll) S.replaceAll = function (a, b) { return this.split(a).join(b); };
+  if (window.AbortSignal && !AbortSignal.timeout) AbortSignal.timeout = function (ms) { var c = new AbortController(); setTimeout(function () { c.abort(); }, ms); return c.signal; };
+})(Element.prototype, Array.prototype, String.prototype);
+</script>
 </head>
 <body data-ekran="sec">
 
@@ -81,7 +90,7 @@
 <nav id="alt" aria-label="Sayfalar">
   <a href="#" data-git="ana"><svg viewBox="0 0 24 24"><path d="M12 14.500V21M5.500 3.500l4.700 6M18.500 3.500l-4.700 6"/><circle cx="12" cy="11.700" r="2.800"/></svg><span>Yetişir miyim</span></a>
   <a href="#harita" data-git="harita"><svg viewBox="0 0 24 24"><path d="M9 4 3 6.5v13L9 17l6 3 6-2.500V4.500L15 7 9 4Zm0 0v13m6-10v13"/></svg><span>Harita</span></a>
-  <a href="#kayit" data-git="kayit"><svg viewBox="0 0 24 24"><path d="M4 19V11m5.300 8V5m5.400 14v-6M20 19V8"/></svg><span>Kayıt</span></a>
+  <a href="#kayit" data-git="kayit"><svg viewBox="0 0 24 24"><path d="M4 19V11m5.300 8V5m5.400 14v-6M20 19V8"/></svg><span>Model</span></a>
 </nav>
 <noscript>Bu sayfa için JavaScript gerekli.</noscript>
 <script type="module" src="js/uyg.js"></script>

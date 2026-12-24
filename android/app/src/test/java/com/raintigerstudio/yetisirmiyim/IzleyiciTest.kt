@@ -34,12 +34,9 @@ class IzleyiciTest {
                 par.add(k to s); on = s
             }
             parcalar.add(par)
-            for (p in parcalar) {
-                if (p.size < 8) continue
-                // Durak: seferin gördüğümüz sonundan bir kilometre önce; başlangıç: en az 3 km geride
-                val hedef = p.last().second - 1000
+            val duraklar = JSONObject(dosya("uygulama/veri.json").readText()).getJSONObject("hat").getJSONObject("${l[0].hat}").getJSONObject("yon").getJSONObject("$yon").getJSONArray("durak").let { d -> List(d.length()) { d.getJSONArray(it).getDouble(2) } }
+            for (p in parcalar) for (hedef in duraklar.filterIndexed { i, s -> i % 4 == 2 && p.size >= 8 && s > p[0].second + 3500 && s < p.last().second - 60 }) {
                 val bas = p.firstOrNull { it.second > 300 } ?: continue
-                if (hedef - bas.second < 3000) continue
                 val i1 = p.indexOfFirst { it.second >= hedef }
                 val (a, b) = p[i1 - 1] to p[i1]
                 val gercek = a.first.t + ((hedef - a.second) / (b.second - a.second) * (b.first.t - a.first.t)).toLong()
@@ -51,7 +48,7 @@ class IzleyiciTest {
                 var t = bas.first.t
                 var n = 0
                 var okuma = 0L
-                while (t < gercek + 600_000 && !bitti) {
+                while (t < gercek + 1_800_000 && !bitti) {
                     if (t - okuma >= 20_000) { okuma = t; while (n + 1 < p.size && p[n + 1].first.t <= t) n++; val k = p[n].first; iz.belediye(JSONArray().put(JSONObject().put("OtobusId", k.oto).put("Yon", k.yon).put("KoorX", k.e.replace('.', ',')).put("KoorY", k.b.replace('.', ','))), t) }
                     val d = iz.hesapla(t)
                     if (d.uyari != null && d.uyari!!.baslik.startsWith("İnmeye") && uyari == null) uyari = t
@@ -63,8 +60,9 @@ class IzleyiciTest {
             }
         }
         pay.sort()
-        println("Kayıttan %d sefer. Uyarı durağa varmadan önce geldi: %d, geç kaldı: %d. Öncelik (dk): en az %.1f, onda biri %.1f, ortanca %.1f, onda dokuzu %.1f, en çok %.1f".format(sefer, pay.size, kacan, pay.first(), pay[pay.size / 10], pay[pay.size / 2], pay[pay.size * 9 / 10], pay.last()))
+        println("Kayıttan %d durak. Uyarı durağa varmadan önce geldi: %d, geç kaldı: %d. Öncelik (dk): en az %.1f, onda biri %.1f, ortanca %.1f, onda dokuzu %.1f, en çok %.1f".format(sefer, pay.size, kacan, pay.first(), pay[pay.size / 10], pay[pay.size / 2], pay[pay.size * 9 / 10], pay.last()))
         assertTrue(sefer > 10)
+        assertTrue("uyarı çok sık geç kalıyor", kacan <= sefer * 0.02)
     }
 
     /** Telefonun yeri otobüsle birlikte ilerleyince GPS'e geçilir ve durağın hemen önünde ikinci uyarı gelir */

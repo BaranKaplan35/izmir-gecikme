@@ -99,6 +99,7 @@ class AnaEkran : Activity() {
 
     /* ---- Ekran saat ve gezinme çubuğunun altına kadar uzanır; boşluğu sayfa kendi bırakır ---- */
     private fun kenardanKenara() {
+        window.decorView                                     // önce pencere kurulsun; yoksa tema aşağıdaki ayarları ezer
         window.attributes.layoutInDisplayCutoutMode = if (Build.VERSION.SDK_INT >= 30) WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS else if (Build.VERSION.SDK_INT >= 28) WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES else 0
         if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         if (Build.VERSION.SDK_INT >= 30) window.setDecorFitsSystemWindows(false)

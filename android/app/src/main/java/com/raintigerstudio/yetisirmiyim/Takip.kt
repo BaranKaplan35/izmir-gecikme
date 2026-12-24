@@ -33,7 +33,7 @@ import java.net.URL
 import kotlin.math.roundToInt
 
 /**
- * "İnerken haber ver": ekran kapalıyken otobüsü izler, durağa iki dakika kala titrer, tren kaçacaksa haber verir.
+ * "İnerken haber ver": ekran kapalıyken otobüsü izler, durağa yaklaşınca titrer, tren kaçacaksa haber verir.
  * Yer iki yerden gelir: belediyenin servisi ve izin varsa telefonun GPS'i. Konum telefondan çıkmaz.
  */
 class Takip : Service(), LocationListener {

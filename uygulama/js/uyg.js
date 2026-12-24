@@ -173,13 +173,13 @@ function kartYaz(h, z) {
 /* ---------- İnerken haber ver (yalnızca Android uygulamasında) ---------- */
 function takipYaz(sec, h, yu) {
   if (!TEL) return; const b = $('#takip-dugme'), p = $('#takip-yazi'), d = JSON.parse(TEL.takip() || 'null'), hazir = sec && !sec.kalkis; $('#takip').hidden = false;
-  const ad = d ? 'Takibi bitir' : 'İnerken haber ver', yazi = d ? `${d.hat} izleniyor. Ekranı kapatabilirsin, ${d.durak} durağına 2 dakika kala titreyeceğim.${d.bildirim ? '' : ' Bildirim izni kapalı, yalnızca titreşimle haber verebilirim.'}` : hazir ? 'Ekranı kapatsan da otobüsünü izlerim. Durağa 2 dakika kala titrerim, trenin kaçacaksa haber veririm.' : 'Otobüs yola çıkınca açılır.';
+  const ad = d ? 'Takibi bitir' : 'İnerken haber ver', yazi = d ? `${d.hat} izleniyor. Ekranı kapatabilirsin, ${d.durak} durağına yaklaşınca titreyeceğim.${d.bildirim ? '' : ' Bildirim izni kapalı, yalnızca titreşimle haber verebilirim.'}` : hazir ? 'Ekranı kapatsan da otobüsünü izlerim. Durağa yaklaşınca titrerim, trenin kaçacaksa haber veririm.' : 'Otobüs yola çıkınca açılır.';
   if (b.textContent !== ad) { b.textContent = ad; b.className = d ? 'dugme ikinci' : 'dugme'; } b.disabled = !d && !hazir; if (p.textContent !== yazi) p.textContent = yazi;
   b.onclick = () => { d ? TEL.takipBitir() : TEL.takipBaslat(JSON.stringify({ hat: D.hat, yon: D.yon, oto: sec.id, s: h.s, durak: h.d, tur: h.tur, ist: h.ist, taraf: D.taraf, yuru: yu, tren: D.tren })); setTimeout(ciz, 300); };
 }
 
 /* ---------- Seçim ekranı ve ayarlar ---------- */
-const panoEn = () => Math.min(document.documentElement.clientWidth, 440) - 40 - 28;
+const panoEn = () => (genis() ? Math.max(380, Math.min(440, innerWidth * 0.46)) - (innerHeight < document.querySelector('#sec').scrollHeight ? 8 : 0) : document.documentElement.clientWidth) - 40 - 28;
 /** Bugün o yöne sıradaki kalkış; bugünlük bittiyse yarının ilk seferi */
 function sirada(h, y) { const z = zaman(), K = V.hat[h].kalkis[z.tarife][y], k = K.find(k => k >= z.dk); return saatYaz(k ?? V.hat[h].kalkis[zaman(Date.now() + 864e5).tarife][y][0]); }
 let panoSaat = '';
@@ -219,10 +219,10 @@ async function bul() {
 const adim = f => { const h = hedef(), k = `${h.tur}${h.ist}-${h.durak}`; D.yuru[k] = Math.max(1, Math.min(20, yuruDk(h) + f)); sakla(); ciz(); };
 
 /* ---------- Harita ---------- */
-const genis = () => innerWidth >= 900;
+const genis = () => innerWidth >= 760;
 let haritaSec = null;
 async function haritaKur() {
-  if (H || !V) return; zemin ||= await (await fetch('zemin.json')).json(); if (H) return;
+  if (H || !V) return; if (!zemin) zemin = await (await fetch('zemin.json')).json(); if (H) return;
   H = new Harita($('#harita-kutu'), zemin, V, Y, id => { haritaSec = id; haritaYaz(); });
   document.querySelectorAll('[data-y]').forEach(b => (b.onclick = () => H.yakinlas(+b.dataset.y)));
   haritaOdak(); haritaYaz();

@@ -31,6 +31,7 @@ with sync_playwright() as p:
     s.go_back(); s.wait_for_timeout(400); print('geri:', s.evaluate('document.body.dataset.ekran'))
     s.click('[aria-label^="800, Bornova"]'); s.wait_for_timeout(1500); print(s.inner_text('.kart').replace('\n', ' | ')); s.locator('.kart').screenshot(path=f'{cik}/u4{ek}.png')
     s = yeni(320, 568); tasma('seçim 320', s); s.screenshot(path=f'{cik}/u5{ek}.png'); s.click('[aria-label^="800, Menemen"]'); s.wait_for_timeout(1500); tasma('ana 320', s); s.locator('.kart').screenshot(path=f'{cik}/u6{ek}.png')
+    for ad, w, h in (('t1', 800, 1280), ('t2', 1280, 800)): s = yeni(w, h); tasma(ad, s); s.screenshot(path=f'{cik}/{ad}s{ek}.png'); s.click('[aria-label^="748, Menemen"]'); s.wait_for_timeout(9000); s.screenshot(path=f'{cik}/{ad}{ek}.png'); tasma(ad, s)
     s = yeni(tel=False); print('indir görünüyor:', s.is_visible('#indir')); s.evaluate('scrollTo(0,9999)'); s.wait_for_timeout(200); s.screenshot(path=f'{cik}/u7{ek}.png')
     b.close()
 print('hatalar:', H or 'yok')

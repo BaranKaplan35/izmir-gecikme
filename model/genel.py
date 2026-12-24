@@ -6,7 +6,7 @@ Hiç kayıt olmayan yolda süre, mesafe, durak sayısı ve dönüşlerden hesapl
 
 Kullanım: python3 model/genel.py            (sınama)
 """
-import collections, csv, glob, gzip, json, math, os
+import bisect, collections, csv, glob, gzip, json, math, os
 import datetime as dt
 import numpy as np
 from sefer import KOK, Yol, yollar, xy
@@ -227,9 +227,11 @@ def butun_hatlar(S, atla=()):
         pay.append([round(float(r[m][i][np.searchsorted(c, q)]), 4) for q in (0.1, 0.5, 0.9)])
     hata = {int(h): round(float(np.mean(np.abs(P[H == h] - V[H == h])) / 60), 2) for h in sorted(set(H.tolist()))}
     from sefer import kayitlar
-    oran, yok = sefer_orani([(kayitlar(), os.path.join(KOK, 'veri'))] + [(ek_kayitlar(k), k) for k in ek_klasorler()], Y)
-    bilgi = dict(ek_sefer=len(E), hat=len({s[1] for s in S}), kare=len(G['kare']), kapsam=round(float(np.mean([q in G['kare'] for a in Y for q in Z[a].kare])), 3), hic_gorulmemis_hat_hata_dk=round(float(np.mean(list(hata.values()))), 2), hat_hata_dk=hata, tarifedeki_sefer=[g[0] for g in oran['genel']], canlida_gorulen=[g[1] for g in oran['genel']])
-    return dict(genel=O, genelYay=pay, yapilan=oran, kayitli={f'{h}-{y}': n for (h, y), n in sorted(kendi.items()) if n >= 2}), bilgi
+    kay = [(kayitlar(), os.path.join(KOK, 'veri'))] + [(ek_kayitlar(k), k) for k in ek_klasorler()]
+    oran, yok = sefer_orani(kay, Y)
+    ilk = ilk_durak(kay, Y, yok)
+    bilgi = dict(ek_sefer=len(E), hat=len({s[1] for s in S}), kare=len(G['kare']), kapsam=round(float(np.mean([q in G['kare'] for a in Y for q in Z[a].kare])), 3), hic_gorulmemis_hat_hata_dk=round(float(np.mean(list(hata.values()))), 2), hat_hata_dk=hata, tarifedeki_sefer=[g[0] for g in oran['genel']], canlida_gorulen=[g[1] for g in oran['genel']], ilk_durakta_bekleyen_varsa=ilk['var'], ilk_durakta_bekleyen_yoksa=ilk['yok'])
+    return dict(genel=O, genelYay=pay, yapilan=oran, ilkDurak=ilk, kayitli={f'{h}-{y}': n for (h, y), n in sorted(kendi.items()) if n >= 2}), bilgi
 
 
 DONEM = [(300, 540), (540, 960), (960, 1200), (1200, 1620)]       # sabah, gündüz, akşam trafiği, gece (dakika)
@@ -316,6 +318,46 @@ def sefer_orani(kaynaklar, Y):
                     else:
                         yok.append((gun, f'{hat}-{y}', f'{int(k) // 60 % 24:02d}.{int(k) % 60:02d}'))
     return dict(genel=genel, hat=hatlar), yok
+
+
+ONCE = (1, 3, 5, 8)          # kalkıştan kaç dakika önce bakılıyor
+
+
+def ilk_durak(kaynaklar, Y, yok, cap=250.0):
+    """Kalkıştan az önce ilk durakta otobüs duruyorsa sefer yapılıyor mu, durmuyorsa yapılıyor mu?
+    Duran otobüs servisin cevabında kalır ama kayda satır yazılmaz; bu yüzden her otobüsün son bilinen yeri (en çok 20 dakikalık) sayılır.
+    Dönen: {'var': [[sefer, görülen], ...], 'yok': [...]}; sıra ONCE ile aynı"""
+    a = json.load(open(os.path.join(KOK, 'uygulama', 'ag.json'), encoding='utf-8'))
+    yoks, C = set(yok), {'var': [[0, 0] for _ in ONCE], 'yok': [[0, 0] for _ in ONCE]}
+    for T, kok in kaynaklar:
+        tur, H = _turlar(kok), collections.defaultdict(list)
+        for (gun, hat, oto), K in T.items():
+            H[gun, hat].append(sorted((_dk(t),) + tuple(xy(e, b)) for t, yon, e, b in K))
+        for (gun, hat), Q in tur.items():
+            g = dt.date.fromisoformat(gun)
+            tar = 3 if g.weekday() == 6 else 2 if g.weekday() == 5 else 1
+            o = a['hat'].get(str(hat))
+            if not o:
+                continue
+            for y in (1, 2):
+                yol = Y.get((hat, y))
+                if str(y) not in o['y'] or yol is None:
+                    continue
+                q0, k0 = yol.P[0], o['k'][str(tar)]
+                for k in _kalkis_ac((o['k']['1'] if k0 == 1 else k0)[y - 1]):
+                    ic = [q for q in Q if k - 12 <= q <= k + 15]
+                    if len(ic) < 5 or ic[0] > k - 8 or ic[-1] < k + 12 or max(v - u for u, v in zip(ic, ic[1:])) > 5:
+                        continue
+                    gor = (gun, f'{hat}-{y}', f'{int(k) // 60 % 24:02d}.{int(k) % 60:02d}') not in yoks
+                    for i, x in enumerate(ONCE):
+                        var = False
+                        for L in H[gun, hat]:
+                            j = bisect.bisect_right(L, (k - x, 1e9, 1e9)) - 1
+                            var = var or (j >= 0 and L[j][0] >= k - x - 20 and math.hypot(L[j][1] - q0[0], L[j][2] - q0[1]) < cap)
+                        c = C['var' if var else 'yok'][i]
+                        c[0] += 1
+                        c[1] += gor
+    return C
 
 
 def kalkis_sapmasi(S, kalkis):

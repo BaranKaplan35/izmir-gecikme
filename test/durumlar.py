@@ -32,7 +32,9 @@ with sync_playwright() as p:
     for ad, saat, hat in (('gece 02.30', '2026-12-25 02:30:00', '748, Menemen'), ('gece 04.10', '2026-12-25 04:10:00', '748, Menemen'), ('sabah 05.10', '2026-12-25 05:10:00', '748, Menemen'), ('gece 00.40', '2026-12-25 00:40:00', '800, Menemen'), ('pazar 14.00', '2026-12-27 14:00:00', '749, Menemen'), ('metro gece', '2026-12-25 00:05:00', '800, Bornova')):
         s = yeni(saat); tasma('seçim', s); s.click(f'[aria-label^="{hat}"]'); s.wait_for_timeout(1500); yaz(ad, s); tasma(ad, s)
     for d in ('kapali', '429'):
-        s = yeni('2026-12-24 18:20:00', d); s.click('[aria-label^="748, Menemen"]'); s.wait_for_timeout(22000); yaz('servis ' + d, s); s.screenshot(path=f'{cik}/d-{d}.png')
+        s = yeni('2026-12-24 18:20:00', d); s.click('[aria-label^="748, Menemen"]'); s.wait_for_timeout(22000); yaz('servis ' + d, s); s.screenshot(path=f'{cik}/d-{d}.png'); s.click('[data-git=harita]'); s.wait_for_timeout(1500); print('  harita:', s.inner_text('#harita-bilgi'))
+    s = yeni('2026-12-25 03:10:00'); s.click('[data-git=harita]'); s.wait_for_timeout(9000); print('gece harita:', s.inner_text('#harita-bilgi').replace('\n', ' '))
+    s = yeni('2026-12-24 21:12:00'); s.click('[data-git=harita]'); s.wait_for_timeout(7000); print('akşam harita:', s.inner_text('#harita-bilgi').replace('\n', ' '))
     # Konum: 748 no'lu 22036 otobüsünün 21.12'deki yeri
     x = [r for r in R if r[2] == 22036 and r[3] == 1 and r[0] <= dt.datetime(2026, 12, 24, 21, 12)][-1]
     s = yeni('2026-12-24 21:12:20', konum={'latitude': float(x[4]) + 0.0003, 'longitude': float(x[5])}); s.click('#bul'); s.wait_for_timeout(9000); print('bul:', s.inner_text('#bul-durum'), s.locator('#bul-aday button').evaluate_all('a=>a.map(b=>b.ariaLabel)')); s.screenshot(path=f'{cik}/d-bul.png', full_page=True); tasma('bul', s)

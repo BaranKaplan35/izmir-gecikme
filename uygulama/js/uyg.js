@@ -187,7 +187,10 @@ function haritaYaz() {
   H.guncelle(O, zaman().dk, yol() ? `${D.hat}-${D.yon}` : null);
   const o = O.find(x => x.id === haritaSec), k = $('#harita-bilgi'); if (haritaSec && !o) haritaSec = null;
   if (o) { const y = Y[`${o.hat}-${o.yon}`], n = y.neresi(o.s), im = `${o.id}|${n.ad}|${n.var}`; if (k.dataset.im !== im) { k.dataset.im = im; k.replaceChildren(el('strong', {}, `${o.hat}, ${EK[y.son]} gidiyor`), `${n.ad} ${n.var ? 'durağında' : 'yakınında'}. `, el('button', { type: 'button', class: 'yazi-dugme', onclick: () => { sec(o.hat, o.yon); D.oto = o.id; ciz(); } }, 'Bu otobüsteyim')); } }
-  else if (k.dataset.im !== 'a' + !!C.oto.size) { k.dataset.im = 'a' + !!C.oto.size; k.replaceChildren(C.oto.size ? el('div', { class: 'aciklama' }, el('span', {}, el('i', { class: 'o' }), 'Otobüs, canlı'), el('span', {}, el('i', { class: 't' }), 'Tren, tarifeye göre'), el('span', {}, 'Bir otobüse dokun.')) : 'Otobüsler yükleniyor.'); }
+  else {
+    const son = Math.max(0, ...Object.values(C.okundu)), hal = C.hata && son < Date.now() - 120e3 ? 'kesik' : C.oto.size ? 'var' : Object.keys(C.okundu).length > 3 ? 'yok' : 'bekle';
+    if (k.dataset.im !== hal) { k.dataset.im = hal; k.replaceChildren(hal === 'var' ? el('div', { class: 'aciklama' }, el('span', {}, el('i', { class: 'o' }), 'Otobüs, canlı'), el('span', {}, el('i', { class: 't' }), 'Tren, tarifeye göre'), el('span', {}, 'Bir otobüse dokun.')) : { kesik: 'Canlı konum gelmiyor. Trenler tarifeye göre çiziliyor.', yok: 'Şu an yolda otobüs yok.', bekle: 'Otobüsler yükleniyor.' }[hal]); }
+  }
 }
 
 /* ---------- Sayfalar ---------- */

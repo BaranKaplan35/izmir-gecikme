@@ -43,7 +43,7 @@ export function yolculukKur(ortam) {
       el('div', { id: 'y-var' },
         el('div', { id: 'y-haber', hidden: true }, el('button', { type: 'button', class: 'dugme', id: 'y-haber-dugme' }), el('p', { class: 'soluk', id: 'y-haber-yazi', role: 'status' })),
         el('ol', { id: 'y-serit', class: 'yol-serit' }),
-        el('button', { type: 'button', class: 'dugme ikinci', id: 'y-harita', onclick: () => O.haritadaGoster(S[sec], yerAc(K.nereden), yerAc(K.nereye)) }, 'Haritada gör'),
+        el('div', { class: 'iki-dugme' }, el('button', { type: 'button', class: 'dugme ikinci', id: 'y-harita', onclick: () => O.haritadaGoster(S[sec], yerAc(K.nereden), yerAc(K.nereye)) }, 'Haritada gör'), el('button', { type: 'button', class: 'dugme ikinci', id: 'y-paylas', onclick: paylas }, 'Varışı paylaş')),
         el('section', { class: 'kart', id: 'y-kart' }, el('div', { class: 'kart-ust' }, el('h2', {}, 'Kartında olsun'), el('select', { id: 'y-kart-tur', 'aria-label': 'Kartının türü' })), el('div', { class: 'kart-iki' }, el('p', {}, el('b', { id: 'y-kartta' }), el('span', {}, 'İlk binişte en az')), el('p', {}, el('b', { id: 'y-tutar' }), el('span', {}, 'Yolculuğun tutarı'))), el('p', { id: 'y-kart-not', class: 'kart-not' }), el('p', { id: 'y-kart-tarih', class: 'kart-tarih' })),
         el('p', { id: 'y-son', class: 'son-cikis', hidden: true }),
         el('div', { class: 'yuruyus' }, el('div', {}, el('strong', {}, 'En çok ne kadar yürürsün'), el('span', {}, 'Evden durağa, duraktan gideceğin yere')), el('div', { class: 'adim' }, el('button', { type: 'button', 'aria-label': 'Daha az yürü', onclick: () => yuruAyar(-4) }, '−'), el('output', { id: 'y-yuru' }), el('button', { type: 'button', 'aria-label': 'Daha çok yürü', onclick: () => yuruAyar(4) }, '+'))),
@@ -163,6 +163,12 @@ function kart(y) {
   const U = O.V.ucret, u = ucretYol(O.A, U, y, O.D.kart || 0), T = (id, x) => { const k = $(id), t = tl(x); if (k.dataset.t !== t) { k.dataset.t = t; k.replaceChildren(t, el('small', {}, 'TL')); } }; T('#y-kartta', u.kartta); T('#y-tutar', u.toplam);
   const N = []; if (u.satir.some(s => s.yari)) N.push('Halk Taşıt saatinde bindiğin araç yarı fiyat.'); if (u.satir.some(s => s.iade)) N.push(`${u.satir.some(s => s.tip === 'izban') ? 'İZBAN turnikesi' : `${u.satir.find(s => s.iade).hat} numara`} en uzak durağın ücretini bloke eder. İnince kartını iade cihazına okut, fazlası geri gelir.`); const a = u.satir.filter(s => s.aktarma).length; if (a) N.push(`${a === 1 ? 'Bir geçişin' : `${a} geçişin`} 90 dakikalık aktarma hakkına giriyor.`); if (u.yaklasik) N.push('Bir hattın durak mesafesini kendimiz ölçtük, tutar birkaç lira oynayabilir.');
   yazi($('#y-kart-not'), N.join(' ')); yazi($('#y-kart-tarih'), `İzmirim Kart tarifesi, ${tarihYaz(U.gecerli)}. Son bakılan gün ${tarihYaz(U.bakildi)}.`);
+}
+/** Bekleyene tek satır: 13.12 gibi Aliağa İZBAN’da olurum. */
+async function paylas() {
+  const y = S[sec]; if (!y) return; const ad = b => (b.tip === 'otobus' ? `${b.hat}` : { izban: 'İZBAN', metro: 'metro', tramvay: 'tramvay', vapur: 'vapur' }[b.tip]);
+  const m = `${saatYaz(Math.round(y.var / 60))} gibi ${adEk(K.nereye, 'de')} olurum. ${saatEk(saatYaz(Math.round(y.cik / 60)))} ${adEk(K.nereden, 'den')} çıkıyorum: ${y.bacak.map(ad).join(', sonra ')}.`, b = $('#y-paylas');
+  if (TEL?.paylas) { TEL.paylas('Varışı paylaş', m); return; } try { if (navigator.share) await navigator.share({ text: m }); else { await navigator.clipboard.writeText(m); yazi(b, 'Kopyalandı'); setTimeout(() => yazi(b, 'Varışı paylaş'), 2200); } } catch { /* vazgeçti */ }
 }
 /** Android: çıkma vaktini haber ver */
 function haber(y, G) {

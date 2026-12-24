@@ -30,6 +30,7 @@ with sync_playwright() as p:
     V = lambda ad: ad in sahne or 'hepsi' in sahne; PL = {'yerler': {'Ev': EV}, 'yolculuk': {'nereden': EV, 'nereye': IS, 'mod': 'var', 'saat': 840, 'gun': 0}}
     if V('ilk'): s = yeni(); cek(s, 'ilk')
     if V('plan'): s = yeni(PL); s.wait_for_timeout(2500); cek(s, 'plan'); cek(s, 'plan-tam', True); print('PLAN:', s.inner_text('#y-karar'), '|', s.inner_text('#y-cumle')); print(s.inner_text('#y-serit').replace('\n', ' / '))
+    if V('paylas'): s = yeni(PL); s.wait_for_timeout(2000); s.evaluate("window.Telefon.paylas=(a,m)=>{window.__p=m}"); s.click('#y-paylas'); s.wait_for_timeout(300); print('PAYLAŞ:', s.evaluate('window.__p')); s.evaluate("document.querySelector('#y-paylas').scrollIntoView({block:'center'})"); s.wait_for_timeout(300); cek(s, 'paylas')
     if V('konak'): s = yeni({'yolculuk': {'nereden': EV, 'nereye': KONAK, 'mod': 'var', 'saat': 540, 'gun': 0}}); s.wait_for_timeout(1500); cek(s, 'konak'); cek(s, 'konak-tam', True); print('KONAK:', s.inner_text('#y-karar'), '|', s.inner_text('#y-cumle'))
     if V('simdi'): s = yeni({'yolculuk': {'nereden': IS, 'nereye': EV, 'mod': 'cik', 'saat': 840, 'gun': 0}}); s.wait_for_timeout(2500); cek(s, 'simdi'); print('ŞİMDİ:', s.inner_text('#y-karar'), '|', s.inner_text('#y-cumle'))
     if V('ara'): s = yeni({'konum': [38.601, 27.069]}); s.click('#y-nereye' if s.is_visible('#y-nereye') else '.buyuk-satir'); s.wait_for_timeout(300); cek(s, 'ara1'); s.fill('#ara-giris', 'kubilay'); s.wait_for_timeout(500); cek(s, 'ara2')

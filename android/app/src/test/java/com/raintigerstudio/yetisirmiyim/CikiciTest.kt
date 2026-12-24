@@ -15,7 +15,7 @@ class CikiciTest {
     private class Sonuc(val bekleme: Double, val yalnizTarife: Double, val hazirlik: Boolean, val bindi: Boolean, val no: Int, val yokHaberi: Boolean, val cikti: Boolean, val yol: Double)
 
     /** gecikme: ilk duraktan kaç dakika geç çıktığı, hiz: yolda modelin kaç katı sürede gittiği */
-    private fun dene(h: JSONObject, gecikme: Double, hiz: Double, sus: Boolean = false, olu: Boolean = false): Sonuc {
+    private fun dene(h: JSONObject, gecikme: Double, hiz: Double, sus: Boolean = false, olu: Boolean = false, kesik: Boolean = false): Sonuc {
         val hat = h.getInt("hat"); val yon = h.getInt("yon"); val k = "$hat-$yon"
         val m = model.ile(k, h.getJSONObject("yol"))
         val s = h.getDouble("bin")
@@ -36,7 +36,8 @@ class CikiciTest {
         var bindi = false
         var yok = false
         while (t < gercek + 1_500_000) {
-            if ((t / 10_000) % 2 == 0L && !olu) {
+            // kesik: otobüs kalkmadan az önce internet gidiyor, duraktan geçtikten iki dakika sonra geliyor
+            if ((t / 10_000) % 2 == 0L && !olu && !(kesik && t > kalkis - 60_000 && t < gercek + 120_000)) {
                 val g = t / 60_000 * 60_000
                 val x = yer(g)
                 val a = JSONArray()
@@ -70,6 +71,9 @@ class CikiciTest {
         val s = List(hatlar.length()) { dene(hatlar.getJSONObject(it), 1.0, 1.0, olu = true) }
         println("Servis hiç cevap vermezse: bekleme ortanca %.1f dk, kaçıran %d/%d".format(s.map { it.bekleme }.sorted()[s.size / 2], s.count { it.bekleme < 0 }, s.size))
         assertTrue(s.count { it.bekleme < -0.2 } <= s.size * 0.1)
+        val a = List(hatlar.length()) { dene(hatlar.getJSONObject(it), 1.0, 1.0, kesik = true) }
+        println("Yolda internet giderse: otobüsü sonradan tanıyan %d/%d, kaçıran %d".format(a.count { it.bindi && it.no == 22 }, a.size, a.count { it.bekleme < 0 }))
+        assertTrue(a.count { it.bindi && it.no == 22 } >= a.size * 0.9 && a.none { it.no != 0 && it.no != 22 })
         val y = List(hatlar.length()) { dene(hatlar.getJSONObject(it), 1.0, 1.0, sus = true) }
         println("Sefer yapılmazsa: \"yolda görünmüyor\" haberi %d/%d, boşuna \"şimdi çık\" denen %d".format(y.count { it.yokHaberi }, y.size, y.count { it.cikti }))
         assertTrue(y.count { it.yokHaberi || it.cikti } >= y.size * 0.9)

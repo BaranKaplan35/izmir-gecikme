@@ -247,5 +247,6 @@ input[type=search]::placeholder{color:var(--soluk);font-weight:400}
   #harita-bilgi{right:auto;width:360px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.iki-dugme{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:26px}.iki-dugme .dugme{margin:0}@media(max-width:340px){.iki-dugme{grid-template-columns:1fr}}
 /* Eski WebView (Chrome 86 ve öncesi) esnek kutuda gap bilmiyor */
 @supports not (inset:0){.ust>*+*,.istasyon>*+*,.yuruyus>*+*,.kart-ust>*+*,.istek>*+*,.ara-ust>*+*{margin-left:12px}.arac>*+*,.canli>*+*,.yetis>*+*,.geri>*+*{margin-left:9px}.istek-yer>*{margin-right:11px}}

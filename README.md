@@ -12,7 +12,7 @@ Nereden nereye gideceğini ve kaçta orada olman gerektiğini yazarsın. Uygulam
 
 1. **Kayıt.** Belediyenin açık servisi otobüslerin yalnızca o anki yerini verir, geçmişi saklamaz. Bu depodaki botlar 90 hattın konumlarını gün boyu kaydeder (`bot/`, `veri/`, `kayit2` ve `kayit3` dalları).
 2. **Model.** Kayıtlardan seferler çıkarılır, yolun her 250 metresinin kaç saniyede geçildiği öğrenilir. Hiç kaydı olmayan hatlar için model yolu öğrenir: aynı sokaktan geçen öbür otobüslerin hızını kullanır (`model/genel.py`). Yanında küçük bir sinir ağı da eğitilir; ağ ancak görmediği günlerde daha iyi sonuç verirse kullanılır. Eğitim her gece yenilenir.
-3. **Yolculuk planı.** 448 hat, 11.910 durak, İZBAN, metro, tramvay ve vapur tek ağda aranır (RAPTOR yöntemi, `uygulama/js/plan.js`). Bulunan her yolculuk 240 kez denenir: otobüs biraz erken, biraz geç gelirse, aktarma kaçarsa ne olur? Yetişme ihtimali buradan çıkar.
+3. **Yolculuk planı.** 448 hat, 11.910 durak, İZBAN, metro, tramvay ve vapur tek ağda aranır (RAPTOR yöntemi, `uygulama/js/plan.js`). Bulunan her yolculuk 240 kez denenir: otobüs biraz erken, biraz geç gelirse, aktarma kaçarsa ne olur? Yetişme ihtimali buradan çıkar. Kalkışa az kala ilk durağa bakılır: orada otobüs beklemiyorsa sefer yapılmayabilir ve uygulama bunu söyler (`model/genel.py`, `ilk_durak`).
 4. **Uygulama.** Hesabın tamamı telefonda yapılır, sunucu yoktur. Konum ve kayıtlı yerler telefondan çıkmaz (`uygulama/`).
 5. **Android.** Aynı ekranlar uygulamanın içinden açılır. Çıkma vaktinde ve ineceğin durağa yaklaşınca ekran kapalıyken haber veren kısım Kotlin ile yazıldı (`android/`).
 
@@ -44,6 +44,7 @@ node test/uyari.mjs                                   # inme uyarısı kaç daki
 python3 model/genel.py                                # hiç görülmemiş hatta hata
 node test/sahte.mjs                                   # kayıt botu, sahte servisle
 node test/sahte-servis.mjs 8787 "2026-12-25 12:00:00" # belediye servisinin sahtesi, gece denemek için
+node test/ekler.mjs                                   # durak adlarının Türkçe ekleri
 python3 test/ekran3.py /tmp                           # ekran görüntüleri
 ```
 

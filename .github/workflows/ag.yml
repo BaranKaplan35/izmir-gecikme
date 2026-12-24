@@ -1,0 +1,31 @@
+# Bütün İzmir otobüs ağı: ham veriyi indirip "ag" dalına koyar. Haftada bir ve elle.
+name: Bütün ağ
+
+on:
+  schedule:
+    - cron: '23 1 * * 1'
+  workflow_dispatch:
+  push:
+    branches: [gelistir, main]
+    paths: ['bot/ag.mjs']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ag
+
+jobs:
+  indir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node bot/ag.mjs
+      - name: ag dalına koy
+        run: |
+          cd cikti; gzip -9 -f ag-ham.json; git init -q -b ag; git config user.name konum-botu; git config user.email BaranKaplan35@users.noreply.github.com
+          git add -A; git commit -qm "Bütün ağ $(date '+%d.%m.%Y')"; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ag

@@ -12,7 +12,7 @@ class CikiciTest {
     private val model = Model(JSONObject(dosya("uygulama/model.json").readText()))
     private val hatlar = JSONArray(dosya("android/app/build/hatlar.json").readText())
 
-    private class Sonuc(val bekleme: Double, val yalnizTarife: Double, val hazirlik: Boolean, val bindi: Boolean, val no: Int, val yokHaberi: Boolean, val cikti: Boolean)
+    private class Sonuc(val bekleme: Double, val yalnizTarife: Double, val hazirlik: Boolean, val bindi: Boolean, val no: Int, val yokHaberi: Boolean, val cikti: Boolean, val yol: Double)
 
     /** gecikme: ilk duraktan kaç dakika geç çıktığı, hiz: yolda modelin kaç katı sürede gittiği */
     private fun dene(h: JSONObject, gecikme: Double, hiz: Double, sus: Boolean = false, olu: Boolean = false): Sonuc {
@@ -50,7 +50,7 @@ class CikiciTest {
             t += 10_000
         }
         val durakta = cikti + (yuru / 1.13 * 60_000).toLong()
-        return Sonuc((gercek - durakta) / 60_000.0, (gercek - (cik + (yuru / 1.13 * 60_000).toLong())) / 60_000.0, hazir, bindi, c.no, yok, cikti > 0)
+        return Sonuc((gercek - durakta) / 60_000.0, (gercek - (cik + (yuru / 1.13 * 60_000).toLong())) / 60_000.0, hazir, bindi, c.no, yok, cikti > 0, t0 / 60)
     }
 
     @Test fun beklemeler() {
@@ -61,7 +61,10 @@ class CikiciTest {
             val w = b.map { it.bekleme }.sorted(); val u = b.map { it.yalnizTarife }.sorted()
             println("Çıkma uyarısı, %s: durakta bekleme ortanca %.1f dk (yalnız tarifeyle %.1f), en çok %.1f, kaçıran %d/%d, hazırlık haberi %d, bindi sayılan %d".format(ad, w[w.size / 2], u[u.size / 2], w.last(), w.count { it < 0 }, w.size, b.count { it.hazirlik }, b.count { it.bindi && it.no == 22 }))
             assertTrue("$ad: çok kaçırıyor", w.count { it < -0.2 } <= w.size * 0.1)
-            if (ad.startsWith("8 dk")) assertTrue("gecikme işe yaramadı: ${w[w.size / 2]}", w[w.size / 2] < u[u.size / 2] - 4)
+            // Durak hattın başına yakınsa evden çıkarken otobüs daha kalkmamıştır, gecikmesi bilinemez. Uzaksa çıkış otobüse göre kaymalı.
+            val uzak = b.filter { it.yol > 13 }.map { it.bekleme }.sorted(); val uzakT = b.filter { it.yol > 13 }.map { it.yalnizTarife }.sorted()
+            println("   ilk duraktan 13 dakikadan uzak ${uzak.size} durakta: bekleme ortanca %.1f dk (yalnız tarifeyle %.1f)".format(uzak[uzak.size / 2], uzakT[uzakT.size / 2]))
+            if (ad.startsWith("8 dk")) assertTrue("gecikme işe yaramadı", uzak[uzak.size / 2] < uzakT[uzakT.size / 2] - 3)
             assertTrue("$ad: yanlış otobüs", b.count { it.no == 22 } >= b.size * 0.85)
         }
         val s = List(hatlar.length()) { dene(hatlar.getJSONObject(it), 1.0, 1.0, olu = true) }

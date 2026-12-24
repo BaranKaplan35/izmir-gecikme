@@ -4,6 +4,11 @@ self.addEventListener('install', e => e.waitUntil(caches.open(AD).then(c => c.ad
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== AD).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  // Önce ağ, olmazsa saklanan: yeni sürüm hemen görünsün
-  e.respondWith(fetch(e.request).then(r => { if (r.ok) { const k = r.clone(); caches.open(AD).then(c => c.put(e.request, k)); } return r; }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('index.html'))));
+  // Önce ağ, yeni sürüm hemen görünsün. Ağ yoksa ya da 3 saniyede cevap gelmezse saklanan açılır.
+  e.respondWith((async () => {
+    const c = await caches.open(AD), sakli = await c.match(e.request, { ignoreSearch: true }) || (e.request.mode === 'navigate' ? await c.match('index.html') : undefined);
+    const ag = fetch(e.request, { cache: 'no-cache' }).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; });
+    if (!sakli) return ag;
+    return Promise.race([ag.catch(() => sakli), new Promise(b => setTimeout(() => b(sakli), 3000))]);
+  })());
 });

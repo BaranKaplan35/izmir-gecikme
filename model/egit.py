@@ -195,7 +195,7 @@ if __name__ == '__main__':
         hiz = {q: np.sum([n[-1][0] - n[0][0] for _, h, y, _, n in ic if (h, y) == q] or [1]) / np.sum([n[-1][1] - n[0][1] for _, h, y, _, n in ic if (h, y) == q] or [9]) for q in YONLER}
         yon = x[:, 10:18].argmax(1)
         sb = np.array([hiz[YONLER[i]] for i in yon]) * x[:, 1] * 20000
-        top['G'].append(g), top['A'].append(a)
+        top['G'].append(g), top['A'].append(a), top['B'].append(b)
         top['ortalama hız'].append(np.stack([sb * 0.75, sb, sb * 1.35], 1))
         top['yol tablosu'].append(yay(yayilim(B, G), b))
         W = egit(X, B, G)
@@ -211,7 +211,7 @@ if __name__ == '__main__':
     # Son model: bütün veriyle
     T = tablo(S, Y)
     X, B, G, K, A = ornekler(S, Y, T)
-    m = {'surum': son['tarih'], 'parca': PARCA, 'tablo': {f'{h}-{y}': [round(float(v), 4) for v in T[h, y]] for h, y in YONLER}, 'yayilim': yayilim(B, G),
+    m = {'surum': son['tarih'], 'parca': PARCA, 'tablo': {f'{h}-{y}': [round(float(v), 4) for v in T[h, y]] for h, y in YONLER}, 'yayilim': yayilim(np.concatenate(top['B']), np.concatenate(top['G'])),   # yanılma payı görülmemiş seferlerden
          'ag': None, 'bilgi': {k: son[k] for k in ('tarih', 'gun', 'sefer', 'konum', 'kullanilan')}}
     if ag_iyi:
         W = egit(X, B, G, tur=4000)

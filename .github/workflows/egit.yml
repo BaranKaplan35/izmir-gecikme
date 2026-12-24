@@ -44,5 +44,5 @@ jobs:
           git add uygulama/model.json model/sonuc.json
           git diff --cached --quiet && exit 0
           git commit -qm "Model yeniden eğitildi, $(date '+%d.%m.%Y')"
-          for i in 1 2 3 4; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 7; done
+          for i in 1 2 3 4; do git pull -q --rebase -X theirs origin main && git push -q origin HEAD:main && break; sleep 7; done
           gh workflow run yayin.yml || true

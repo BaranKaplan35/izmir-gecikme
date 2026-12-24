@@ -44,3 +44,20 @@ export function ledCiz(kanvas, no, yazi = '', en = 60, sutun = 0) {
     c.fill();
   }
 }
+
+const R = { 0: '3E4141413E', 1: '00427F4000', 2: '4261514946', 3: '2141454B31', 4: '1814127F10', 5: '2745454539', 6: '3C4A494930', 7: '0171090503', 8: '3649494936', 9: '064949291E' };
+/** Kalkış panosunun bir satırı: solda numara, ortada yön, sağda saat */
+export function ledSatir(kanvas, no, yazi, saat, en, S = 108) {
+  const N = noktalar(no, yazi), n = N.n, G = saat.length === 5 ? 26 : 0; let x = S - G;
+  if (G) for (const h of saat) {
+    if (h === '.') { for (const i of [0, 1]) for (const r of [9, 10]) n.add((x + i) + ',' + r); x += 3; continue; }
+    for (let i = 0; i < 5; i++) { const v = parseInt(R[h].slice(i * 2, i * 2 + 2), 16); for (let r = 0; r < 7; r++) if (v >> r & 1) n.add((x + i) + ',' + (4 + r)); } x += 6;
+  }
+  const a = en / S, yuk = a * 14, o = Math.min(3, window.devicePixelRatio || 1), c = kanvas.getContext('2d'), y0 = a * 0.41;
+  kanvas.width = Math.round(en * o); kanvas.height = Math.round(yuk * o); kanvas.style.width = en + 'px'; kanvas.style.height = yuk + 'px'; c.scale(o, o);
+  for (const yan of [0, 1]) {
+    c.fillStyle = yan ? '#ffa726' : 'rgba(255,167,38,.09)'; c.beginPath();
+    for (let x = 0; x < S; x++) for (let y = 0; y < 14; y++) if (n.has(x + ',' + y) === !!yan) { c.moveTo((x + .5) * a + y0, (y + .5) * a); c.arc((x + .5) * a, (y + .5) * a, y0, 0, 7); }
+    c.fill();
+  }
+}

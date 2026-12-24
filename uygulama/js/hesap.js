@@ -122,3 +122,25 @@ export function ihtimal(v, pay) {
   return Fi(fark / s);
 }
 export const hal = p => (p >= 0.88 ? 'yesil' : p >= 0.4 ? 'sari' : 'kirmizi');
+
+/* ---------- Ücret ---------- */
+const kurus = x => Math.ceil(x * 100 - 1e-6) / 100;
+const binis = (T, kart, km, yari) => { const t = T.binis[kart] + (T.km ? T.km[kart] * Math.max(0, km - T.ilk) : 0); return kurus(yari && T.halk ? t / 2 : t); };
+/** Halk Taşıt: 05.00-07.00 ve 19.00-20.00 arasında otobüs ve metro yarı fiyat */
+export const halkTasit = dk => (dk >= 300 && dk < 420) || (dk >= 1140 && dk < 1200);
+/**
+ * Kartta ne kadar olmalı ve yol kaça gelir. bin, inen: durak sırası; ist: geçilecek istasyon; cik: trenden inilecek istasyon.
+ * Mesafeli tarifede binişte son durağa kadar olan tutar bloke edilir, inişte fazlası geri verilir. İZBAN da böyle çalışır.
+ */
+export function ucret(U, hat, yon, kart, bin, inen, tur, ist, cik, dk) {
+  const T = U.tarife[U.hat[hat]], yari = halkTasit(dk), K = U.km[`${hat}-${yon}`], ilk = K ? Math.max(...K.filter(x => x !== null)) : 0;
+  const bloke = binis(T, kart, K ? K[bin] ?? ilk : 0, yari), oto = K ? binis(T, kart, (K[bin] ?? ilk) - (K[inen] ?? 0), yari) : bloke;
+  let tren, trenTutar = null;
+  if (tur === 'metro') tren = trenTutar = T.aktarma ? 0 : binis(U.tarife.A, kart, 0, yari);
+  else {
+    const I = U.tarife.I, yer = id => U.izban.find(x => x[0] === id)[2], k = yer(ist), dus = T.aktarma ? I.binis[kart] : 0;
+    tren = kurus(binis(I, kart, Math.max(k - U.izban[0][2], U.izban.at(-1)[2] - k)) - dus);
+    if (cik && cik !== ist) trenTutar = kurus(binis(I, kart, Math.abs(yer(cik) - k)) - dus);
+  }
+  return { bloke, oto, mesafeli: !!K, tren, trenTutar, aktarma: T.aktarma, yari, kartta: kurus(Math.max(bloke, oto + tren)), toplam: trenTutar === null ? null : kurus(oto + trenTutar) };
+}

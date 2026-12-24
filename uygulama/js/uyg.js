@@ -1,9 +1,11 @@
-import { Yol, zaman, saatYaz, trenler, metroAralik, varis, sonHiz, ihtimal, hal } from './hesap.js';
+import { Yol, zaman, saatYaz, trenler, metroAralik, varis, sonHiz, ihtimal, hal, ucret } from './hesap.js';
 import { Canli } from './canli.js';
-import { ledCiz } from './led.js';
+import { ledCiz, ledSatir } from './led.js';
 import { Harita } from './harita.js';
 
 const $ = s => document.querySelector(s), el = (e, o = {}, ...c) => { const d = document.createElement(e); for (const k in o) k === 'class' ? (d.className = o[k]) : k.startsWith('on') ? (d[k] = o[k]) : o[k] === false || o[k] == null ? 0 : d.setAttribute(k, o[k]); d.append(...c.filter(x => x != null)); return d; };
+const TEL = window.Telefon || null;      // Android uygulamasının içindeyken telefonun kendi işleri (titreşim, takip, paylaşma)
+const SITE = 'https://barankaplan35.github.io/izmir-gecikme/';
 const HAM = 'https://raw.githubusercontent.com/BaranKaplan35/izmir-gecikme/main/';
 const EK = { Menemen: 'Menemen’e', Ulukent: 'Ulukent’e', Otogar: 'Otogar’a', Bornova: 'Bornova’ya' };
 const TA = { Menemen: 'MENEMEN', Ulukent: 'ULUKENT', Otogar: 'OTOGAR', Bornova: 'BORNOVA' };
@@ -11,8 +13,8 @@ const KALKIS = { '602-1': 'Menemen', '602-2': 'Otogar', '748-1': 'Ulukent', '748
 const UNDE = ['', '1’inde', '2’sinde', '3’ünde', '4’ünde', '5’inde', '6’sında', '7’sinde', '8’inde', '9’unda', '10’unda'];
 
 const bellek = { oku: () => { try { return JSON.parse(localStorage.getItem('yetisir') || '{}'); } catch { return {}; } }, yaz: o => { try { localStorage.setItem('yetisir', JSON.stringify(o)); } catch { /* gizli sekme */ } } };
-const D = { hat: null, yon: null, hedef: {}, taraf: 'k', yuru: {}, ...bellek.oku(), oto: null, tren: null };
-const sakla = () => bellek.yaz({ hat: D.hat, yon: D.yon, hedef: D.hedef, taraf: D.taraf, yuru: D.yuru });
+const D = { hat: null, yon: null, hedef: {}, taraf: 'k', yuru: {}, kart: 0, bin: {}, cik: {}, ...bellek.oku(), oto: null, tren: null };
+const sakla = () => bellek.yaz({ hat: D.hat, yon: D.yon, hedef: D.hedef, taraf: D.taraf, yuru: D.yuru, kart: D.kart, bin: D.bin, cik: D.cik });
 
 let V, M, Y = {}, C, H, zemin;
 const yol = () => Y[`${D.hat}-${D.yon}`];
@@ -90,6 +92,7 @@ function ciz() {
   liste('#otobusler', G.slice(0, 5).map(g => el('li', { class: g === sec ? 'secili' : '' }, el('button', { type: 'button', 'aria-pressed': g === sec, onclick: () => { D.oto = g.id; D.tren = null; ciz(); } },
     el('span', { class: 'nokta' }), el('span', { class: 'ad' }, nerede(g), g.bekliyor ? el('small', {}, `${saatYaz(g.bekliyor)} seferi`) : g.kalkis ? el('small', {}, 'Tarifeye göre, canlı değil') : null),
     el('span', { class: 'sag' }, el('b', {}, dkYaz(g.orta)), `${saatYaz(z.dk + g.orta)} ${h.d === y.durak.at(-1)[1] ? 'varış' : 'durakta'}`)))), 'Şu an bu yöne giden otobüs görünmüyor.');
+  takipYaz(sec, h, yu); kartYaz(h, z);
   $('#yuru').textContent = `${yu} dk`; $('#yuru-ac').textContent = `${h.d} durağından`;
   $('#dipnot').textContent = `Otobüsün yeri canlı, dakikada bir yenileniyor. Tren saatleri tarifeden; tren gecikirse bunu göremiyoruz.${M.bilgi?.sefer < 400 ? ` Varış tahmini şimdilik ${M.bilgi.sefer} seferlik kayıttan öğrendi, her gün biraz daha düzelecek.` : ''} Veri: İzmir Büyükşehir Belediyesi Açık Veri Portalı.`;
 }
@@ -112,7 +115,7 @@ function yaz(sec, h, hed, P, yu, v50, z) {
   else if (sec?.bekliyor && s !== 'bos') c = `${saat(sec.bekliyor)} seferi kalkmak üzere. ` + c;
   const S = $('.sinyal'); if (S.dataset.hal !== s) S.dataset.hal = s;
   if ($('#karar').textContent !== k) { $('#karar').textContent = k; oturt(); } if ($('#cumle').textContent !== c) $('#cumle').textContent = c;
-  if (eskiHal !== s) { eskiHal = s; document.querySelector('meta[name=theme-color]').content = getComputedStyle(S).getPropertyValue('--z').trim(); }
+  if (eskiHal !== s) { eskiHal = s; cubuk(); }
 }
 /** Karar sözcüğünü satıra tam oturt */
 function oturt() { const k = $('#karar'); k.style.fontSize = '100px'; const g = document.createRange(); g.selectNodeContents(k); const w = g.getBoundingClientRect().width, en = k.parentNode.clientWidth; if (w) k.style.fontSize = Math.min(136, Math.floor(100 * en / w * 0.985)) + 'px'; }
@@ -135,13 +138,56 @@ function makas(sec, hed, yu, h) {
 }
 function liste(k, L, bos) { const u = $(k), a = document.activeElement, i = u.contains(a) ? [...u.children].findIndex(c => c.contains(a)) : -1; u.replaceChildren(...(L.length ? L : [el('li', { class: 'bosluk' }, bos)])); if (i >= 0) u.children[i]?.querySelector('button')?.focus({ preventScroll: true }); }
 
+/** Ekranın üst şeridi ve telefonun saat, pil, gezinme yazıları ekranın rengine uyar */
+function cubuk() {
+  const koyu = matchMedia('(prefers-color-scheme:dark)').matches, S = $('.sinyal'), ana = document.body.dataset.ekran === 'ana', h = ana ? S.dataset.hal : 'bos';
+  const renk = h === 'bos' ? 'var(--peron)' : getComputedStyle(S).getPropertyValue('--z').trim();
+  document.documentElement.style.setProperty('--serit', renk); document.querySelector('meta[name=theme-color]').content = h === 'bos' ? getComputedStyle(document.body).backgroundColor : renk;
+  TEL?.cubuk(h === 'bos' ? koyu : h !== 'sari', koyu);
+}
+
+/* ---------- Kart: ne kadar bakiye gerekir ---------- */
+const tl = x => x.toFixed(2).replace('.', ',');
+const tlYaz = (k, x) => { const t = tl(x); if (k.dataset.t !== t) { k.dataset.t = t; k.replaceChildren(t, el('small', {}, 'TL')); } };
+function kartKur() {
+  const U = V.ucret, h = hedef(), k = `${D.hat}-${D.yon}`, K = U.km[k], y = yol(), sec = (id, L, v, f) => { const s = $(id); s.replaceChildren(...L.map(([d, a]) => el('option', { value: d, selected: String(d) === String(v) }, a))); s.onchange = e => { f(e.target.value); sakla(); ciz(); }; };
+  sec('#kart-tur', U.kart.map((a, i) => [i, a]), D.kart, v => { D.kart = +v; });
+  $('#u-bin-satir').hidden = !K; if (K) { const L = y.durak.map((d, i) => [i, d[1]]).filter(([i]) => i < h.durak); if (!(D.bin[k] < h.durak)) D.bin[k] = 0; sec('#u-bin', L, D.bin[k], v => { D.bin[k] = +v; }); }
+  const tren = h.tur === 'izban'; $('#u-cik-satir').hidden = !tren;
+  if (tren) { const i = U.izban.findIndex(x => x[0] === h.ist), L = D.taraf === 'k' ? U.izban.slice(0, i).reverse() : U.izban.slice(i + 1); sec('#u-cik', [['', 'Seç'], ...L.map(x => [x[0], x[1]])], L.some(x => x[0] === D.cik[D.taraf]) ? D.cik[D.taraf] : '', v => { D.cik[D.taraf] = +v || null; }); }
+}
+function kartYaz(h, z) {
+  const U = V.ucret, k = `${D.hat}-${D.yon}`, tren = h.tur === 'izban', u = ucret(U, D.hat, D.yon, D.kart, D.bin[k] ?? 0, h.durak, h.tur, h.ist, tren ? D.cik[D.taraf] : null, z.dk);
+  tlYaz($('#u-oto'), u.bloke); tlYaz($('#u-tren'), u.kartta); $('#u-tren-yazi').textContent = tren ? 'Trene de geçeceksen' : 'Metroya da geçeceksen';
+  const n = [];
+  if (u.yari) n.push(`Halk Taşıt saatindesin, otobüs${tren ? '' : ' ve metro'} yarı fiyat.`);
+  if (u.mesafeli) n.push(`${D.hat} binişte son durağa kadar olan ücreti bloke eder. İnerken kartını iade cihazına okut, fazlası geri gelir.`);
+  if (tren) n.push(u.mesafeli ? 'İZBAN turnikesi de aynı şekilde çalışır.' : 'İZBAN turnikesi en uzak istasyonun ücretini bloke eder. Trenden inince kartını iade cihazına okut, fazlası geri gelir.');
+  n.push(u.aktarma ? 'Otobüse bindikten sonra 90 dakika içinde geçersen aktarma sayılır.' : 'Bu hatta aktarma indirimi yok.');
+  const yaz = (id, t) => { const e = $(id); if (e.textContent !== t) e.textContent = t; };
+  yaz('#u-not', n.join(' ')); $('#u-toplam').hidden = u.toplam === null; if (u.toplam !== null) yaz('#u-toplam', u.trenTutar ? `Yolculuğun tutarı ${tl(u.toplam)} TL. Otobüs ${tl(u.oto)}, ${tren ? 'tren' : 'metro'} ${tl(u.trenTutar)}.` : `Yolculuğun tutarı ${tl(u.toplam)} TL, ${tren ? 'tren' : 'metro'} aktarmaya dahil.`);
+  const g = t => { const [y, a, d] = t.split('-').map(Number); return `${d} ${['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'][a - 1]} ${y}`; };
+  yaz('#u-tarih', `İzmirim Kart tarifesi, ${g(U.gecerli)}. Son bakılan gün ${g(U.bakildi)}.`);
+}
+
+/* ---------- İnerken haber ver (yalnızca Android uygulamasında) ---------- */
+function takipYaz(sec, h, yu) {
+  if (!TEL) return; const b = $('#takip-dugme'), p = $('#takip-yazi'), d = JSON.parse(TEL.takip() || 'null'), hazir = sec && !sec.kalkis; $('#takip').hidden = false;
+  const ad = d ? 'Takibi bitir' : 'İnerken haber ver', yazi = d ? `${d.hat} izleniyor. Ekranı kapatabilirsin, ${d.durak} durağına 2 dakika kala titreyeceğim.${d.bildirim ? '' : ' Bildirim izni kapalı, yalnızca titreşimle haber verebilirim.'}` : hazir ? 'Ekranı kapatsan da otobüsünü izlerim. Durağa 2 dakika kala titrerim, trenin kaçacaksa haber veririm.' : 'Otobüs yola çıkınca açılır.';
+  if (b.textContent !== ad) { b.textContent = ad; b.className = d ? 'dugme ikinci' : 'dugme'; } b.disabled = !d && !hazir; if (p.textContent !== yazi) p.textContent = yazi;
+  b.onclick = () => { d ? TEL.takipBitir() : TEL.takipBaslat(JSON.stringify({ hat: D.hat, yon: D.yon, oto: sec.id, s: h.s, durak: h.d, tur: h.tur, ist: h.ist, taraf: D.taraf, yuru: yu, tren: D.tren })); setTimeout(ciz, 300); };
+}
+
 /* ---------- Seçim ekranı ve ayarlar ---------- */
-const tabelaEn = () => (Math.min(document.documentElement.clientWidth, 440) - 40 - 10) / 2 - 16;
+const panoEn = () => Math.min(document.documentElement.clientWidth, 440) - 40 - 28;
+/** Bugün o yöne sıradaki kalkış; bugünlük bittiyse yarının ilk seferi */
+function sirada(h, y) { const z = zaman(), K = V.hat[h].kalkis[z.tarife][y], k = K.find(k => k >= z.dk); return saatYaz(k ?? V.hat[h].kalkis[zaman(Date.now() + 864e5).tarife][y][0]); }
+let panoSaat = '';
 function secimKur() {
-  const en = tabelaEn();
+  const en = panoEn(); panoSaat = saatYaz(zaman().dk);
   for (const [grup, L] of Object.entries({ gelen: ['748-1', '749-1', '602-2', '800-2'], giden: ['748-2', '749-2', '602-1', '800-1'] })) {
     const k = document.querySelector(`[data-grup=${grup}]`); k.replaceChildren();
-    for (const a of L) { const [h, y] = a.split('-'), c = el('canvas'), son = Y[a].son; k.append(el('button', { type: 'button', class: 'tabela', 'aria-label': `${h}, ${EK[son]}`, onclick: () => sec(+h, +y) }, c)); ledCiz(c, h, TA[son], en, 78); }
+    for (const a of L) { const [h, y] = a.split('-'), c = el('canvas'), son = Y[a].son, s = sirada(h, y); k.append(el('button', { type: 'button', 'aria-label': `${h}, ${EK[son]}, sıradaki kalkış ${s}`, onclick: () => sec(+h, +y) }, c)); ledSatir(c, h, TA[son], s, en); }
   }
 }
 function sec(h, y) { D.hat = h; D.yon = y; D.oto = D.tren = null; sakla(); kur(); git('ana'); C.bir = true; }
@@ -151,12 +197,13 @@ function kur() {
   $('#istasyon').replaceChildren(...L.map(a => el('option', { value: `${a.tur}${a.ist}-${a.durak}`, selected: a.i === h.i }, durakAd(a))));
   $('#istasyon').onchange = e => { D.hedef[k] = e.target.value; D.tren = D.oto = null; sakla(); kur(); ciz(); };
   const T = $('#taraf'); T.hidden = h.tur === 'metro'; T.replaceChildren(...['k', 'g'].map(t => el('button', { type: 'button', 'aria-pressed': D.taraf === t, onclick: () => { D.taraf = t; D.tren = null; sakla(); kur(); ciz(); } }, tarafAd(h, t))));
+  kartKur();
 }
 /** Telefonun konumunu otobüslerin yeriyle karşılaştırır; konum telefondan çıkmaz */
 async function bul() {
   const d = $('#bul-durum'), k = $('#bul-aday'), b = $('#bul'); k.replaceChildren(); b.disabled = true; d.textContent = 'Konumun alınıyor.';
   const p = await new Promise(r => (navigator.geolocation ? navigator.geolocation.getCurrentPosition(r, () => r(null), { enableHighAccuracy: true, timeout: 15000, maximumAge: 8000 }) : r(null)));
-  if (!p) { d.textContent = 'Konum alınamadı. Tarayıcının konum iznini aç ya da yukarıdan otobüsünü seç.'; b.disabled = false; return; }
+  if (!p) { d.textContent = 'Konum alınamadı. Konum iznini aç ya da yukarıdan otobüsünü seç.'; b.disabled = false; return; }
   d.textContent = 'Yakınındaki otobüslere bakıyorum.';
   for (const h of [748, 749, 602, 800]) if (!(C.okundu[h] > Date.now() - 20e3)) { await C.oku(h); await new Promise(r => setTimeout(r, 1250)); }
   const { latitude: e, longitude: l, heading: ac, speed: hiz } = p.coords, A = [];
@@ -167,7 +214,7 @@ async function bul() {
   }
   A.sort((a, c) => a.u - c.u); b.disabled = false;
   d.textContent = A.length ? 'Bunlardan biri olmalı. Seninkine dokun.' : 'Yakınında bu dört hattan otobüs görünmüyor.';
-  const en = tabelaEn(); k.replaceChildren(...A.slice(0, 4).map(({ o }) => { const c = el('canvas'), son = Y[`${o.hat}-${o.yon}`].son; ledCiz(c, o.hat, TA[son], en, 78); return el('button', { type: 'button', class: 'tabela', 'aria-label': `${o.hat}, ${EK[son]}`, onclick: () => { sec(o.hat, o.yon); D.oto = o.id; ciz(); } }, c); }));
+  const en = panoEn(); k.replaceChildren(...A.slice(0, 4).map(({ o }) => { const c = el('canvas'), son = Y[`${o.hat}-${o.yon}`].son; ledSatir(c, o.hat, TA[son], '', en); return el('button', { type: 'button', 'aria-label': `${o.hat}, ${EK[son]}`, onclick: () => { sec(o.hat, o.yon); D.oto = o.id; ciz(); } }, c); }));
 }
 const adim = f => { const h = hedef(), k = `${h.tur}${h.ist}-${h.durak}`; D.yuru[k] = Math.max(1, Math.min(20, yuruDk(h) + f)); sakla(); ciz(); };
 
@@ -194,15 +241,15 @@ function haritaYaz() {
 }
 
 /* ---------- Sayfalar ---------- */
-async function git(ek) {
+async function git(ek, it = true) {
   if (ek === 'ana' && !yol()) ek = 'sec';
   for (const e of document.querySelectorAll('.ekran')) e.hidden = e.id !== ek; document.body.dataset.ekran = ek;
   for (const a of document.querySelectorAll('#alt a')) { const s = a.dataset.git === (ek === 'sec' ? 'ana' : ek === 'defter' ? 'kayit' : ek); s ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); }
-  const kok = { ana: '', sec: '#sec', harita: '#harita', kayit: '#kayit', defter: '#defter' }[ek]; if (location.hash !== kok) history.pushState(null, '', kok || location.pathname + location.search);
+  const kok = { ana: '', sec: '#sec', harita: '#harita', kayit: '#kayit', defter: '#defter' }[ek]; if (location.hash !== kok) history[it ? 'pushState' : 'replaceState'](null, '', kok || location.pathname + location.search);
   if (ek !== 'harita') scrollTo(0, 0);
   if (ek === 'ana') { kur(); ciz(); oturt(); } if (ek === 'harita' || genis()) { await haritaKur(); H?.boyut(); if (ek === 'harita' || ek === 'ana') haritaOdak(); haritaYaz(); }
   if (ek === 'kayit') (await import('./kayit.js')).kayitKur($('#kayit'), { HAM, M }); if (ek === 'defter') (await import('./defter.js')).defterKur($('#defter'));
-  if (C) C.bir = true;
+  if (C) C.bir = true; cubuk();
 }
 const adres = () => ({ '#harita': 'harita', '#kayit': 'kayit', '#defter': 'defter', '#sec': 'sec' }[location.hash] || 'ana');
 
@@ -214,13 +261,16 @@ async function basla() {
   await document.fonts?.ready; secimKur();
   document.querySelectorAll('#alt a').forEach(a => (a.onclick = e => { e.preventDefault(); git(a.dataset.git); }));
   $('#degistir').onclick = $('#degistir2').onclick = () => git('sec'); $('#bul').onclick = bul; $('#yuru-az').onclick = () => adim(-1); $('#yuru-cok').onclick = () => adim(1);
-  addEventListener('popstate', () => git(adres())); let bt; addEventListener('resize', () => { clearTimeout(bt); bt = setTimeout(() => { secimKur(); oturt(); ciz(); H?.boyut(); }, 120); });
+  addEventListener('popstate', () => git(adres(), false)); matchMedia('(prefers-color-scheme:dark)').addEventListener('change', cubuk); let bt; addEventListener('resize', () => { clearTimeout(bt); bt = setTimeout(() => { secimKur(); oturt(); ciz(); H?.boyut(); }, 120); });
   const bak = () => document.body.dataset.ekran;
   C.baslat(() => (bak() === 'harita' || genis() ? [748, 749, 602, 800].sort((a, b) => (b === D.hat) - (a === D.hat)) : bak() === 'ana' && D.hat ? [D.hat] : []), () => (bak() === 'harita' || genis() ? 14000 : 13000));
-  setInterval(() => { if (!document.hidden) ciz(); }, 1000); setInterval(() => { if (!document.hidden) haritaYaz(); }, 500);
-  await git(adres());
+  setInterval(() => { if (document.hidden) return; ciz(); if (document.body.dataset.ekran === 'sec' && panoSaat !== saatYaz(zaman().dk)) secimKur(); }, 1000); setInterval(() => { if (!document.hidden) haritaYaz(); }, 500);
+  if (TEL) { const b = () => { const [u, a] = TEL.bosluk().split(','), s = document.documentElement.style; s.setProperty('--ust', u + 'px'); s.setProperty('--altb', a + 'px'); }; b(); window.telefonOlay = n => ({ bosluk: b, takip: ciz })[n]?.(); }
+  await git(adres(), false); TEL?.hazir();
   // Modelin gece eğitilen son hâli
   fetch(HAM + 'uygulama/model.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).then(j => { if (j?.tablo) M = j; }).catch(() => {});
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (!TEL) { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); if (/Android/.test(navigator.userAgent)) fetch('surum.json').then(r => { $('#indir').hidden = !r.ok; }).catch(() => {}); return; }
+  // Uygulamanın yeni sürümü çıktıysa ilk ekranda söyle
+  fetch(SITE + 'surum.json', { cache: 'no-cache' }).then(r => r.json()).then(j => { if (j.kod > TEL.surum()) { const a = $('#yeni'); a.href = SITE + j.apk; a.replaceChildren(el('strong', {}, `Yeni sürüm hazır: ${j.surum}`), el('span', {}, `${j.yenilik} Dokun, indir ve üstüne kur.`)); a.hidden = false; } }).catch(() => {});
 }
 basla();

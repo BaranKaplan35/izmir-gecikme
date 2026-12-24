@@ -80,6 +80,10 @@ for (const [ad, sira] of [['g', izb], ['k', [...izb].reverse()]]) {
 cikti.izban = { ist: izb.map(i => [i.id, AD[i.ad] || i.ad, Math.round(i.e * 1e5), Math.round(i.b * 1e5)]), ...tren };
 cikti.metro = { ist: met.istasyon.map(i => [i.id, AD[i.ad] || i.ad, Math.round(i.e * 1e5), Math.round(i.b * 1e5)]), siklik: met.siklik.map(s => [s.tarife, dk(s.bas), dk(s.bit), s.dk]) };
 fs.mkdirSync('uygulama', { recursive: true });
+// Ücretler: resmî tarife (sabit/ucret.json). Mesafeli hatlarda durak durak, son durağa kalan kilometre.
+const uc = oku('ucret');
+cikti.ucret = { gecerli: uc.gecerli, bakildi: uc.bakildi, kart: uc.kart, tarife: uc.tarife, hat: uc.hat, izban: uc.izban, km: Object.fromEntries(Object.entries(uc.km).map(([k, K]) => { const [h, y] = k.split('-'), S = cikti.hat[h].yon[y].durak, son = S.at(-1)[0]; return [k, S.map(d => (d[0] === son ? 0 : K[d[0]] ?? null))]; })) };
+for (const k in cikti.ucret.km) if (cikti.ucret.km[k].includes(null)) console.log('UYARI: ücret kilometresi bilinmeyen durak var', k);
 const m = JSON.stringify(cikti); fs.writeFileSync('uygulama/veri.json', m);
 console.log('veri.json', m.length);
 for (const h of hatlar) for (const y of ['1', '2']) { const z = cikti.hat[h].yon[y]; console.log(h, y, z.son, 'durak', z.durak.length, 'nokta', z.guz.length / 2, 'kalkis', cikti.hat[h].kalkis[1][y].length, '|', z.aktarma.map(a => `${(a.tur === 'izban' ? cikti.izban : cikti.metro).ist.find(i => i[0] === a.ist)[1]}<${z.durak[a.durak][1]} ${a.m}m s${z.durak[a.durak][2]}`).join(', ')); }

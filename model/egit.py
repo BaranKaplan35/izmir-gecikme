@@ -21,7 +21,7 @@ CIZGI = {a: genel.Cizgi(y) for a, y in yollar().items()}
 
 
 # ---------- 1. Yol tablosu ----------
-def tablo(S, Y, k=3.0, onsel=None):
+def tablo(S, Y, k=5.0, onsel=None):
     """{(hat, yön): [saniye/metre, ...]} Az veri olan parçalar, aynı yoldan geçen bütün hatlardan öğrenilen hıza yaklaşır (genel.py)."""
     par = {a: np.zeros((2, int(math.ceil(Y[a].uz / PARCA)))) for a in YONLER}
     if onsel is None:
@@ -212,6 +212,16 @@ if __name__ == '__main__':
         W = egit(X, B, G, tur=4000)
         m['ag'] = [np.round(w, 4).tolist() for w in W]
         son['agirlik'] = int(sum(w.size for w in W))
+    # Bütün İzmir: kaydı olmayan hatlar da yolun öğrenilen hızından tahmin edilir (genel.py)
+    if os.path.exists(os.path.join(KOK, 'uygulama', 'ag.json')):
+        parca, bilgi2 = genel.butun_hatlar(S, atla=set(YONLER))
+        m.update(parca)
+        veri = json.load(open(os.path.join(KOK, 'uygulama', 'veri.json')))
+        tar = lambda g: '3' if g.weekday() == 6 else '2' if g.weekday() == 5 else '1'
+        m['kalkis'], kac = genel.kalkis_sapmasi(S, lambda h, y, g: veri['hat'][str(h)]['kalkis'][tar(g)][str(y)] if str(h) in veri['hat'] else [])
+        son['butun_ag'] = dict(bilgi2, kalkis_sapmasi_dk=m['kalkis'], kalkis_sayisi=kac)
+        m['bilgi'].update(ekSefer=bilgi2['ek_sefer'], hatSay=bilgi2['hat'], kapsam=bilgi2['kapsam'], gorulmemisHata=bilgi2['hic_gorulmemis_hat_hata_dk'])
+        print('bütün ağ:', son['butun_ag'])
     json.dump(m, open(os.path.join(KOK, 'uygulama', 'model.json'), 'w'), separators=(',', ':'))
     json.dump(son, open(os.path.join(KOK, 'model', 'sonuc.json'), 'w'), ensure_ascii=False, indent=1)
     print('kullanılan:', son['kullanilan'], '| model.json', os.path.getsize(os.path.join(KOK, 'uygulama', 'model.json')), 'bayt')

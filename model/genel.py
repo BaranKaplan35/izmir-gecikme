@@ -152,12 +152,15 @@ def sure(T, s0, s1):
 
 
 def ek_seferler(Y):
-    """Çevre hatların seferleri: önce ortam değişkeni KAYIT2, yoksa yandaki kayit2 klasörü"""
-    kok = os.environ.get('KAYIT2') or os.path.join(KOK, 'kayit2')
-    if not os.path.isdir(kok):
-        return [], collections.Counter()
+    """Öbür hatların seferleri: KAYIT2 ortam değişkenindeki klasörler (iki nokta ile ayrılır), yoksa yandaki kayit2 ve kayit3"""
     from sefer import seferler
-    return seferler(Y=Y, T=ek_kayitlar(kok))
+    yer = os.environ['KAYIT2'].split(':') if os.environ.get('KAYIT2') else [os.path.join(KOK, a) for a in ('kayit2', 'kayit3')]
+    T = {}
+    for kok in yer:
+        if os.path.isdir(kok):
+            for k, v in ek_kayitlar(kok).items():
+                T.setdefault(k, []).extend(v)
+    return seferler(Y=Y, T=T) if T else ([], collections.Counter())
 
 
 def hat_disarida(S, Z, Y):

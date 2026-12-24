@@ -21,22 +21,45 @@ const kisa = s => baslik(s).replace(/Aktarma Merkezi( \d)?|Aktarma$/, 'Aktarma$1
 const D = ham.duraklar.filter(d => d[2] > 3.78e6 && d[2] < 3.95e6 && d[3] > 2.6e6 && d[3] < 2.87e6).sort((a, b) => a[0] - b[0]), sira = new Map(D.map((d, i) => [d[0], i])), gecen = {};
 for (const d of D) for (const h of String(d[4]).split(/[^0-9]+/).filter(Boolean)) (gecen[h] ??= []).push(d);
 const cikti = { surum: ham.tarih.slice(0, 10), durak: { id: [], ad: '', e: [], b: [] }, hat: {} }; let aday = 0, atanan = 0, yok = [];
-const kul = new Set();
+const kul = new Set(), AG = { yan: 8, es: 0.7, uz: 90, esik: 0, gec: 1, ad: 1, ...JSON.parse(process.env.AG || '{}') };
 for (const h of ham.hatlar.sort((a, b) => a[0] - b[0])) {
   const no = h[0], g = ham.guzergah[no], k = ham.kalkis[no]; if (!g || !k) { yok.push(no); continue; }
   const dur = gecen[no] || [], o = { ad: baslik(h[1]), y: {}, k: {} }, bulundu = new Set();
+  // Güzergâh çizgisi kaba, duraklar yolun iki yanında: hangi durağın hangi yöne ait olduğunu üç ipucu birlikte söyler:
+  // yolun sağında mı, yola ne kadar yakın, numarası o yöndeki öbür duraklarla aynı mı (karşılıklı durakların numarası 2n ve 2n+1; bir yönde çoğu tek, öbüründe çift).
+  // Kural, ESHOT'un 29 hat için yayınladığı resmî durak sıralarıyla sınandı.
+  const Yo = {};
   for (const y of ['1', '2']) {
-    if (!g[y] || g[y].length < 6) continue;
-    const v = veri.hat[no]?.yon[y]; let S, P;
-    if (v) { P = cift(v.guz); S = v.durak.map(d => ({ id: d[0], s: d[2] })); }
+    if (!g[y] || g[y].length < 6) continue; const v = veri.hat[no]?.yon[y];
+    if (v) { Yo[y] = { v, P: cift(v.guz) }; continue; }
+    const P0 = cift(g[y]), C0 = uz(P0), P = sade(P0, 9), C = uz(P); Yo[y] = { P, C, oran: C.at(-1) / C0.at(-1), aday: new Map() };
+    for (const d of dur) { const H = degen(P0, C0, d[2] / 1e5, d[3] / 1e5, 70); if (H.length) Yo[y].aday.set(d[0], H.reduce((p, q) => (q.d + (q.yan > 1.5 ? 8 : 0) < p.d + (p.yan > 1.5 ? 8 : 0) ? q : p))); }
+  }
+  // Numaranın hangi yöne ait olduğu bölgeden bölgeye değişebiliyor: yol boyunca sırayla bakılır, delil yetmedikçe değişmez (Viterbi)
+  const yan = h => Math.max(-1, Math.min(1, -h.yan / AG.yan));
+  for (const y in Yo) if (!Yo[y].v) {
+    const ob = Yo[3 - y]?.aday, M = new Map(); for (const [id, h] of Yo[y].aday) { const t = id & 1 ? 1 : -1, k = id >> 1, q = ob?.get(id), m = M.get(k) || { s: h.s, d: 0 }; m.d += t * (yan(h) - (q ? yan(q) : 0)) * (h.d < 45 ? 1 : 0.5); M.set(k, m); }
+    const L = [...M].sort((p, q) => p[1].s - q[1].s), A = [[0, 0]], G = []; for (const [, m] of L) { const [e, t] = A.at(-1), ce = t - AG.gec > e, ct = e - AG.gec > t; G.push([ce, ct]); A.push([(ce ? t - AG.gec : e) - m.d, (ct ? e - AG.gec : t) + m.d]); }
+    let z = A.at(-1)[1] > A.at(-1)[0] ? 1 : 0; const T = new Map(); for (let i = L.length - 1; i >= 0; i--) { T.set(L[i][0], z ? 1 : -1); if (G[i][z]) z = 1 - z; } Yo[y].tek = T;
+  }
+  const puan = (y, id) => { const h = Yo[y]?.aday?.get(id); if (!h) return -9; return yan(h) + AG.es * Yo[y].tek.get(id >> 1) * (id & 1 ? 1 : -1) - h.d / AG.uz; };
+  for (const y in Yo) {
+    const z = Yo[y]; let S;
+    if (z.v) S = z.v.durak.map(d => ({ id: d[0], s: d[2] }));
     else {
-      const P0 = cift(g[y]), C0 = uz(P0); P = sade(P0, 9); const C = uz(P), oran = C.at(-1) / C0.at(-1); S = [];
-      for (const d of dur) { const e = d[2] / 1e5, b = d[3] / 1e5, a = degen(P0, C0, e, b, 45).filter(z => z.yan < 1.5); if (a.length) { const z = a.reduce((p, q) => (q.d < p.d ? q : p)); S.push({ id: d[0], s: Math.round(z.s * oran) }); } }
-      for (const [uc, s] of [[P[0], 0], [P.at(-1), C.at(-1)]]) { const y = dur.map(d => ({ d, m: Math.hypot(mx(d[3] / 1e5) - mx(uc[1]), my(d[2] / 1e5) - my(uc[0])) })).filter(z => z.m < 130).sort((a, b) => a.m - b.m)[0]; if (y && !S.some(z => Math.abs(z.s - s) < 200)) S.push({ id: y.d[0], s: Math.round(s) }); }
+      S = []; const yer = new Map(dur.map(d => [d[0], d])), esi = new Map();
+      for (const d of dur) { const c = yer.get(d[0] ^ 1), u = q => Math.hypot(mx(q[3] / 1e5) - mx(d[3] / 1e5), my(q[2] / 1e5) - my(d[2] / 1e5)); if (c && u(c) < 300) esi.set(d[0], c[0]); else if (AG.ad) { const q = dur.filter(x => x !== d && x[1] === d[1] && u(x) < 160 && !yer.has(x[0] ^ 1)); if (q.length === 1) esi.set(d[0], q[0][0]); } }
+      for (const [id, h] of z.aday) {
+        const es = esi.get(id), p = puan(y, id), q = 3 - y; let al;
+        if (es && z.aday.has(es) && Yo[q]?.aday?.has(id) && Yo[q].aday.has(es)) al = p + puan(q, es) >= puan(q, id) + puan(y, es);      // karşılıklı iki durak: biri gidiş, biri dönüş
+        else al = p > AG.esik || (p > -0.6 && h.d < 25 && p > puan(q, id) && !(puan(q, id) > AG.esik));
+        if (al) S.push({ id, s: Math.round(h.s * z.oran) });
+      }
+      for (const [uc, s] of [[z.P[0], 0], [z.P.at(-1), z.C.at(-1)]]) { const y = dur.map(d => ({ d, m: Math.hypot(mx(d[3] / 1e5) - mx(uc[1]), my(d[2] / 1e5) - my(uc[0])) })).filter(z => z.m < 130).sort((a, b) => a.m - b.m)[0]; if (y && !S.some(z => Math.abs(z.s - s) < 200)) S.push({ id: y.d[0], s: Math.round(s) }); }
       S.sort((p, q) => p.s - q.s);
     }
     S = S.filter(z => sira.has(z.id)); if (S.length < 2) continue; for (const z of S) { bulundu.add(z.id); kul.add(z.id); }
-    o.y[y] = { P, S, son: v ? v.son : kisa(y === '1' ? h[4] : h[3]) };
+    o.y[y] = { P: z.P, S, son: z.v ? z.v.son : kisa(y === '1' ? h[4] : h[3]) };
   }
   if (!Object.keys(o.y).length) { yok.push(no); continue; }
   aday += dur.length; atanan += dur.filter(d => bulundu.has(d[0])).length; o.eksik = dur.length - dur.filter(d => bulundu.has(d[0])).length;
@@ -47,5 +70,6 @@ for (const h of ham.hatlar.sort((a, b) => a[0] - b[0])) {
 const K = D.filter(d => kul.has(d[0])), yeni = new Map(K.map((d, i) => [d[0], i])); let pe = 0, pb = 0, pi = 0; cikti.durak.ad = K.map(d => baslik(d[1])).join('|');
 for (const d of K) { cikti.durak.id.push(d[0] - pi); cikti.durak.e.push(d[2] - pe); cikti.durak.b.push(d[3] - pb); [pi, pe, pb] = [d[0], d[2], d[3]]; }
 const eksik = []; for (const no in cikti.hat) { const o = cikti.hat[no]; if (o.eksik) eksik.push([no, o.eksik]); delete o.eksik; for (const y in o.y) { const z = o.y[y]; let p = 0; o.y[y] = [z.son, kod(z.P), z.S.map(q => yeni.get(q.id)), z.S.map(q => { const m = Math.round(q.s / 10), f = m - p; p = m; return f; })]; } }
+if (ham.vapur) cikti.vapur = ham.vapur;
 cikti.tramvay = ham.tramvay.filter(t => t.ist.length > 1).map(t => ({ no: t.HatId, ad: t.Adi.trim(), bas: t.HatBaslangic, son: t.HatBitis, ist: t.ist, sefer: t.sefer }));
 const m = JSON.stringify(cikti); fs.writeFileSync('uygulama/ag.json', m); console.log('ag.json', (m.length / 1024).toFixed(0), 'KB | hat', Object.keys(cikti.hat).length, 'yok', yok.length, yok.slice(0, 12).join(' '), '| durak', K.length, '| atanan', atanan, '/', aday, '| eksik hat', eksik.length, eksik.sort((a, b) => b[1] - a[1]).slice(0, 14).map(e => e.join(':')).join(' '));

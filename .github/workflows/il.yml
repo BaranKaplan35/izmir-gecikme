@@ -1,0 +1,25 @@
+# Bütün İzmir'in kaba zemini ve ilçe sınırları. Yalnızca elle ya da betik değişince; sonuç "il" dalında.
+name: İl zemini
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [gelistir]
+    paths: ['bot/il.mjs']
+
+permissions:
+  contents: write
+
+jobs:
+  al:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node bot/il.mjs
+      - run: |
+          cd cikti; gzip -9 -f il.json; git init -q -b il; git config user.name konum-botu; git config user.email BaranKaplan35@users.noreply.github.com
+          git add -A; git commit -qm "İl zemini"; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" il

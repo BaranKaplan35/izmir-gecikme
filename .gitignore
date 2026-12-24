@@ -1,3 +1,6 @@
-node_modules/
 *.log
 __pycache__/
+cikti/
+kayit2/
+kayit3/
+node_modules/

@@ -185,6 +185,8 @@ class AnaEkran : Activity() {
         @JavascriptInterface fun bosluk() = "$ust,$alt,$klavye"
         @JavascriptInterface fun servis(): String = Takip.SERVIS
         @JavascriptInterface fun hazir() { hazir = true }
+        /** Sefer sayarken ekran kendiliğinden kapanmasın */
+        @JavascriptInterface fun ekranAcik(a: Boolean) = runOnUiThread { if (a) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
         @JavascriptInterface fun cubuk(ustA: Boolean, altA: Boolean) = runOnUiThread { this@AnaEkran.cubuk(ustA, altA) }
         @JavascriptInterface fun takip(): String = Takip.durum.ifEmpty { Kurulu.durum(this@AnaEkran) }
         @JavascriptInterface fun takipBaslat(j: String) = runOnUiThread { takipIste(j) }

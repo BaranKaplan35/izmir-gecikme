@@ -1,5 +1,5 @@
 // Çevrimdışı açılabilsin diye uygulamanın kendisi saklanır; canlı konumlar her zaman ağdan gelir.
-const AD = 'yetisir-3', L = ['./', 'index.html', 'stil.css', 'veri.json', 'ag.json', 'model.json', 'zemin.json', 'il.json', 'manifest.webmanifest', 'js/uyg.js', 'js/hesap.js', 'js/canli.js', 'js/led.js', 'js/harita.js', 'js/kayit.js', 'js/defter.js', 'js/ortak.js', 'js/ag.js', 'js/plan.js', 'js/yolculuk.js', 'js/sec.js', 'js/duraklar.js', 'yazi/sofia.woff2', 'yazi/sofia-tr.woff2', 'yazi/sofia-dar.woff2', 'yazi/sofia-dar-tr.woff2'];
+const AD = 'yetisir-3', L = ['./', 'index.html', 'stil.css', 'veri.json', 'ag.json', 'model.json', 'zemin.json', 'il.json', 'manifest.webmanifest', 'js/uyg.js', 'js/hesap.js', 'js/canli.js', 'js/led.js', 'js/harita.js', 'js/kayit.js', 'js/defter.js', 'js/sayim.js', 'js/ortak.js', 'js/ag.js', 'js/plan.js', 'js/yolculuk.js', 'js/sec.js', 'js/duraklar.js', 'yazi/sofia.woff2', 'yazi/sofia-tr.woff2', 'yazi/sofia-dar.woff2', 'yazi/sofia-dar-tr.woff2'];
 self.addEventListener('install', e => e.waitUntil(caches.open(AD).then(c => c.addAll(L)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== AD).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

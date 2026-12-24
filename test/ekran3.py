@@ -39,6 +39,9 @@ with sync_playwright() as p:
     if V('pano'): s = yeni({'konum': [38.601, 27.069]}); s.click('[data-git=duraklar]'); s.fill('#duraklar input', 'menemen aktarma'); s.wait_for_timeout(500); s.click('.arama li:nth-child(1) button'); s.wait_for_timeout(5500); cek(s, 'pano'); cek(s, 'pano-tam', True)
     if V('otobus'): s = yeni(); s.click('[data-git=ana]'); s.wait_for_timeout(400); cek(s, 'sec1'); s.fill('#hat-ara', '868'); s.wait_for_timeout(400); cek(s, 'sec2'); s.click('#sec-pano button'); s.wait_for_timeout(2500); cek(s, 'otobus'); cek(s, 'otobus-tam', True); print('OTOBÜS:', s.inner_text('#karar'), '|', s.inner_text('#cumle'))
     if V('harita'): s = yeni(PL); s.wait_for_timeout(1800); s.click('#y-harita'); s.wait_for_timeout(1500); cek(s, 'harita')
+    if V('sayim'):
+        s = yeni({'konum': [38.601, 27.069]}); s.evaluate("location.hash='#sayim'"); s.wait_for_timeout(600); cek(s, 'sayim0'); s.click('text=Sayıma başla'); s.wait_for_timeout(500); s.fill('#ara-giris', 'kubilay'); s.wait_for_timeout(500); s.click('#ara li:has-text("Mustafa Fehmi Kubilay") button'); s.wait_for_timeout(5500); cek(s, 'sayim1'); print('SAYIM:', s.inner_text('#s-ozet'), '|', s.inner_text('#s-liste').replace('\n', ' / ')[:500])
+        s.click('#s-liste li:nth-child(1) button'); s.wait_for_timeout(400); cek(s, 'sayim2'); print(s.inner_text('#s-ozet'), '|', s.inner_text('#s-liste li:last-child').replace('\n', ' / ')); s.click('text=Sayımı bitir'); s.wait_for_timeout(500); cek(s, 'sayim3'); s.evaluate("window.Telefon.paylas=(a,m)=>{window.__p=m}"); s.click('text=Dosyayı paylaş'); print(s.evaluate('window.__p'))
     if V('model'): s = yeni(); s.click('text=Tahminler nasıl yapılıyor?'); s.wait_for_timeout(1500); print('EKRAN:', s.evaluate('document.body.dataset.ekran')); cek(s, 'model'); cek(s, 'model-tam', True)
     if V('ozel'):  # --kimden 'kod,kod;ek' --kime 'kod' --kac dakika
         kd = lambda t: [int(x) if x.isdigit() else x for x in t.split(',')]

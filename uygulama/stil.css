@@ -201,9 +201,9 @@ input[type=search]::placeholder{color:var(--soluk);font-weight:400}
 .aciklama .t{width:26px;height:10px;border-radius:4px;background:var(--vurgu)}
 
 /* ---- Kayıt ve ölçüm defteri ---- */
-#kayit,#defter{padding:calc(28px + var(--ust)) 20px calc(var(--alt) + 34px)}
+#kayit,#defter,#sayim{padding:calc(28px + var(--ust)) 20px calc(var(--alt) + 34px)}
 .buyuk{font:800 58px/.88 SofiaDar,sans-serif;letter-spacing:-.01em}
-#kayit h2,#defter h2{margin:34px 0 10px}
+#kayit h2,#defter h2,#sayim h2{margin:34px 0 10px}
 #kayit p+p{margin-top:10px}
 .izgara{background:var(--tabela);border-radius:8px;padding:14px 12px 10px;color:#c9b48f;font-size:13px;overflow:hidden}
 .izgara .g{display:grid;grid-template-columns:52px repeat(21,1fr);gap:3px;align-items:center;margin-bottom:4px}
@@ -248,5 +248,6 @@ input[type=search]::placeholder{color:var(--soluk);font-weight:400}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .iki-dugme{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:26px}.iki-dugme .dugme{margin:0}@media(max-width:340px){.iki-dugme{grid-template-columns:1fr}}
+#sayim .giris{margin-top:10px}#sayim .giris+.dugme{margin-top:20px}#sayim .giris+.soluk{margin-top:6px}.s-ust canvas{background:var(--tabela);border-radius:5px;padding:5px 6px;box-sizing:content-box}.s-liste{margin-top:18px}.s-liste li{border-top:1.5px solid var(--cizgi);padding:14px 0 16px}.s-ust{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:12px;align-items:center}.s-ust b{font:800 28px/1 SofiaDar,sans-serif;font-variant-numeric:tabular-nums}.s-ust span{font-weight:600;line-height:1.25}.s-ust small{display:block;font-weight:400;color:var(--soluk);margin-top:2px}.s-tus{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.s-tus .dugme{margin:0}.s-liste .geldi,.s-liste .gelmedi{padding:10px 0}.s-liste .geldi .s-tus,.s-liste .gelmedi .s-tus{margin-top:2px}.s-liste .gelmedi b{text-decoration:line-through}
 /* Eski WebView (Chrome 86 ve öncesi) esnek kutuda gap bilmiyor */
 @supports not (inset:0){.ust>*+*,.istasyon>*+*,.yuruyus>*+*,.kart-ust>*+*,.istek>*+*,.ara-ust>*+*{margin-left:12px}.arac>*+*,.canli>*+*,.yetis>*+*,.geri>*+*{margin-left:9px}.istek-yer>*{margin-right:11px}}

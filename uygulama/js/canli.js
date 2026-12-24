@@ -44,6 +44,11 @@ export class Canli {
     }
     this.hata++; this.haber();
   }
+  /** Desenin ilk durağında duran otobüs sayısı (öbür yönden gelip dönüşü bekleyen de sayılır); hattın hiç otobüsü görünmüyorsa undefined */
+  ilkDurakta(A, p) {
+    const d = A.desen[p], H = this.ham[d.hat]; if (!H?.length) return undefined;
+    return H.filter(([id, X, Y]) => { const o = this.oto.get(id); return Math.hypot(X - A.X[d.N[0]], Y - A.Y[d.N[0]]) < 250 && !(o && o.yon === d.yon && o.s > 150); }).length;
+  }
   isle(hat, ham, t) {
     const G = new Map();
     for (const o of ham) { const e = say(o.KoorX), b = say(o.KoorY); if (e > 37.8 && e < 39.5 && b > 26 && b < 28.7) { if (!G.has(o.OtobusId)) G.set(o.OtobusId, []); G.get(o.OtobusId).push([o.Yon === 1 ? 1 : 2, e, b]); } }

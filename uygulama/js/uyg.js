@@ -255,7 +255,8 @@ function haritaYaz() {
 }
 
 /* ---------- Sayfalar ---------- */
-const KOK = { yol: '', ana: '#otobus', sec: '#sec', duraklar: '#duraklar', harita: '#harita', kayit: '#kayit', defter: '#defter', ara: '#ara' }, SEKME = { yol: 'yol', ara: 'yol', ana: 'ana', sec: 'ana', duraklar: 'duraklar', harita: 'harita' };
+const KOK = { yol: '', ana: '#otobus', sec: '#sec', duraklar: '#duraklar', harita: '#harita', kayit: '#kayit', defter: '#defter', sayim: '#sayim', ara: '#ara' }, SEKME = { yol: 'yol', ara: 'yol', ana: 'ana', sec: 'ana', duraklar: 'duraklar', harita: 'harita' };
+let SAY = null;
 async function git(ek, it = true) {
   if (ek === 'ana' && !yol()) { if (D.hat && !A) { O.agHazir.then(() => document.body.dataset.ekran === 'sec' && yol() && git('ana', false)); } ek = 'sec'; } if (ek === 'ara' && !O.araBitti) ek = 'yol'; const once = document.body.dataset.ekran; if (once === 'ara' && ek !== 'ara' && O.araBitti) O.araBitti();
   for (const e of document.querySelectorAll('.ekran')) e.hidden = e.id !== ek; document.body.dataset.ekran = ek;
@@ -263,13 +264,13 @@ async function git(ek, it = true) {
   if (location.hash !== KOK[ek]) history[it ? 'pushState' : 'replaceState'](null, '', KOK[ek] || location.pathname + location.search); if (ek !== 'harita') scrollTo(0, 0);
   if (ek === 'yol') { YOL.ciz(); oturt($('#y-karar')); YOL.canliGeldi(); } if (ek === 'ana') { kur(); ciz(); oturt($('#karar')); } if (ek === 'sec') secimKur(); if (ek === 'duraklar') DUR.kurEkran();
   if (ek === 'harita' || genis()) { await haritaKur(); H?.boyut(); if (ek === 'harita' || ek === 'ana') haritaOdak(); haritaYaz(); }
-  if (ek === 'kayit') (await import('./kayit.js')).kayitKur($('#kayit'), { HAM, M }); if (ek === 'defter') (await import('./defter.js')).defterKur($('#defter'));
+  if (ek === 'kayit') (await import('./kayit.js')).kayitKur($('#kayit'), { HAM, M }); if (ek === 'defter') (await import('./defter.js')).defterKur($('#defter')); if (ek === 'sayim') { SAY = SAY || await import('./sayim.js'); SAY.sayimOrtam(O); SAY.sayimKur($('#sayim')); } else SAY?.birak();
   if (C) C.bir = true; cubuk();
 }
 const adres = () => Object.keys(KOK).find(k => KOK[k] && KOK[k] === location.hash) || 'yol';
 
 /** Şu an izlenecek hatlar ve duraklar */
-function izlenecek() { const e = document.body.dataset.ekran, L = e === 'yol' ? YOL.izlenecek() : e === 'ana' && D.hat ? [D.hat] : e === 'duraklar' ? DUR.izlenen() : []; if (e === 'harita' || genis()) for (const h of [...(planHat() || (yol() ? [D.hat] : [748, 749, 602, 800]))]) if (!L.includes(h)) L.push(h); return L; }
+function izlenecek() { const e = document.body.dataset.ekran, L = e === 'yol' ? YOL.izlenecek() : e === 'ana' && D.hat ? [D.hat] : e === 'duraklar' ? DUR.izlenen() : e === 'sayim' && SAY ? SAY.izlenecek() : []; if (e === 'harita' || genis()) for (const h of [...(planHat() || (yol() ? [D.hat] : [748, 749, 602, 800]))]) if (!L.includes(h)) L.push(h); return L; }
 
 async function basla() {
   const agIste = fetch('ag.json').then(r => r.json()); const [v, m] = await Promise.all([fetch('veri.json').then(r => r.json()), fetch('model.json').then(r => r.json())]); V = v; M = m;

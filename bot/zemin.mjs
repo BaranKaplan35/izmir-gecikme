@@ -7,7 +7,9 @@ const S = `[out:json][timeout:170][bbox:${K.join()}];
 way[natural=water][!intermittent];relation[natural=water];node[place~"^(town|suburb|village|neighbourhood|quarter)$"];);out geom qt;`;
 const uclar = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 let j;
-for (const u of uclar) {
+// Sunucular yoğun olunca 502/504 veriyor; araya bekleme koyup sırayla dene
+for (let tur = 0; tur < 7 && !j; tur++) for (const u of uclar) {
+  if (tur) await new Promise(r => setTimeout(r, 15000));
   try {
     const r = await fetch(u, { method: 'POST', body: new URLSearchParams({ data: S }), headers: { 'user-agent': 'izmir-gecikme (github.com/BaranKaplan35/izmir-gecikme)' }, signal: AbortSignal.timeout(200000) });
     console.log(u, r.status); if (r.ok) { j = await r.json(); break; }

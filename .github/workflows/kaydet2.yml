@@ -1,0 +1,48 @@
+# Çevredeki 36 hattın konumlarını dakikada bir kaydeder. Dosyalar sıkıştırılıp "kayit2" dalına yazılır, ana dal şişmez.
+name: Konum kaydı, çevre hatlar
+
+on:
+  schedule:
+    - cron: '13 * * * *'
+    - cron: '43 1-3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: konum2
+  cancel-in-progress: false
+
+jobs:
+  kaydet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Kaydet
+        env:
+          TZ: Europe/Istanbul
+          HATLAR: hatlar2.json
+          VERI: ${{ github.workspace }}/kayit2
+        run: |
+          git config --global user.name "konum-botu"; git config --global user.email "BaranKaplan35@users.noreply.github.com"
+          U="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          git clone -q --depth 1 -b kayit2 "$U" kayit2 2>/dev/null || { mkdir -p kayit2; git -C kayit2 init -q -b kayit2; git -C kayit2 remote add origin "$U"; }
+          dk() { echo $(( 10#$(date +%H) * 60 + 10#$(date +%M) )); }
+          basla=$(date +%s); s=$(dk)
+          if [ $s -ge 90 ] && [ $s -lt 300 ]; then
+            if [ $s -ge 265 ]; then sleep $(( (300 - s) * 60 )); else echo "Gece, otobüs yok."; exit 0; fi
+          fi
+          while [ $(( $(date +%s) - basla )) -lt 19000 ]; do
+            s=$(dk); if [ $s -ge 90 ] && [ $s -lt 300 ]; then echo "Gece oldu."; break; fi
+            BAS=$(date +%H%M) DAKIKA=${sure:-4} node bot/kaydet.mjs || hata=1; sure=30
+            find kayit2 -name '*.csv' -exec gzip -9 -f {} +
+            cd kayit2; git add -A
+            if ! git diff --cached --quiet; then git commit -qm "Kayıt $(date '+%d.%m.%Y %H.%M')"; for i in 1 2 3; do git push -q origin HEAD:kayit2 && break; git pull -q --rebase origin kayit2; sleep 8; done; fi
+            cd ..
+            [ -n "$hata" ] && { echo "Servis cevap vermedi."; exit 1; }
+          done

@@ -145,8 +145,8 @@ class Model private constructor(private val parca: Double, private val tablo: Ma
         j.optJSONArray("ag")?.let { a -> List(a.length()) { i -> val w = a.getJSONArray(i); if (w.opt(0) is JSONArray) Array(w.length()) { sayilar(w.getJSONArray(it)) } else arrayOf(sayilar(w)) } }
     )
 
-    /** Kendi tablosu olmayan hatlar için ekranın gönderdiği tablo ve pay kullanılır */
-    fun ile(k: String, yol: JSONObject?): Model = if (k in tablo || yol == null) this else Model(parca, mapOf(k to sayilar(yol.getJSONArray("tablo"))), pay(yol.getJSONArray("yay")), null)
+    /** Ekranın gönderdiği tablo kullanılır: hem bütün hatlar için var hem de o saatin trafiğine göre çarpılmış */
+    fun ile(k: String, yol: JSONObject?): Model = if (yol == null || (ag != null && k in tablo)) this else Model(parca, mapOf(k to sayilar(yol.getJSONArray("tablo"))), pay(yol.getJSONArray("yay")), null)
 
     fun sure(k: String, s0: Double, s1: Double): Double {
         val p = tablo.getValue(k)

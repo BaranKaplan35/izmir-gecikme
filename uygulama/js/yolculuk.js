@@ -72,7 +72,7 @@ const nefes = () => new Promise(r => setTimeout(r, 0));
 function canliKoy(G) {
   const M = new Map(), A = O.A, km = (A.model.kalkis || [0.6, 1.2, 2.3])[1] * 60; if (G.g === 0) for (const [hat, t] of Object.entries(O.C.okundu)) {
     if (Date.now() - t > 150e3) continue; for (const y in A.hatlar[hat]?.yon || {}) {
-      const p = A.hatlar[hat].yon[y], d = A.desen[p], oto = O.C.hattaki(+hat, +y).filter(o => o.s > 150 && Date.now() - o.t < 600e3).map(o => { const a = A.sure(d.k, o.s), r = A.pay(d.k, Math.max(20, a)), T = (o.t - G.bas) / 1000; return { K: T - km - a * Math.exp(r[1]), s: o.s, t: T, id: o.id, yok: o.yok }; });
+      const p = A.hatlar[hat].yon[y], d = A.desen[p], oto = O.C.hattaki(+hat, +y).filter(o => o.s > 150 && Date.now() - o.t < 600e3).map(o => { const a = A.sure(d.k, o.s), r = A.pay(d.k, Math.max(20, a)), T = (o.t - G.bas) / 1000; return { K: T - A.carpan(d.k, T, G.tar) * (km + a * Math.exp(r[1])), s: o.s, t: T, id: o.id, yok: o.yok }; });
       M.set(p, { tar: G.tar, t: (t - G.bas) / 1000, oto, bekleyen: O.C.ilkDurakta(A, p) || 0, sayi: (O.C.ham[hat] || []).length });
     }
   }

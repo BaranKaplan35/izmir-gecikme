@@ -1,6 +1,6 @@
 // Bütün ağ: İzmir'deki her durak, her otobüs hattı, İZBAN, metro, tramvay ve vapur.
 // ag.json'u açar, durak arar, yakındakini bulur, planlayıcının (plan.js) kullanacağı düzeni kurar. Arayüzden bağımsızdır, Node ile de çalışır.
-import { xy, Yol } from './hesap.js';
+import { xy, Yol, saatCarpan } from './hesap.js';
 
 export const TUR = { durak: 0, izban: 1, metro: 2, tramvay: 3, vapur: 4 };
 const TURAD = ['', ' İZBAN', ' metro', ' tramvay', ' iskelesi'];
@@ -68,7 +68,9 @@ export class Ag {
   /** Kalkışa on dakikadan az kalınca ilk durağa bakılır: orada otobüs duruyorsa sefer çoğunlukla yapılıyor, durmuyorsa çoğunlukla görünmüyor (model/genel.py ilk_durak). dk: kalkışa kalan */
   kalkma(k, sn, dk, var_) { const i = dk < 2 ? 0 : dk < 4 ? 1 : dk < 6.5 ? 2 : 3, [n, g] = this.model.ilkDurak?.[var_ ? 'var' : 'yok']?.[i] || [0, 0], v = (g + 3 * (var_ ? 0.92 : this.gorulme(k, sn))) / (n + 3); return v + (1 - v) * 0.5; }
   gorulme(k, sn) { const Y = this.model.yapilan, dk = sn / 60, i = dk < 540 ? 0 : dk < 960 ? 1 : dk < 1200 ? 2 : 3, [n, g] = Y?.genel?.[i] || [0, 0], r0 = (g + 18.6) / (n + 20), h = Y?.hat?.[k]?.[i]; return h ? (h[1] + 8 * r0) / (h[0] + 8) : r0; }
-  /** Yolun başından s metreye tablo süresi (saniye) */
+  /** sn'de yola çıkan otobüsün boş yola göre yavaşlaması */
+  carpan(k, sn, tar) { return saatCarpan(this.model, k, sn / 60, tar); }
+  /** Yolun başından s metreye tablo süresi (saniye), boş yolda */
   sure(k, s) { const T = this.tablo(k), W = 250; let t = 0, b = 0; for (; (b + 1) * W <= s && b < T.length - 1; b++) t += T[b] * W; return t + T[b] * (s - b * W); }
 
   /* ---------- Düzen: aynı durakları aynı sırayla gezen seferler ---------- */

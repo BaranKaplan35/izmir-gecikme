@@ -9,6 +9,7 @@ Kullanım: python3 model/genel.py            (sınama)
 import bisect, collections, csv, glob, gzip, json, math, os
 import datetime as dt
 import numpy as np
+import saat
 from sefer import KOK, Yol, yollar, xy
 
 PARCA, KARE = 250.0, 200.0
@@ -167,8 +168,9 @@ def ek_klasorler():
 
 
 def hat_disarida(S, Z, Y):
-    """Her hattı sırayla eğitimden çıkarıp yalnızca öbür hatlardan öğrenilenle tahmin eder. Döner: tahmin, gerçek (saniye), hat"""
-    P, G, H = [], [], []
+    """Her hattı sırayla eğitimden çıkarıp yalnızca öbür hatlardan öğrenilenle tahmin eder. Döner: tahmin, gerçek (boş yol saniyesi), hat, yön, an,
+    {(hat, yön): (toplam süre dakika, öbür hatlardan bilinen yol payı)}"""
+    P, G, H, Q, A, B = [], [], [], [], [], {}
     for h in sorted({s[1] for s in S}):
         ic = [s for s in S if s[1] != h]
         if len({s[1] for s in ic}) < 2:
@@ -180,10 +182,11 @@ def hat_disarida(S, Z, Y):
                 continue
             if y not in T:
                 T[y] = tablo(g, Z[h, y], Y[h, y].uz)
+                B[h, y] = (sure(T[y], 0, Y[h, y].uz) / 60, float(np.mean([q in g['kare'] for q in Z[h, y].kare])))
             for i in range(0, len(n) - 2, 2):
                 if n[-1][1] - n[i][1] > 1500:
-                    P.append(sure(T[y], n[i][1], n[-1][1])), G.append(n[-1][0] - n[i][0]), H.append(h)
-    return np.array(P), np.array(G), np.array(H)
+                    P.append(sure(T[y], n[i][1], n[-1][1])), G.append(n[-1][0] - n[i][0]), H.append(h), Q.append(y), A.append(n[i][0])
+    return np.array(P), np.array(G), np.array(H), np.array(Q), np.array(A), B
 
 
 def kendi_tablo(S, a, on, uz, k=5.0):
@@ -200,21 +203,78 @@ def kendi_tablo(S, a, on, uz, k=5.0):
     return (T[0] + k * PARCA * on) / (T[1] + k * PARCA)
 
 
-def butun_hatlar(S, atla=()):
-    """model.json içine giren parça: bütün hatların tabloları ve kaydı olmayan hattın yanılma payı"""
+def kalanlar(S):
+    """Saat çarpanını ölçmek için: ön bilgiyle boş yola çevrilmiş her sefer parçasının, bütün saatlerden öğrenilen yol hızına oranı"""
     Y = ag_yollari()
+    M, Z = {a: saat.merkez(y) for a, y in Y.items()}, {a: Cizgi(y) for a, y in Y.items()}
+    S = saat.duzle(S + ek_seferler(Y)[0], M)
+    G, T, O = ogren(S, Z), {}, []
+    for _, h, y, _, n in S:
+        a = (h, y)
+        if a not in T:
+            T[a] = tablo(G, Z[a], Y[a].uz)
+        i = 0
+        for j in range(1, len(n)):
+            if n[j][1] - n[i][1] >= 3000 or (j == len(n) - 1 and n[j][1] - n[i][1] >= 1500):
+                O.append((*saat.an((n[i][0] + n[j][0]) / 2), M[a], math.log(max(30, n[j][0] - n[i][0]) / max(30, sure(T[a], n[i][1], n[j][1])))))
+                i = j
+    return O
+
+
+def tarife_suresi():
+    """Resmî tarifeden yolculuk süresi. Günün ilk otobüsü A ucundan kalkıyor, B ucundan ilk kalkış ondan 45 dakika sonraysa aradaki yol
+    dinlenmeyle birlikte en çok 45 dakikadır; son seferde de böyle. Kaydı olan hatlarda bu fark, sürenin sabah 9, gece 23 dakika üstünde çıktı.
+    Döner: {(hat, yön): [dakika, ...]}"""
+    a, O = json.load(open(os.path.join(KOK, 'uygulama', 'ag.json'), encoding='utf-8')), {}
+    for h, o in a['hat'].items():
+        if '1' not in o['y'] or '2' not in o['y']:
+            continue
+        K = [_kalkis_ac(x) for x in o['k']['1']]
+        if min(len(K[0]), len(K[1])) < 3:
+            continue
+        O.setdefault((int(h), 1 if K[0][0] <= K[1][0] else 2), []).append(abs(K[0][0] - K[1][0]) - 9)
+        O.setdefault((int(h), 1 if K[0][-1] < K[1][-1] else 2), []).append(abs(K[0][-1] - K[1][-1]) - 23)
+    return O
+
+
+def duzeltme(P, V, H, Q, Y, M, T, w=2.0, wt=1.5):
+    """Kaydı olmayan yollar için çarpan: benzer hatlarda model ne kadar hızlı kalmış (şehir içi, çevre) ve tarife ne diyor.
+    P, V, H, Q: hat_disarida sonucu; T: {(hat, yön): modelin toplam süresi, dakika}. Döner: {(hat, yön): çarpan}"""
+    r = {h: (float(np.median(np.log(V[H == h] / np.maximum(20, P[H == h])))), float(np.mean([M[h, y] for y in set(Q[H == h].tolist())]))) for h in sorted(set(H.tolist()))}
+    F, C = tarife_suresi(), {}
+    for a in Y:
+        L = [(x, (1 - abs(m - M[a])) ** 2) for h, (x, m) in r.items() if h != a[0]]
+        g = sum(x * (1 - abs(m - M[a])) ** 2 for h, (x, m) in r.items() if h != a[0]) / (w + sum(b for _, b in L))
+        o = (a[0], 3 - a[1])
+        D = [math.log(d / T[k]) for k in (a, o) if k in T for d in F.get(k, []) if 6 < d < 4 * T[k] and d > 0.8 * T[k]]
+        C[a] = math.exp(max(-0.2, min(0.75, (w * g + wt * sum(D)) / (w + wt * len(D)))))
+    return C
+
+
+def butun_hatlar(S, atla=(), K=None):
+    """model.json içine giren parça: bütün hatların tabloları ve kaydı olmayan hattın yanılma payı. S boş yol süresine çevrilmiş olmalı."""
+    Y = ag_yollari()
+    M = {a: saat.merkez(y) for a, y in Y.items()}
     E, b = ek_seferler(Y)
-    S = S + E
+    S = S + saat.duzle(E, M, K)
     Z = {a: Cizgi(y) for a, y in Y.items()}
     G = ogren(S, Z)
+    P, V, H, Q, A, B = hat_disarida(S, Z, Y)
+    ham = {a: tablo(G, Z[a], y.uz) for a, y in Y.items()}
+    sureler = {a: sure(ham[a], 0, y.uz) / 60 for a, y in Y.items()}
+    C = duzeltme(P, V, H, Q, Y, M, sureler)
+    D = duzeltme(P, V, H, Q, Y, M, {**sureler, **{a: b[0] for a, b in B.items()}})      # sınanan hattın kendi kaydı hiçbir yerde yok
+    bilinen = {a: float(np.mean([q in G['kare'] for q in Z[a].kare])) for a in Y}
     kendi = collections.Counter((s[1], s[2]) for s in S)
     O = {}
     for a, y in Y.items():
         if a in atla:
             continue
-        t = tablo(G, Z[a], y.uz)
+        t = ham[a] * C[a] ** (1 - bilinen[a])
         O[f'{a[0]}-{a[1]}'] = yaz(kendi_tablo(S, a, t, y.uz) if kendi[a] >= 2 else t)
-    P, V, H = hat_disarida(S, Z, Y)
+    # Sınama da aynı düzeltmeyle: hattın kendi kaydı ne tabloda ne çarpanda var
+    P = P * np.array([D[h, y] ** (1 - B[h, y][1]) for h, y in zip(H.tolist(), Q.tolist())])
+    kat = np.array([saat.carpan(*saat.an(t), M[h, y], K) for t, h, y in zip(A.tolist(), H.tolist(), Q.tolist())])
     r = np.log(np.maximum(15, V) / np.maximum(20, P))
     # her hattın ağırlığı eşit: kaydı çok olan hat payı belirlemesin
     w = np.array([1.0 / np.sum(H == h) for h in H])
@@ -224,14 +284,17 @@ def butun_hatlar(S, atla=()):
         m = m if m.sum() > 60 else np.ones(len(P), bool)
         i = np.argsort(r[m])
         c = np.cumsum(w[m][i]) / w[m].sum()
-        pay.append([round(float(r[m][i][np.searchsorted(c, q)]), 4) for q in (0.1, 0.5, 0.9)])
-    hata = {int(h): round(float(np.mean(np.abs(P[H == h] - V[H == h])) / 60), 2) for h in sorted(set(H.tolist()))}
+        a, o, z = (float(r[m][i][np.searchsorted(c, q)]) for q in (0.1, 0.5, 0.9))
+        # Gündüz kaydı yokken (ilk günler) pay geniş tutulur: saat çarpanının kendisi de tahmin
+        ek = 0.15 if len({s[0] for s in S}) < 4 else 0.0
+        pay.append([round(v, 4) for v in (o - math.hypot(o - a, ek * 0.8), o, o + math.hypot(z - o, ek))])
+    hata = {int(h): round(float(np.mean(np.abs(P[H == h] - V[H == h]) * kat[H == h]) / 60), 2) for h in sorted(set(H.tolist()))}
     from sefer import kayitlar
     kay = [(kayitlar(), os.path.join(KOK, 'veri'))] + [(ek_kayitlar(k), k) for k in ek_klasorler()]
     oran, yok = sefer_orani(kay, Y)
     ilk = ilk_durak(kay, Y, yok)
     bilgi = dict(ek_sefer=len(E), hat=len({s[1] for s in S}), kare=len(G['kare']), kapsam=round(float(np.mean([q in G['kare'] for a in Y for q in Z[a].kare])), 3), hic_gorulmemis_hat_hata_dk=round(float(np.mean(list(hata.values()))), 2), hat_hata_dk=hata, tarifedeki_sefer=[g[0] for g in oran['genel']], canlida_gorulen=[g[1] for g in oran['genel']], ilk_durakta_bekleyen_varsa=ilk['var'], ilk_durakta_bekleyen_yoksa=ilk['yok'])
-    return dict(genel=O, genelYay=pay, yapilan=oran, ilkDurak=ilk, kayitli={f'{h}-{y}': n for (h, y), n in sorted(kendi.items()) if n >= 2}), bilgi
+    return dict(genel=O, mer={f'{h}-{y}': int(round(v * 9)) for (h, y), v in M.items() if v >= 0.06}, genelYay=pay, yapilan=oran, ilkDurak=ilk, kayitli={f'{h}-{y}': n for (h, y), n in sorted(kendi.items()) if n >= 2}), bilgi
 
 
 DONEM = [(300, 540), (540, 960), (960, 1200), (1200, 1620)]       # sabah, gündüz, akşam trafiği, gece (dakika)
@@ -383,7 +446,7 @@ if __name__ == '__main__':
     from sefer import seferler
     Y = ag_yollari()
     S, _ = seferler(Y=Y)
-    m, b = butun_hatlar(S)
+    m, b = butun_hatlar(saat.duzle(S, {a: saat.merkez(y) for a, y in Y.items()}))
     print(b)
     print('canlıda görülen seferler', m['yapilan']['genel'], m['yapilan']['hat'])
     print('pay', m['genelYay'], '| tablo', len(m['genel']), 'yön,', sum(map(len, m['genel'].values())), 'harf')

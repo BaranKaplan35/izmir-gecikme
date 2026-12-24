@@ -1,5 +1,5 @@
 {
- "tarih": "2026-12-25 02:10",
+ "tarih": "2026-12-25 02:43",
  "gun": [
   "2026-12-24"
  ],
@@ -8,56 +8,56 @@
  "sinama": "seferler beşe bölündü, hepsi aynı günlerden",
  "olcum": {
   "ortalama hız": {
-   "ortalama_hata_dk": 2.45,
-   "aktarmada_hata_dk": 2.35,
-   "yuzde80_araliga_giren": 0.837,
-   "pinball_sn": 52.59
+   "ortalama_hata_dk": 2.5,
+   "aktarmada_hata_dk": 2.44,
+   "yuzde80_araliga_giren": 0.841,
+   "pinball_sn": 53.07
   },
   "yol tablosu": {
-   "ortalama_hata_dk": 1.86,
-   "aktarmada_hata_dk": 1.87,
+   "ortalama_hata_dk": 1.87,
+   "aktarmada_hata_dk": 1.88,
    "yuzde80_araliga_giren": 0.762,
-   "pinball_sn": 38.62
+   "pinball_sn": 38.67
   },
   "sinir ağı": {
-   "ortalama_hata_dk": 1.92,
-   "aktarmada_hata_dk": 1.97,
-   "yuzde80_araliga_giren": 0.636,
-   "pinball_sn": 41.88
+   "ortalama_hata_dk": 2.0,
+   "aktarmada_hata_dk": 2.05,
+   "yuzde80_araliga_giren": 0.618,
+   "pinball_sn": 43.62
   }
  },
- "ornek": 18412,
+ "ornek": 18544,
  "kullanilan": "yol tablosu",
  "butun_ag": {
   "ek_sefer": 32,
   "hat": 23,
   "kare": 2126,
   "kapsam": 0.104,
-  "hic_gorulmemis_hat_hata_dk": 3.04,
+  "hic_gorulmemis_hat_hata_dk": 2.7,
   "hat_hata_dk": {
-   "128": 5.19,
-   "168": 1.51,
-   "268": 2.04,
-   "295": 4.68,
-   "428": 2.24,
-   "560": 4.47,
-   "585": 2.55,
-   "602": 2.86,
-   "608": 1.51,
-   "658": 2.35,
-   "660": 2.41,
-   "705": 3.53,
-   "745": 2.12,
-   "748": 6.18,
-   "749": 3.45,
-   "750": 3.92,
-   "757": 6.04,
-   "800": 3.37,
-   "808": 2.46,
-   "826": 2.52,
-   "827": 0.48,
-   "828": 2.63,
-   "879": 1.33
+   "128": 5.2,
+   "168": 0.54,
+   "268": 2.03,
+   "295": 3.92,
+   "428": 2.29,
+   "560": 2.53,
+   "585": 0.47,
+   "602": 2.82,
+   "608": 1.48,
+   "658": 2.42,
+   "660": 2.55,
+   "705": 3.31,
+   "745": 2.69,
+   "748": 5.7,
+   "749": 2.78,
+   "750": 5.27,
+   "757": 5.82,
+   "800": 3.14,
+   "808": 2.1,
+   "826": 2.18,
+   "827": 0.88,
+   "828": 1.67,
+   "879": 0.21
   },
   "tarifedeki_sefer": [
    0,

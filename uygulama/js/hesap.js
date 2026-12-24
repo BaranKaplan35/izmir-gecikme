@@ -5,6 +5,11 @@ const Q = Math.PI / 180, R = 6371000, KX = Q * R * Math.cos(38.55 * Q), KY = Q *
 export const xy = (e, b) => [(b - 27.08) * KX, (e - 38.6) * KY];
 
 /* ---------- Saat: Türkiye saati, gün 03.00'te döner ---------- */
+/** Günün saatinde trafik otobüsü ne kadar yavaşlatıyor? model/saat.py ile aynı: şehir içi ve çevre çarpanı, hattın şehir içindeki payıyla karışır. dk: günün dakikası, tar: 1 hafta içi, 2 cumartesi, 3 pazar */
+export function saatCarpan(M, k, dk, tar) {
+  const Q = M?.saat?.[tar]; if (!Q) return 1; const D = Q.dk; let i = 0; while (i < D.length - 2 && dk > D[i + 1]) i++;
+  const u = Math.max(0, Math.min(1, (dk - D[i]) / (D[i + 1] - D[i]))), ara = L => L[i] + (L[i + 1] - L[i]) * u, c = ara(Q.c); return c + (ara(Q.m) - c) * (M.mer?.[k] || 0) / 9;
+}
 export function zaman(t = Date.now()) {
   const d = new Date(t + 3 * 3600e3);
   let dk = d.getUTCHours() * 60 + d.getUTCMinutes() + d.getUTCSeconds() / 60, g = d.getUTCDay();

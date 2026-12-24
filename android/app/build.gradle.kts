@@ -19,7 +19,7 @@ android {
         applicationId = "com.raintigerstudio.yetisirmiyim"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
+        versionCode = 4
         versionName = "0.3"
         // Yalnızca öykünücüdeki denemede açılır: ekranın içi dışarıdan sorulabilsin
         buildConfigField("boolean", "DENEME", "${project.hasProperty("deneme")}")

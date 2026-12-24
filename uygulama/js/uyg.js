@@ -1,5 +1,5 @@
 import { $, el, TEL, yazi, bellek, dkYaz, dakika, tl, tarihYaz, UNDE, konumAl, saatEk, ekli } from './ortak.js';
-import { Yol, zaman, saatYaz, trenler, metroAralik, varis, sonHiz, ihtimal, hal, xy } from './hesap.js';
+import { Yol, zaman, saatYaz, trenler, metroAralik, varis, sonHiz, ihtimal, hal, xy, saatCarpan } from './hesap.js';
 import { Ag, tabloAc, tarifeGun, TUR } from './ag.js';
 import { Plan, ucretYol } from './plan.js';
 import { Canli } from './canli.js';
@@ -20,7 +20,10 @@ const yolBul = (h, y) => Y[`${h}-${y}`] || (A && A.yol(h, y)) || null;
 const yol = () => (D.hat ? yolBul(D.hat, D.yon) : null);
 const modBellek = {};
 /** Hattın süre modeli: kendi tablosu varsa o, yoksa bütün ağ için öğrenilen tablo */
-function mod(k) { if (M.tablo[k]) return M; return modBellek[k] || (modBellek[k] = { parca: M.parca, ag: null, tablo: { [k]: M.genel?.[k] ? Array.from(tabloAc(M.genel[k])) : [0.16] }, yayilim: M.genelYay || M.yayilim }); }
+function mod(k) {
+  const z = simdiZ(), f = Math.round(saatCarpan(M, k, z.dk, z.tarife) * 50) / 50, a = `${k}|${f}`; if (modBellek[a]) return modBellek[a];     // tablo boş yol süresi; şu anki saatin çarpanıyla
+  const T = M.tablo[k] || (M.genel?.[k] ? Array.from(tabloAc(M.genel[k])) : [0.16]); return (modBellek[a] = { ...M, ag: M.tablo[k] ? M.ag : null, tablo: { [k]: f === 1 ? T : T.map(v => v * f) }, yayilim: M.tablo[k] ? M.yayilim : M.genelYay || M.yayilim });
+}
 const kalkis = (h, y, tar) => (V.hat[h] ? V.hat[h].kalkis[tar][y] : A ? A.kalkis(h, y, tar) : []);
 /** Zaman, resmî tatili de bilerek */
 const simdiZ = (t = Date.now()) => { const z = zaman(t); return { ...z, tarife: tarifeGun(t - z.dk * 60e3 + 12 * 3600e3) }; };
@@ -289,7 +292,7 @@ async function basla() {
   // Bütün ağ arkadan gelir; ekran onu beklemez
   agIste.then(async j => { await new Promise(r => setTimeout(r, 0)); A = new Ag(j, V, M); P = new Plan(A); O.A = A; O.P = P; P.ayar({ enCok: bellek.oku().yolculuk?.yuru || 12, ozel: bellek.oku().ozel || {} }); hazirOl(); YOL.hesapla(true); if (['ana', 'sec'].includes(document.body.dataset.ekran)) git(document.body.dataset.ekran === 'sec' && adres() === 'ana' ? 'ana' : document.body.dataset.ekran, false); DUR.durakCiz(); C.bir = true; }).catch(e => { console.log('ağ yüklenemedi', e); });
   // Modelin gece eğitilen son hâli
-  fetch(HAM + 'uygulama/model.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).then(async j => { if (!j?.tablo || j.surum === M.surum) return; if (!j.genel) j = { ...j, genel: M.genel, genelYay: M.genelYay, kalkis: M.kalkis, kayitli: M.kayitli, yapilan: M.yapilan, ilkDurak: M.ilkDurak }; await O.agHazir; M = j; for (const k in modBellek) delete modBellek[k]; A = new Ag(A.ham, V, M); P = new Plan(A); O.A = A; O.P = P; P.ayar({ enCok: bellek.oku().yolculuk?.yuru || 12, ozel: bellek.oku().ozel || {} }); YOL.hesapla(); }).catch(() => {});
+  fetch(HAM + 'uygulama/model.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).then(async j => { if (!j?.tablo || j.surum === M.surum) return; if (!j.genel) j = { ...j, genel: M.genel, genelYay: M.genelYay, kalkis: M.kalkis, kayitli: M.kayitli, yapilan: M.yapilan, ilkDurak: M.ilkDurak, saat: M.saat, mer: M.mer }; await O.agHazir; M = j; for (const k in modBellek) delete modBellek[k]; A = new Ag(A.ham, V, M); P = new Plan(A); O.A = A; O.P = P; P.ayar({ enCok: bellek.oku().yolculuk?.yuru || 12, ozel: bellek.oku().ozel || {} }); YOL.hesapla(); }).catch(() => {});
   if (!TEL) { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); if (/Android/.test(navigator.userAgent)) fetch('surum.json').then(r => { $('#indir').hidden = !r.ok; }).catch(() => {}); return; }
   // Uygulamanın yeni sürümü çıktıysa ilk ekranda söyle
   fetch(SITE + 'surum.json', { cache: 'no-cache' }).then(r => r.json()).then(j => { if (j.kod > TEL.surum()) { const a = $('#yeni'); a.href = SITE + j.apk; a.replaceChildren(el('strong', {}, `Yeni sürüm hazır: ${j.surum}`), el('span', {}, `${j.yenilik} Dokun, indir ve üstüne kur.`)); a.hidden = false; } }).catch(() => {});

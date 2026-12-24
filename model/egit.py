@@ -11,13 +11,14 @@ Kullanım: python3 model/egit.py
 import collections, json, math, os, sys
 import datetime as dt
 import numpy as np
-import genel
+import genel, saat
 from sefer import KOK, yollar, seferler, gecis
 
 PARCA = 250.0
 YONLER = [(h, y) for h in (602, 748, 749, 800) for y in (1, 2)]
 rng = np.random.default_rng(35)
 CIZGI = {a: genel.Cizgi(y) for a, y in yollar().items()}
+MER, KAT = {a: saat.merkez(y) for a, y in yollar().items()}, saat.SAAT       # KAT: saatin yavaşlatma çarpanı, aşağıda kayıtla güncellenir
 
 
 # ---------- 1. Yol tablosu ----------
@@ -80,7 +81,7 @@ def son_hiz(n, i, T, a, pencere=300):
 
 
 def ornekler(S, Y, T):
-    X, B, G, K, A = [], [], [], [], []
+    X, B, G, K, A, F = [], [], [], [], [], []
     for no, (gun, hat, yon, oto, n) in enumerate(S):
         a, y = (hat, yon), Y[hat, yon]
         hedef = sorted({y.durak[k['durak']][2] for k in y.aktarma} | {y.durak[i][2] for i in range(4, len(y.durak), 6)})
@@ -93,8 +94,8 @@ def ornekler(S, Y, T):
                 if t >= v - 20 or m - s < 200:
                     break
                 x, t0 = ozellik(a, Y, T, t, s, m, son_hiz(n, i, T, a))
-                X.append(x), B.append(t0), G.append(v - t), K.append(no), A.append(m in aktarma)
-    return np.array(X), np.array(B), np.array(G), np.array(K), np.array(A)
+                X.append(x), B.append(t0), G.append(v - t), K.append(no), A.append(m in aktarma), F.append(saat.carpan(*saat.an(t), MER[a], KAT))
+    return np.array(X), np.array(B), np.array(G), np.array(K), np.array(A), np.array(F)
 
 
 # ---------- 3. Ağ ----------
@@ -169,7 +170,9 @@ def olc(G, P, A):
 
 if __name__ == '__main__':
     Y = yollar()
-    S, bilgi = seferler(Y=Y)
+    HAM, bilgi = seferler(Y=Y)
+    KAT = saat.ogren(genel.kalanlar(HAM))
+    S = saat.duzle(HAM, MER, KAT)
     gunler = sorted({s[0] for s in S})
     print('sefer', len(S), 'gün', gunler, dict(bilgi))
     # Sınama: birden çok gün varsa her günü sırayla dışarıda bırak, yoksa seferleri beşe böl
@@ -182,31 +185,31 @@ if __name__ == '__main__':
         if len(ic) < 5 or not ds:
             continue
         T = tablo(ic, Y)
-        X, B, G, K, A = ornekler(ic, Y, T)
-        x, b, g, _, a = ornekler(ds, Y, T)
+        X, B, G, K, A, _ = ornekler(ic, Y, T)
+        x, b, g, _, a, f = ornekler(ds, Y, T)
         if not len(x):
             continue
         # Karşılaştırma 1: hattın ortalama hızı
         hiz = {q: np.sum([n[-1][0] - n[0][0] for _, h, y, _, n in ic if (h, y) == q] or [1]) / np.sum([n[-1][1] - n[0][1] for _, h, y, _, n in ic if (h, y) == q] or [9]) for q in YONLER}
         yon = x[:, 10:18].argmax(1)
         sb = np.array([hiz[YONLER[i]] for i in yon]) * x[:, 1] * 20000
-        top['G'].append(g), top['A'].append(a), top['B'].append(b)
+        top['G'].append(g), top['A'].append(a), top['B'].append(b), top['F'].append(f)
         top['ortalama hız'].append(np.stack([sb * 0.75, sb, sb * 1.35], 1))
         top['yol tablosu'].append(yay(yayilim(B, G), b))
         W = egit(X, B, G)
         top['sinir ağı'].append(b[:, None] * np.exp(ileri(W, x)[3]))
     son = {'tarih': dt.datetime.now(dt.timezone(dt.timedelta(hours=3))).strftime('%Y-%m-%d %H:%M'), 'gun': gunler, 'sefer': len(S), 'konum': bilgi['konum'], 'sinama': 'her gün sırayla dışarıda bırakıldı' if len(gunler) >= 3 else 'seferler beşe bölündü, hepsi aynı günlerden', 'olcum': {}}
-    G, A = np.concatenate(top['G']), np.concatenate(top['A'])
+    G, A, F = np.concatenate(top['G']), np.concatenate(top['A']), np.concatenate(top['F'])       # hata gerçek dakikayla ölçülür
     for ad in ('ortalama hız', 'yol tablosu', 'sinir ağı'):
-        son['olcum'][ad] = olc(G, np.concatenate(top[ad]), A)
+        son['olcum'][ad] = olc(G * F, np.concatenate(top[ad]) * F[:, None], A)
         print(f'{ad:14s}', son['olcum'][ad])
     son['ornek'] = int(len(G))
     ag_iyi = len(gunler) >= 3 and son['olcum']['sinir ağı']['pinball_sn'] < son['olcum']['yol tablosu']['pinball_sn'] * 0.98
     son['kullanilan'] = 'sinir ağı' if ag_iyi else 'yol tablosu'
     # Son model: bütün veriyle
     T = tablo(S, Y)
-    X, B, G, K, A = ornekler(S, Y, T)
-    m = {'surum': son['tarih'], 'parca': PARCA, 'tablo': {f'{h}-{y}': [round(float(v), 4) for v in T[h, y]] for h, y in YONLER}, 'yayilim': yayilim(np.concatenate(top['B']), np.concatenate(top['G'])),   # yanılma payı görülmemiş seferlerden
+    X, B, G, K, A, _ = ornekler(S, Y, T)
+    m = {'surum': son['tarih'], 'parca': PARCA, 'saat': KAT, 'tablo': {f'{h}-{y}': [round(float(v), 4) for v in T[h, y]] for h, y in YONLER}, 'yayilim': yayilim(np.concatenate(top['B']), np.concatenate(top['G'])),   # yanılma payı görülmemiş seferlerden
          'ag': None, 'bilgi': {k: son[k] for k in ('tarih', 'gun', 'sefer', 'konum', 'kullanilan')}}
     if ag_iyi:
         W = egit(X, B, G, tur=4000)
@@ -214,11 +217,11 @@ if __name__ == '__main__':
         son['agirlik'] = int(sum(w.size for w in W))
     # Bütün İzmir: kaydı olmayan hatlar da yolun öğrenilen hızından tahmin edilir (genel.py)
     if os.path.exists(os.path.join(KOK, 'uygulama', 'ag.json')):
-        parca, bilgi2 = genel.butun_hatlar(S, atla=set(YONLER))
+        parca, bilgi2 = genel.butun_hatlar(S, atla=set(YONLER), K=KAT)
         m.update(parca)
         veri = json.load(open(os.path.join(KOK, 'uygulama', 'veri.json')))
         tar = lambda g: '3' if g.weekday() == 6 else '2' if g.weekday() == 5 else '1'
-        m['kalkis'], kac = genel.kalkis_sapmasi(S, lambda h, y, g: veri['hat'][str(h)]['kalkis'][tar(g)][str(y)] if str(h) in veri['hat'] else [])
+        m['kalkis'], kac = genel.kalkis_sapmasi(HAM, lambda h, y, g: veri['hat'][str(h)]['kalkis'][tar(g)][str(y)] if str(h) in veri['hat'] else [])
         son['butun_ag'] = dict(bilgi2, kalkis_sapmasi_dk=m['kalkis'], kalkis_sayisi=kac)
         m['bilgi'].update(ekSefer=bilgi2['ek_sefer'], hatSay=bilgi2['hat'], kapsam=bilgi2['kapsam'], gorulmemisHata=bilgi2['hic_gorulmemis_hat_hata_dk'])
         print('bütün ağ:', son['butun_ag'])

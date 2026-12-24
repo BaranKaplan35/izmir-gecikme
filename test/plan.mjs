@@ -18,7 +18,7 @@ function yavas(bas, hed, tar) {
     if (arac) { if (hed.has(i)) en = Math.min(en, t + hed.get(i)); const K = P.komsu(i); for (let q = 0; q < K.length; q += 2) { const u = t + K[q + 1] * 1.13; if (u < d[K[q]]) { d[K[q]] = u; it(u, K[q], 0); } } if (t < d[i]) d[i] = t; else if (t > d[i]) continue; }
     for (const [p, j] of A.gecen(i)) {
       const g = G.desen[p], N = g.N; let f = null;
-      if (g.tip === 'oto') { const k = [...g.K].filter(k => k + g.bin[j] >= t + 59).sort((a, b) => a - b)[0]; if (k !== undefined) f = q => k + g.var[q]; }
+      if (g.tip === 'oto') { const f0 = k => A.carpan(A.desen[p].k, k, tar), k = [...g.K].filter(k => k + f0(k) * g.bin[j] >= t + 59).sort((a, b) => a - b)[0]; if (k !== undefined) f = q => k + f0(k) * g.var[q]; }
       else if (g.tip === 'tren') { const T = g.T.filter(x => x.k[j] >= t + 59).sort((a, b) => a.k[j] - b.k[j])[0]; if (T) f = q => T.v[q]; }
       else { const b = g.taban(t - g.R[j]); if (b < Infinity) f = q => b + g.R[q]; }
       if (f) for (let q = j + 1; q < N.length; q++) { if (g.tip === 'oto' && g.S[q] - g.S[j] < 500) continue; const u = f(q); if (u < dA[N[q]]) { dA[N[q]] = u; it(u, N[q], 1); } }

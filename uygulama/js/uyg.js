@@ -88,7 +88,7 @@ function ciz() {
     const s = x.p === null ? 'bos' : hal(x.p), pay = sec ? x.kal - varis50 : 0;
     return el('li', { class: x === hed ? 'secili' : '' }, el('button', { type: 'button', 'aria-pressed': x === hed, onclick: () => { D.tren = x.dk; ciz(); } },
       el('span', { class: 'lamba', 'data-hal': s }), el('span', { class: 'saat' }, saatYaz(x.dk)), el('span', { class: 'ad' }, x.son),
-      el('span', { class: 'sag' }, el('b', {}, x.p === null ? '' : { yesil: 'Yetişirsin', sari: 'Ucu ucuna', kirmizi: 'Kaçar' }[s]), x.p === null ? '' : pay >= 0 ? `${dkYaz(pay)} pay` : `${dkYaz(-pay)} geç`)));
+      el('span', { class: 'sag' }, el('b', {}, x.p === null ? '' : { yesil: 'Yetişirsin', sari: 'Ucu ucuna', kirmizi: 'Kaçar' }[s]), x.p === null ? '' : Math.abs(pay) < 0.5 ? 'pay yok' : pay > 0 ? `${dkYaz(pay)} pay` : `${dkYaz(-pay)} geç`)));
   }) : [el('li', { class: 'bosluk' }, metroYazi(z))], izban ? `Bu yöne bugün başka tren yok. İlk tren ${saatYaz(trenler(V.izban, h.ist, D.taraf)[0].dk)}.` : '');
   // Otobüs listesi
   liste('#otobusler', G.slice(0, 5).map(g => el('li', { class: g === sec ? 'secili' : '' }, el('button', { type: 'button', 'aria-pressed': g === sec, onclick: () => { D.oto = g.id; D.tren = null; ciz(); } },

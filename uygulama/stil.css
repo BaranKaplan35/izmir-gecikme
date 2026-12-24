@@ -71,7 +71,7 @@ body[data-ekran=harita] #serit{display:none}
 .secim{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .istasyon{display:flex;align-items:center;gap:12px;border-bottom:1.5px solid var(--cizgi)}
 .istasyon span{color:var(--soluk);flex:none}
-.istasyon select{flex:1;min-width:0;height:50px;border:0;background:none;font-weight:600;text-align:right;text-align-last:right;appearance:none;padding-right:20px;background:linear-gradient(45deg,transparent 50%,currentColor 50%) right 6px top 22px/6px 6px no-repeat,linear-gradient(-45deg,transparent 50%,currentColor 50%) right 0 top 22px/6px 6px no-repeat}
+.istasyon select{flex:1;min-width:0;height:50px;border:0;background:none;font-weight:600;text-align:right;text-align-last:right;-webkit-appearance:none;appearance:none;padding-right:20px;background:linear-gradient(45deg,transparent 50%,currentColor 50%) right 6px top 22px/6px 6px no-repeat,linear-gradient(-45deg,transparent 50%,currentColor 50%) right 0 top 22px/6px 6px no-repeat}
 .istasyon select option{color:#16324f;background:#fff}
 .taraf{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1.5px solid var(--vurgu);border-radius:8px;overflow:hidden}
 .taraf button{border:0;background:none;min-height:48px;font-weight:600}
@@ -105,7 +105,7 @@ body[data-ekran=harita] #serit{display:none}
 .kart{background:var(--kartz);color:#fff;border-radius:12px;padding:17px 18px 16px;margin-top:30px}
 .kart h2{margin:0}
 .kart-ust{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.kart select{border:1.5px solid var(--kartc);border-radius:7px;background:linear-gradient(45deg,transparent 50%,#fff 50%) right 17px top 50%/6px 6px no-repeat,linear-gradient(-45deg,transparent 50%,#fff 50%) right 11px top 50%/6px 6px no-repeat;color:#fff;min-height:44px;padding:0 32px 0 12px;appearance:none;font-weight:600;min-width:0;max-width:100%;text-overflow:ellipsis}
+.kart select{border:1.5px solid var(--kartc);border-radius:7px;background:linear-gradient(45deg,transparent 50%,#fff 50%) right 17px top 50%/6px 6px no-repeat,linear-gradient(-45deg,transparent 50%,#fff 50%) right 11px top 50%/6px 6px no-repeat;color:#fff;min-height:44px;padding:0 32px 0 12px;-webkit-appearance:none;appearance:none;font-weight:600;min-width:0;max-width:100%;text-overflow:ellipsis}
 .kart select option{color:#16324f;background:#fff}
 .kart-iki{display:grid;grid-template-columns:auto 1fr;gap:28px;margin-top:14px}
 .kart-iki b{display:block;font:800 46px/1 SofiaDar,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.005em;white-space:nowrap}

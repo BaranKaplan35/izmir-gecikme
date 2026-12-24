@@ -1,0 +1,48 @@
+# Her gece, günün kaydıyla modeli yeniden eğitir ve sonucu ölçer. Ağ yalnızca tablodan daha iyi çıkarsa kullanılır.
+name: Model eğitimi
+
+on:
+  schedule:
+    - cron: '53 22 * * *'
+    - cron: '17 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: egit
+
+jobs:
+  egit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TZ: Europe/Istanbul
+    steps:
+      - uses: actions/checkout@v5
+      - id: bak
+        name: Bu gece eğitildi mi
+        run: |
+          [ "${{ github.event_name }}" = schedule ] && grep -q "\"tarih\": \"$(date +%F)" model/sonuc.json && echo "atla=1" >> "$GITHUB_OUTPUT" || true
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: pip install -q numpy
+      - if: steps.bak.outputs.atla != '1'
+        run: python3 model/egit.py && node test/denk.mjs
+      - name: Depoya yaz ve uygulamayı yenile
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "model-botu"
+          git config user.email "BaranKaplan35@users.noreply.github.com"
+          git add uygulama/model.json model/sonuc.json
+          git diff --cached --quiet && exit 0
+          git commit -qm "Model yeniden eğitildi, $(date '+%d.%m.%Y')"
+          for i in 1 2 3 4; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 7; done
+          gh workflow run yayin.yml || true

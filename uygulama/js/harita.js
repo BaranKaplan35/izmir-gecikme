@@ -1,0 +1,88 @@
+// Hafif harita: zemin bir kez çizilip saklanır, üstünde yalnızca otobüsler ve trenler yenilenir.
+import { xy, yoldakiTrenler } from './hesap.js';
+const cz = p => { const o = new Float32Array(p.length); for (let i = 0; i < p.length; i += 2) { const q = xy(p[i] / 1e5, p[i + 1] / 1e5); o[i] = q[0]; o[i + 1] = q[1]; } return o; };
+const RENK = {
+  acik: { kara: '#e9edef', deniz: '#c6d6df', yol: '#ffffff', yol2: '#ffffff', ray: '#8b99a5', izban: '#16324f', hat: '#9aa7b2', sec: '#111111', yazi: '#5a6872', hale: '#e9edef', cer: '#e9edef' },
+  koyu: { kara: '#13202b', deniz: '#0a151e', yol: '#253645', yol2: '#1f2e3b', ray: '#4d6070', izban: '#8fb4d6', hat: '#46596a', sec: '#ffffff', yazi: '#93a5b3', hale: '#13202b', cer: '#3b5468' },
+};
+export class Harita {
+  constructor(kutu, zemin, veri, yollar, dokun) {
+    Object.assign(this, { kutu, veri, yollar, dokun, oto: [], sec: null });
+    this.a = kutu.appendChild(document.createElement('canvas')); this.b = kutu.appendChild(document.createElement('canvas'));
+    this.z = {}; for (const k of ['deniz', 'ada', 'su', 'nehir', 'yol1', 'yol2', 'yol3', 'izban']) this.z[k] = zemin[k].map(cz);
+    this.yer = zemin.yer.map(([ad, e, b, d]) => [ad, ...xy(e / 1e5, b / 1e5), d]);
+    this.ist = veri.izban.ist.map(([id, ad, e, b]) => [id, ad, ...xy(e / 1e5, b / 1e5)]);
+    // Her ray parçasının uzunluk tablosu: treni üstünde yürütmek için
+    this.rayC = this.z.izban.map(p => { const c = [0]; for (let i = 2; i < p.length; i += 2) c.push(c.at(-1) + Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1])); return c; });
+    this.cx = 0; this.cy = -5500; this.k = 0.022; this.parmak = new Map();
+    this.koyu = matchMedia('(prefers-color-scheme: dark)'); this.koyu.addEventListener('change', () => this.ciz());
+    new ResizeObserver(() => this.boyut()).observe(kutu); this.dinle(); this.boyut();
+  }
+  boyut() {
+    const w = this.kutu.clientWidth, h = this.kutu.clientHeight; if (!w || !h) return; this.w = w; this.h = h; this.o = Math.min(2.5, devicePixelRatio || 1);
+    for (const c of [this.a, this.b]) { c.width = Math.round(w * this.o); c.height = Math.round(h * this.o); }
+    this.ciz();
+  }
+  X(x) { return (x - this.cx) * this.k + this.w / 2; } Y(y) { return this.h / 2 - (y - this.cy) * this.k; }
+  /** Verilen noktaları ekrana sığdırır; pay: [üst, yan, alt] piksel */
+  sigdir(N, pay = [70, 40, 150]) {
+    let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const [x, y] of N) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); }
+    this.k = Math.min(0.5, (this.w - 2 * pay[1]) / Math.max(400, b - a), (this.h - pay[0] - pay[2]) / Math.max(400, d - c)); this.cx = (a + b) / 2; this.cy = (c + d) / 2 + (pay[0] - pay[2]) / 2 / this.k; this.ciz();
+  }
+  yolYap(c, p, kapa) { for (let i = 0; i < p.length; i += 2) { const x = this.X(p[i]), y = this.Y(p[i + 1]); i ? c.lineTo(x, y) : c.moveTo(x, y); } if (kapa) c.closePath(); }
+  ciz() {
+    if (!this.w) return; cancelAnimationFrame(this.is); this.is = requestAnimationFrame(() => { this.zemin(); this.ust(); });
+  }
+  zemin() {
+    const c = this.a.getContext('2d'), r = RENK[this.koyu.matches ? 'koyu' : 'acik'], k = this.k, cizgi = (L, renk, en) => { c.strokeStyle = renk; c.lineWidth = en; c.beginPath(); for (const p of L) this.yolYap(c, p); c.stroke(); };
+    c.setTransform(this.o, 0, 0, this.o, 0, 0); c.lineJoin = c.lineCap = 'round'; c.fillStyle = r.kara; c.fillRect(0, 0, this.w, this.h);
+    const dol = (L, renk) => { c.fillStyle = renk; c.beginPath(); for (const p of L) this.yolYap(c, p, true); c.fill('evenodd'); };
+    dol(this.z.deniz, r.deniz); dol(this.z.ada, r.kara); dol(this.z.su, r.deniz); cizgi(this.z.nehir, r.deniz, Math.max(1.6, 90 * k));
+    if (k > 0.03) cizgi(this.z.yol3, r.yol2, Math.min(5, 1 + 18 * k)); cizgi(this.z.yol2, r.yol2, Math.min(7, 1.2 + 24 * k)); cizgi(this.z.yol1, r.yol, Math.min(10, 2 + 34 * k));
+    // Hatlar
+    for (const [a, y] of Object.entries(this.yollar)) if (a !== this.sec) this.hatCiz(c, y, r.hat, 2.4);
+    if (this.sec) this.hatCiz(c, this.yollar[this.sec], r.sec, 4);
+    // İZBAN
+    cizgi(this.z.izban, r.hale, 5.5); cizgi(this.z.izban, r.izban, 3);
+    c.font = '600 13px Sofia, sans-serif'; c.textBaseline = 'middle'; const dolu = [];
+    const yaz = (t, x, y, renk, hiza = 'left') => { const g = c.measureText(t).width, x0 = hiza === 'center' ? x - g / 2 : x; if (x0 < -g || x0 > this.w || y < 0 || y > this.h || dolu.some(d => x0 < d[2] && x0 + g > d[0] && y - 8 < d[3] && y + 8 > d[1])) return; dolu.push([x0 - 5, y - 9, x0 + g + 5, y + 9]); c.textAlign = 'left'; c.lineWidth = 4; c.strokeStyle = r.hale; c.strokeText(t, x0, y); c.fillStyle = renk; c.fillText(t, x0, y); };
+    for (const [, ad, x, y] of this.ist) { const X = this.X(x), Y = this.Y(y); if (X < -20 || X > this.w + 20 || Y < -20 || Y > this.h + 20) continue; c.beginPath(); c.arc(X, Y, 4.2, 0, 7); c.fillStyle = r.kara; c.fill(); c.lineWidth = 2.4; c.strokeStyle = r.izban; c.stroke(); if (k > 0.026) yaz(ad, X + 9, Y, r.izban); }
+    c.font = '500 14px Sofia, sans-serif'; for (const [ad, x, y, d] of this.yer) if (d === 1 || k > (d === 2 ? 0.024 : 0.045)) yaz(ad, this.X(x), this.Y(y), r.yazi, 'center');
+    if (this.sec && k > 0.06) { const y = this.yollar[this.sec]; c.font = '500 12.5px Sofia, sans-serif'; for (const d of y.durak) { const [px, py] = y.nokta(d[2]); c.beginPath(); c.arc(this.X(px), this.Y(py), 3, 0, 7); c.fillStyle = r.kara; c.fill(); c.lineWidth = 1.6; c.strokeStyle = r.sec; c.stroke(); if (k > 0.1) yaz(d[1], this.X(px) + 8, this.Y(py), r.yazi); } }
+  }
+  hatCiz(c, y, renk, en) { c.strokeStyle = renk; c.lineWidth = en; c.beginPath(); y.P.forEach((p, i) => (i ? c.lineTo(this.X(p[0]), this.Y(p[1])) : c.moveTo(this.X(p[0]), this.Y(p[1])))); c.stroke(); }
+  trenYeri({ a, b, u }) {
+    const i = Math.min(a, b), p = this.z.izban[i], C = this.rayC[i]; if (!p) return null; const v = a < b ? u : 1 - u, s = v * C.at(-1); let j = 1; while (j < C.length - 1 && C[j] < s) j++;
+    const w = (s - C[j - 1]) / (C[j] - C[j - 1] || 1), dx = p[2 * j] - p[2 * j - 2], dy = p[2 * j + 1] - p[2 * j - 1]; return [p[2 * j - 2] + dx * w, p[2 * j - 1] + dy * w, Math.atan2(dy, dx)];
+  }
+  /** oto: [{id, hat, yon, s, sec}] ; dk: şu anki dakika */
+  guncelle(oto, dk, sec) { this.oto = oto; this.dk = dk; if (sec !== this.sec) { this.sec = sec; this.ciz(); } else this.ust(); }
+  ust() {
+    const c = this.b.getContext('2d'), r = RENK[this.koyu.matches ? 'koyu' : 'acik']; c.setTransform(this.o, 0, 0, this.o, 0, 0); c.clearRect(0, 0, this.w, this.h); this.yerler = [];
+    const kap = (x, y, g, h, q) => { c.beginPath(); c.roundRect(x - g / 2, y - h / 2, g, h, q); };
+    if (this.dk !== undefined) for (const t of yoldakiTrenler(this.veri.izban, this.dk)) { const q = this.trenYeri(t); if (!q) continue; const x = this.X(q[0]), y = this.Y(q[1]); if (x < -20 || x > this.w + 20 || y < -20 || y > this.h + 20) continue; c.save(); c.translate(x, y); c.rotate(-q[2]); kap(0, 0, 27, 11, 4); c.lineWidth = 3; c.strokeStyle = r.kara; c.stroke(); c.fillStyle = r.izban; c.fill(); c.fillStyle = r.kara; for (const i of [-8, 0, 8]) c.fillRect(i - 2, -2, 4, 4); c.restore(); }
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (const o of [...this.oto].sort((a, b) => (a.sec ? 1 : 0) - (b.sec ? 1 : 0))) {
+      const yol = this.yollar[`${o.hat}-${o.yon}`], [px, py, ac] = yol.nokta(o.s), x = this.X(px), y = this.Y(py); if (x < -30 || x > this.w + 30 || y < -30 || y > this.h + 30) continue;
+      const b = o.sec ? 1.25 : 1, kx = Math.abs(Math.cos(ac)), ky = Math.abs(Math.sin(ac)), k0 = Math.min(kx > 0.01 ? 16 * b / kx : 99, ky > 0.01 ? 9.5 * b / ky : 99) - 2; c.save(); c.translate(x, y); c.rotate(-ac); c.beginPath(); c.moveTo(k0 + 9 * b, 0); c.lineTo(k0, -6.5 * b); c.lineTo(k0, 6.5 * b); c.closePath(); c.lineWidth = 2.5; c.strokeStyle = r.hale; c.stroke(); c.fillStyle = o.sec ? '#ffa726' : '#0d0d0d'; c.fill(); c.restore();
+      kap(x, y, 32 * b, 19 * b, 5 * b); c.fillStyle = '#0d0d0d'; c.fill(); c.lineWidth = o.sec ? 2.5 : 1.5; c.strokeStyle = o.sec ? '#ffa726' : r.cer; c.stroke();
+      c.fillStyle = '#ffa726'; c.font = `800 ${16 * b}px SofiaDar, sans-serif`; c.fillText(o.hat, x, y + 1); this.yerler.push([x, y, o.id]);
+    }
+  }
+  dinle() {
+    const e = this.b, P = this.parmak; let bas = null; e.style.touchAction = 'none';
+    const yer = q => { const r = e.getBoundingClientRect(); return [q.clientX - r.left, q.clientY - r.top]; };
+    const yakinlas = (f, x, y) => { const k = Math.max(0.011, Math.min(0.6, this.k * f)), g = 1 / this.k - 1 / k; this.cx += (x - this.w / 2) * g; this.cy -= (y - this.h / 2) * g; this.k = k; this.ciz(); };
+    e.addEventListener('pointerdown', q => { e.setPointerCapture(q.pointerId); P.set(q.pointerId, yer(q)); bas = P.size === 1 ? [...yer(q), Date.now()] : null; });
+    e.addEventListener('pointermove', q => {
+      if (!P.has(q.pointerId)) return; const eski = P.get(q.pointerId), y = yer(q);
+      if (P.size === 1) { this.cx -= (y[0] - eski[0]) / this.k; this.cy += (y[1] - eski[1]) / this.k; this.ciz(); }
+      else { const [o] = [...P].filter(([i]) => i !== q.pointerId).map(([, v]) => v), d0 = Math.hypot(eski[0] - o[0], eski[1] - o[1]), d1 = Math.hypot(y[0] - o[0], y[1] - o[1]); this.cx -= (y[0] - eski[0]) / 2 / this.k; this.cy += (y[1] - eski[1]) / 2 / this.k; if (d0 > 5) yakinlas(d1 / d0, (y[0] + o[0]) / 2, (y[1] + o[1]) / 2); }
+      P.set(q.pointerId, y); if (bas && Math.hypot(y[0] - bas[0], y[1] - bas[1]) > 9) bas = null;
+    });
+    const bit = q => { P.delete(q.pointerId); if (bas && Date.now() - bas[2] < 500) { const en = (this.yerler || []).map(v => [Math.hypot(v[0] - bas[0], v[1] - bas[1]), v[2]]).sort((a, b) => a[0] - b[0])[0]; this.dokun(en && en[0] < 34 ? en[1] : null); } bas = null; };
+    e.addEventListener('pointerup', bit); e.addEventListener('pointercancel', q => { P.delete(q.pointerId); bas = null; });
+    e.addEventListener('wheel', q => { q.preventDefault(); const [x, y] = yer(q); yakinlas(Math.exp(-q.deltaY * 0.0016), x, y); }, { passive: false });
+    this.yakinlas = f => yakinlas(f, this.w / 2, this.h / 2);
+  }
+}

@@ -44,7 +44,8 @@ jobs:
             s=$(dk); if [ $s -ge 90 ] && [ $s -lt 300 ]; then echo "Gece oldu."; break; fi
             # İlk parça kısa: servis cevap veriyor mu hemen belli olsun
             DAKIKA=${sure:-3} node bot/kaydet.mjs || hata=1; sure=30
-            git add veri
+            node araclar/ozet.mjs || true
+            git add veri ozet.json
             if ! git diff --cached --quiet; then
               git commit -qm "Konum kaydı $(date '+%d.%m.%Y %H.%M')"
               for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 10; done

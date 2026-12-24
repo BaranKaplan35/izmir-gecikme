@@ -1,0 +1,31 @@
+{
+ "tarih": "2026-12-24 22:17",
+ "gun": [
+  "2026-12-24"
+ ],
+ "sefer": 40,
+ "konum": 1386,
+ "sinama": "seferler beşe bölündü, hepsi aynı günlerden",
+ "olcum": {
+  "ortalama hız": {
+   "ortalama_hata_dk": 2.71,
+   "aktarmada_hata_dk": 2.51,
+   "yuzde80_araliga_giren": 0.805,
+   "pinball_sn": 55.97
+  },
+  "yol tablosu": {
+   "ortalama_hata_dk": 1.73,
+   "aktarmada_hata_dk": 1.58,
+   "yuzde80_araliga_giren": 0.739,
+   "pinball_sn": 37.34
+  },
+  "sinir ağı": {
+   "ortalama_hata_dk": 1.91,
+   "aktarmada_hata_dk": 1.78,
+   "yuzde80_araliga_giren": 0.569,
+   "pinball_sn": 43.63
+  }
+ },
+ "ornek": 7462,
+ "kullanilan": "yol tablosu"
+}

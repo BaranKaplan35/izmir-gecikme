@@ -1,0 +1,162 @@
+"""Konum kayıtlarından seferleri çıkarır.
+
+Bir sefer: bir otobüsün bir yönde ilk duraktan son durağa gidişi, (saat, yol boyunca metre) noktaları olarak.
+Uygulamadaki js/hesap.js ile aynı kuralları kullanır; güzergâh ve durak bilgisi uygulama/veri.json dosyasından gelir.
+"""
+import csv, glob, json, math, os, collections
+import datetime as dt
+
+KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+Q = math.pi / 180
+R = 6371000.0
+
+
+def xy(e, b):
+    return ((b - 27.08) * Q * R * math.cos(38.55 * Q), (e - 38.6) * Q * R)
+
+
+class Yol:
+    """Bir hattın bir yönü: güzergâh, duraklar, aktarma noktaları."""
+
+    def __init__(self, hat, yon, z):
+        g = z['guz']
+        self.hat, self.yon, self.son = int(hat), int(yon), z['son']
+        self.P = [xy(g[i] / 1e5, g[i + 1] / 1e5) for i in range(0, len(g), 2)]
+        self.C = [0.0]
+        for a, b in zip(self.P, self.P[1:]):
+            self.C.append(self.C[-1] + math.dist(a, b))
+        self.uz = self.C[-1]
+        self.durak = z['durak']
+        self.aktarma = z['aktarma']
+
+    def degen(self, e, b, lim=150):
+        """Noktanın yola değdiği yerler: [(uzaklık, yol boyunca metre)]"""
+        x, y = xy(e, b)
+        O = []
+        for i in range(len(self.P) - 1):
+            ax, ay = self.P[i]
+            bx, by = self.P[i + 1]
+            dx, dy = bx - ax, by - ay
+            L = dx * dx + dy * dy
+            if not L:
+                continue
+            u = max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / L))
+            d = math.hypot(x - ax - u * dx, y - ay - u * dy)
+            if d < lim:
+                O.append((d, self.C[i] + u * math.sqrt(L)))
+        return O
+
+    def yer(self, e, b, onceki=None):
+        """Yol boyunca metre. Yol kendine yaklaşıyorsa (Menemen'deki halka gibi) önceki yere göre seçer."""
+        O = self.degen(e, b)
+        if not O:
+            return None
+        en = min(O)[0]
+        if onceki is not None:
+            ileri = [o for o in O if o[0] < en + 40 and onceki - 150 <= o[1] <= onceki + 6000]
+            if ileri:
+                yakin = min(ileri)[0]
+                return min((o for o in ileri if o[0] < yakin + 25), key=lambda o: abs(o[1] - onceki))[1]
+        return min(O)[1]
+
+
+def yollar():
+    v = json.load(open(os.path.join(KOK, 'uygulama', 'veri.json')))
+    return {(int(h), int(y)): Yol(h, y, z) for h, o in v['hat'].items() for y, z in o['yon'].items()}
+
+
+def kayitlar(kok=None):
+    """Bütün konum dosyaları: {(gün, hat, otobüs): [(saat, yön, enlem, boylam)]}"""
+    T = collections.defaultdict(list)
+    for f in sorted(glob.glob(os.path.join(kok or os.path.join(KOK, 'veri'), '*', 'konum-*.csv'))):
+        gun = os.path.basename(os.path.dirname(f))
+        for r in csv.DictReader(open(f, encoding='utf-8')):
+            if r['cok'] == '1':
+                continue
+            t = dt.datetime.strptime(r['saat'], '%Y-%m-%d %H:%M:%S')
+            T[gun, int(r['hat']), int(r['otobus'])].append((t, 1 if r['yon'] == '1' else 2, float(r['enlem']), float(r['boylam'])))
+    return T
+
+
+def seferler(kok=None, Y=None):
+    """[(gün, hat, yön, otobüs, [(saniye damgası, metre)])]; duran, geri giden ve yoldan çıkan kayıtlar ayıklanmış."""
+    Y = Y or yollar()
+    S, bilgi = [], collections.Counter()
+    for (gun, hat, oto), kay in sorted(kayitlar(kok).items()):
+        kay.sort()
+        par, son = [], None      # son: (saat, metre, yön)
+        for t, yon, e, b in kay:
+            bilgi['konum'] += 1
+            y = Y.get((hat, yon))
+            if y is None:
+                continue
+            ayni = son and son[2] == yon and (t - son[0]).total_seconds() < 900
+            m = y.yer(e, b, son[1] if ayni else None)
+            if m is None:
+                bilgi['yoldan uzak'] += 1
+                continue
+            if ayni:
+                sure, fark = (t - son[0]).total_seconds(), m - son[1]
+                if fark > max(600.0, sure * 33):        # saniyede 33 metreden hızlı: GPS sıçraması
+                    bilgi['sıçrama'] += 1
+                    continue
+                if fark < -400:
+                    ayni = False                         # başa dönmüş: yeni sefer
+                elif fark < 0:
+                    m = son[1]
+            if not ayni:
+                par.append((yon, []))
+            par[-1][1].append((t.timestamp(), m))
+            son = (t, m, yon)
+        for sira, (yon, n) in enumerate(par):
+            # Son durağa varış: otobüs varınca yönü değişiyor. Karşı yönün ilk kaydı başlangıca yakınsa o an varmış demektir.
+            uz = Y[hat, yon].uz
+            if sira + 1 < len(par) and par[sira + 1][0] != yon and par[sira + 1][1]:
+                t1, m1 = par[sira + 1][1][0]
+                if m1 < 500 and n[-1][1] > uz - 1800 and 0 < t1 - n[-1][0] < 600:
+                    n = n + [(t1, uz)]
+            # İlk durakta beklenen süreyi at: kalkış, ilk 150 metredeki son kayıttır
+            i = 0
+            while i + 1 < len(n) and n[i + 1][1] < 150:
+                i += 1
+            n = n[i:]
+            if len(n) >= 3 and n[-1][1] - n[0][1] > 1500:
+                S.append((gun, hat, yon, oto, n))
+                bilgi['sefer'] += 1
+    return S, bilgi
+
+
+def gecis(n, m, bosluk=240):
+    """Seferin yol boyunca m metresine vardığı an; iki kayıt arası çok açıksa None."""
+    for (t0, s0), (t1, s1) in zip(n, n[1:]):
+        if s0 <= m <= s1 and s1 > s0:
+            if t1 - t0 > bosluk:
+                return None
+            return t0 + (t1 - t0) * (m - s0) / (s1 - s0)
+    return None
+
+
+if __name__ == '__main__':
+    Y = yollar()
+    S, b = seferler(Y=Y)
+    print(dict(b))
+    tam = collections.defaultdict(list)
+    for gun, hat, yon, oto, n in S:
+        y = Y[hat, yon]
+        if n[0][1] < 300 and n[-1][1] > y.uz - 900:
+            tam[hat, yon].append((n[-1][0] - n[0][0]) / 60)
+    for k in sorted(tam):
+        v = sorted(tam[k])
+        print(k, Y[k].son, 'tam sefer', len(v), 'dakika', [round(x) for x in v])
+    # Menemen İzban durağında inmek kaç dakika kazandırıyor?
+    for h in (748, 749):
+        y = Y[h, 1]
+        a = [d for d in y.durak if d[1] == 'Menemen İzban'][0][2]
+        z = [d for d in y.durak if d[1].startswith('Menemen Aktarma')][0][2]
+        f = []
+        for gun, hat, yon, oto, n in S:
+            if (hat, yon) == (h, 1):
+                p, q = gecis(n, a), gecis(n, z - 60)
+                if p and q:
+                    f.append((q - p) / 60)
+        print(h, 'Menemen İzban -> Aktarma Merkezi', round(z - a), 'm,', [round(x, 1) for x in f], 'dk')

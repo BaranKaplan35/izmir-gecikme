@@ -6,7 +6,7 @@ import path from 'node:path';
 import { hatOku, temizle, bekle } from './oku.mjs';
 
 const kok = process.env.VERI || 'veri';
-const { hatlar, saniye } = JSON.parse(fs.readFileSync(new URL('../hatlar.json', import.meta.url)));
+const { hatlar, saniye } = JSON.parse(fs.readFileSync(new URL('../' + (process.env.HATLAR || 'hatlar.json'), import.meta.url)));
 const TUR = +(process.env.TUR_SN || saniye) * 1000, ARA = +(process.env.ARA_MS || 1500);
 const BITIS = Date.now() + +(process.env.DAKIKA || 55) * 60000;
 const ay = t => new Date(t + 3 * 3600e3).toISOString();         // Türkiye saati (UTC+3, yaz saati yok)

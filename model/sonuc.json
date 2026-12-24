@@ -1,31 +1,31 @@
 {
- "tarih": "2026-12-24 22:42",
+ "tarih": "2026-12-25 00:01",
  "gun": [
   "2026-12-24"
  ],
- "sefer": 50,
- "konum": 1730,
+ "sefer": 69,
+ "konum": 2639,
  "sinama": "seferler beşe bölündü, hepsi aynı günlerden",
  "olcum": {
   "ortalama hız": {
-   "ortalama_hata_dk": 2.95,
-   "aktarmada_hata_dk": 2.79,
-   "yuzde80_araliga_giren": 0.808,
-   "pinball_sn": 60.06
+   "ortalama_hata_dk": 2.62,
+   "aktarmada_hata_dk": 2.54,
+   "yuzde80_araliga_giren": 0.835,
+   "pinball_sn": 54.97
   },
   "yol tablosu": {
-   "ortalama_hata_dk": 1.86,
-   "aktarmada_hata_dk": 1.7,
-   "yuzde80_araliga_giren": 0.719,
-   "pinball_sn": 40.7
+   "ortalama_hata_dk": 1.87,
+   "aktarmada_hata_dk": 1.84,
+   "yuzde80_araliga_giren": 0.741,
+   "pinball_sn": 38.72
   },
   "sinir ağı": {
-   "ortalama_hata_dk": 2.09,
-   "aktarmada_hata_dk": 2.04,
-   "yuzde80_araliga_giren": 0.545,
-   "pinball_sn": 47.74
+   "ortalama_hata_dk": 2.03,
+   "aktarmada_hata_dk": 2.09,
+   "yuzde80_araliga_giren": 0.593,
+   "pinball_sn": 44.53
   }
  },
- "ornek": 9504,
+ "ornek": 15833,
  "kullanilan": "yol tablosu"
 }

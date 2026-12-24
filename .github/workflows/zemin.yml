@@ -1,0 +1,29 @@
+# Haritanın zeminini OpenStreetMap'ten alır. Yalnızca elle ya da betik değişince çalışır.
+name: Harita zemini
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['bot/zemin.mjs']
+
+permissions:
+  contents: write
+
+jobs:
+  al:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node bot/zemin.mjs
+      - run: |
+          git config user.name "konum-botu"
+          git config user.email "BaranKaplan35@users.noreply.github.com"
+          git add sabit
+          git diff --cached --quiet && exit 0
+          git commit -qm "Harita zemini"
+          for i in 1 2 3 4; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 7; done

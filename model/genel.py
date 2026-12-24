@@ -154,13 +154,16 @@ def sure(T, s0, s1):
 def ek_seferler(Y):
     """Öbür hatların seferleri: KAYIT2 ortam değişkenindeki klasörler (iki nokta ile ayrılır), yoksa yandaki kayit2 ve kayit3"""
     from sefer import seferler
-    yer = os.environ['KAYIT2'].split(':') if os.environ.get('KAYIT2') else [os.path.join(KOK, a) for a in ('kayit2', 'kayit3')]
     T = {}
-    for kok in yer:
-        if os.path.isdir(kok):
-            for k, v in ek_kayitlar(kok).items():
-                T.setdefault(k, []).extend(v)
+    for kok in ek_klasorler():
+        for k, v in ek_kayitlar(kok).items():
+            T.setdefault(k, []).extend(v)
     return seferler(Y=Y, T=T) if T else ([], collections.Counter())
+
+
+def ek_klasorler():
+    yer = os.environ['KAYIT2'].split(':') if os.environ.get('KAYIT2') else [os.path.join(KOK, a) for a in ('kayit2', 'kayit3')]
+    return [k for k in yer if os.path.isdir(k)]
 
 
 def hat_disarida(S, Z, Y):
@@ -223,8 +226,96 @@ def butun_hatlar(S, atla=()):
         c = np.cumsum(w[m][i]) / w[m].sum()
         pay.append([round(float(r[m][i][np.searchsorted(c, q)]), 4) for q in (0.1, 0.5, 0.9)])
     hata = {int(h): round(float(np.mean(np.abs(P[H == h] - V[H == h])) / 60), 2) for h in sorted(set(H.tolist()))}
-    bilgi = dict(ek_sefer=len(E), hat=len({s[1] for s in S}), kare=len(G['kare']), kapsam=round(float(np.mean([q in G['kare'] for a in Y for q in Z[a].kare])), 3), hic_gorulmemis_hat_hata_dk=round(float(np.mean(list(hata.values()))), 2), hat_hata_dk=hata)
-    return dict(genel=O, genelYay=pay, kayitli={f'{h}-{y}': n for (h, y), n in sorted(kendi.items()) if n >= 2}), bilgi
+    from sefer import kayitlar
+    oran, yok = sefer_orani([(kayitlar(), os.path.join(KOK, 'veri'))] + [(ek_kayitlar(k), k) for k in ek_klasorler()], Y)
+    bilgi = dict(ek_sefer=len(E), hat=len({s[1] for s in S}), kare=len(G['kare']), kapsam=round(float(np.mean([q in G['kare'] for a in Y for q in Z[a].kare])), 3), hic_gorulmemis_hat_hata_dk=round(float(np.mean(list(hata.values()))), 2), hat_hata_dk=hata, tarifedeki_sefer=[g[0] for g in oran['genel']], canlida_gorulen=[g[1] for g in oran['genel']])
+    return dict(genel=O, genelYay=pay, yapilan=oran, kayitli={f'{h}-{y}': n for (h, y), n in sorted(kendi.items()) if n >= 2}), bilgi
+
+
+DONEM = [(300, 540), (540, 960), (960, 1200), (1200, 1620)]       # sabah, gündüz, akşam trafiği, gece (dakika)
+
+
+def _dk(t):
+    return t.hour * 60 + t.minute + t.second / 60 + (1440 if t.hour < 3 else 0)
+
+
+def _kalkis_ac(s):
+    o, t = [], 0
+    for p in s.split():
+        f, _, n = p.partition('*')
+        for _ in range(int(n or 1)):
+            t += int(f)
+            o.append(t)
+    return o
+
+
+def _turlar(kok):
+    """Her hattın cevap alınan sorgu saatleri: {(gün, hat): [dakika]}. Sefer sayarken kaydın kesik olduğu yerler atlanır."""
+    T = collections.defaultdict(list)
+    for f in glob.glob(os.path.join(kok, '*', 'tur-*.csv*')):
+        gun = os.path.basename(os.path.dirname(f))
+        with (gzip.open(f, 'rt', encoding='utf-8') if f.endswith('.gz') else open(f, encoding='utf-8')) as d:
+            for r in csv.DictReader(d):
+                if r['durum'] == '200':
+                    T[gun, int(r['hat'])].append(_dk(dt.datetime.strptime(r['saat'], '%Y-%m-%d %H:%M:%S')))
+    return {k: sorted(v) for k, v in T.items()}
+
+
+def sefer_orani(kaynaklar, Y):
+    """Tarifedeki seferlerin kaçı canlı veride görüldü? Görülme: ilk duraktan 1 km ileriden geçen bir otobüs, kalkıştan 3 dk önce ile 12 dk sonra arasında.
+    Görünmeyen sefer yapılmamış da olabilir, otobüsün konumu gelmiyor da olabilir; yolcu için ikisi de belirsizliktir.
+    kaynaklar: [(konum sözlüğü, tur klasörü)]"""
+    a = json.load(open(os.path.join(KOK, 'uygulama', 'ag.json'), encoding='utf-8'))
+    genel, hatlar, yok = [[0, 0] for _ in DONEM], {}, []
+    for T, kok in kaynaklar:
+        tur = _turlar(kok)
+        gecen = collections.defaultdict(list)
+        for (gun, hat, oto), K in T.items():
+            son = None
+            for t, yon, e, b in sorted(K):
+                y = Y.get((hat, yon))
+                if y is None:
+                    continue
+                esik = min(1000.0, y.uz * 0.2)
+                ayni = son and son[2] == yon and (t - son[0]).total_seconds() < 900
+                s = y.yer(e, b, son[1] if ayni else None)
+                if s is None:
+                    continue
+                if ayni and son[1] < esik <= s:
+                    gecen[gun, hat, yon].append(_dk(t))
+                elif not ayni and esik <= s < esik + 5000:
+                    gecen[gun, hat, yon].append(_dk(t) - (s - esik) / 540)
+                son = (t, s, yon)
+        for (gun, hat), Q in tur.items():
+            g = dt.date.fromisoformat(gun)
+            tar = 3 if g.weekday() == 6 else 2 if g.weekday() == 5 else 1
+            o = a['hat'].get(str(hat))
+            if not o:
+                continue
+            for y in (1, 2):
+                if str(y) not in o['y']:
+                    continue
+                k0 = o['k'][str(tar)]
+                K = _kalkis_ac((o['k']['1'] if k0 == 1 else k0)[y - 1])
+                C = sorted(gecen.get((gun, hat, y), []))
+                for k in K:
+                    ic = [q for q in Q if k - 6 <= q <= k + 15]
+                    if len(ic) < 3 or ic[0] > k - 1 or ic[-1] < k + 12 or max(v - u for u, v in zip(ic, ic[1:])) > 5:
+                        continue
+                    i = next((i for i, (u, z) in enumerate(DONEM) if u <= k < z), None)
+                    if i is None:
+                        continue
+                    aday = [c for c in C if k - 3 <= c <= k + 12]
+                    h = hatlar.setdefault(f'{hat}-{y}', [[0, 0] for _ in DONEM])
+                    h[i][0] += 1
+                    genel[i][0] += 1
+                    if aday:
+                        C.remove(min(aday, key=lambda c: abs(c - k - 3)))
+                        h[i][1] += 1
+                        genel[i][1] += 1
+                    else:
+                        yok.append((gun, f'{hat}-{y}', f'{int(k) // 60 % 24:02d}.{int(k) % 60:02d}'))
+    return dict(genel=genel, hat=hatlar), yok
 
 
 def kalkis_sapmasi(S, kalkis):
@@ -252,4 +343,5 @@ if __name__ == '__main__':
     S, _ = seferler(Y=Y)
     m, b = butun_hatlar(S)
     print(b)
+    print('canlıda görülen seferler', m['yapilan']['genel'], m['yapilan']['hat'])
     print('pay', m['genelYay'], '| tablo', len(m['genel']), 'yön,', sum(map(len, m['genel'].values())), 'harf')

@@ -60,6 +60,12 @@ export class Ag {
     const m = this.model, P = m.tablo?.[k] ? m.yayilim : m.genelYay || [[-0.14, 0.06, 0.3], [-0.16, 0.06, 0.28], [-0.16, 0.06, 0.28]], M = [150, 600, 1500], w = t <= 150 ? 0 : t >= 1500 ? 2 : t < 600 ? (t - 150) / 450 : 1 + (t - 600) / 900, i = Math.min(1, Math.floor(w)), u = w - i;
     return P[i].map((v, j) => v + (P[i + 1][j] - v) * u);
   }
+  /**
+   * Tarifedeki seferin gelme ihtimali. Kayıtlardan: o hattın o saatlerdeki seferlerinin kaçı canlı veride görüldü (model/genel.py sefer_orani).
+   * Görünmeyen sefer yapılmamış da olabilir, otobüsün konumu gelmiyor da olabilir; ikisi eşit sayılır, sahada ölçülünce düzelecek.
+   */
+  oran(k, sn) { const g = this.gorulme(k, sn); return g + (1 - g) * 0.5; }
+  gorulme(k, sn) { const Y = this.model.yapilan, dk = sn / 60, i = dk < 540 ? 0 : dk < 960 ? 1 : dk < 1200 ? 2 : 3, [n, g] = Y?.genel?.[i] || [0, 0], r0 = (g + 18.6) / (n + 20), h = Y?.hat?.[k]?.[i]; return h ? (h[1] + 8 * r0) / (h[0] + 8) : r0; }
   /** Yolun başından s metreye tablo süresi (saniye) */
   sure(k, s) { const T = this.tablo(k), W = 250; let t = 0, b = 0; for (; (b + 1) * W <= s && b < T.length - 1; b++) t += T[b] * W; return t + T[b] * (s - b * W); }
 

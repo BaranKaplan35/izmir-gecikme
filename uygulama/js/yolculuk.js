@@ -1,5 +1,5 @@
 // Yolculuk ekranı: nereden, nereye, kaçta. Cevap tek cümle: "12.25’te çık". Altında kapından kalkışlar, yolun şeridi ve ücret.
-import { $, el, svg, TEL, yazi, bellek, ek, ekli, saatEk, dkYaz, dakika, tl, tarihYaz, konumAl, UNDE } from './ortak.js';
+import { $, el, svg, TEL, yazi, bellek, ek, ekli, saatEk, dakika, tl, tarihYaz, UNDE, SI } from './ortak.js';
 import { saatYaz, zaman, xy } from './hesap.js';
 import { tarifeGun, tatilMi, TUR } from './ag.js';
 import { ucretYol } from './plan.js';
@@ -73,7 +73,7 @@ function canliKoy(G) {
   const M = new Map(), A = O.A, km = (A.model.kalkis || [0.6, 1.2, 2.3])[1] * 60; if (G.g === 0) for (const [hat, t] of Object.entries(O.C.okundu)) {
     if (Date.now() - t > 150e3) continue; for (const y in A.hatlar[hat]?.yon || {}) {
       const p = A.hatlar[hat].yon[y], d = A.desen[p], oto = O.C.hattaki(+hat, +y).filter(o => o.s > 150 && Date.now() - o.t < 600e3).map(o => { const a = A.sure(d.k, o.s), r = A.pay(d.k, Math.max(20, a)), T = (o.t - G.bas) / 1000; return { K: T - km - a * Math.exp(r[1]), s: o.s, t: T, id: o.id, yok: o.yok }; });
-      M.set(p, { tar: G.tar, t: (t - G.bas) / 1000, oto });
+      M.set(p, { tar: G.tar, t: (t - G.bas) / 1000, oto, bekleyen: O.C.hattaki(+hat, +y).filter(o => o.s <= 150 && Date.now() - o.son < 150e3).length });
     }
   }
   O.P.canliKoy(M, G.simdi);
@@ -123,7 +123,7 @@ function karar(y, G, ilk, hazir) {
   let c = G.g === 1 ? 'Yarın ' : ''; c += ilkB.siklik ? `${G.g === 1 ? arac.toLocaleLowerCase('tr') : arac} ${String(Math.round(ilkB.siklik * 10) / 10).replace('.', ',')} dakikada bir geliyor. ` : `${G.g === 1 ? arac.toLocaleLowerCase('tr') : arac} ${saatEk(st(ilkB.kalk))} ${bin} ${ilkB.tip === 'otobus' ? 'durağında' : ilkB.tip === 'vapur' ? 'önünde' : 'istasyonunda'}. `; if (d <= 60 && d >= 1.5) c = `Yani ${saatEk(st(y.cik))}. ` + c;
   c += `${buyuk(saatEk(st(y.var)))} ${adEk(K.nereye, 'de')}sin`.replace(/([aıou])sin$/, '$1sın'); let hal = halAd(y.p);
   if (kal !== null) { if (S.gec || kal < -1) { hal = 'kirmizi'; return ['Yetişemezsin', `Şimdi çıksan bile ${saatEk(st(y.var))} oradasın, ${dakika(-kal)} geç.`, hal]; } c += kal >= 1 ? `, ${dakika(kal)} erken.` : ', tam vaktinde.'; } else c += '.';
-  const zayif = y.bacak.filter(b => !b.siklik && b.ih < 0.88)[0]; if (hal === 'sari') c += ` Böyle 10 seferin ${UNDE[Math.max(1, Math.min(9, Math.round(y.p * 10)))]} yetişilir.`; else if (zayif && zayif.sonraki && K.mod === 'var') c += ` ${zayif.tip === 'izban' ? 'Treni' : zayif.tip === 'otobus' ? zayif.hat + ' numarayı' : 'Aracı'} kaçırsan da sonrakiyle yetişirsin.`;
+  const zayif = y.bacak.filter(b => !b.siklik && b.ih < 0.88)[0]; if (hal === 'sari') c += ` Böyle 10 seferin ${UNDE[Math.max(1, Math.min(9, Math.round(y.p * 10)))]} ${K.mod === 'var' ? 'yetişilir' : 'bu saatte varılır'}.`; else if (zayif && zayif.sonraki && K.mod === 'var') c += ` ${zayif.tip === 'izban' ? 'Treni' : zayif.tip === 'otobus' ? zayif.hat + ' numarayı' : 'Aracı'} kaçırsan da sonrakiyle yetişirsin.`;
   return [bas, c, hal];
 }
 /** Kapından kalkışlar: ilk sütun evden çıkış, son sütun varış */
@@ -148,7 +148,7 @@ function serit(y, G) {
       dug(b.siklik ? null : b.kalk, bin, null, b.tip);
     }
     const ad = b.tip === 'otobus' ? el('canvas', { class: 'no', 'data-no': b.hat }) : el('span', { class: `ray-ad ${b.tip}` }, { izban: 'İZBAN', metro: 'Metro', tramvay: 'Tramvay', vapur: 'Vapur' }[b.tip]);
-    par(b.tip, el('p', { class: 'arac' }, ad, el('span', {}, `${b.son} yönü`)), canliYazi(b, G), el('p', { class: 'soluk' }, `${b.tip === 'vapur' ? '' : `${b.durakSay} ${DURAK(b)}, `}${dakika((b.var - b.kalk) / 60)}${b.siklik ? `, ${String(Math.round(b.siklik * 10) / 10).replace('.', ',')} dakikada bir` : b.sonraki && i === 0 ? `. Sonraki ${st(b.sonraki.kalk)}` : ''}`), b.esler?.length ? el('p', { class: 'soluk' }, `${b.esler.join(', ')} de aynı durağa gider`) : null);
+    par(b.tip, el('p', { class: 'arac' }, ad, el('span', {}, `${b.son} yönü`)), canliYazi(b, G), el('p', { class: 'soluk' }, `${b.tip === 'vapur' ? '' : `${b.durakSay} ${DURAK(b)}, `}${dakika((b.var - b.kalk) / 60)}${b.siklik ? `, ${String(Math.round(b.siklik * 10) / 10).replace('.', ',')} dakikada bir` : b.sonraki && i === 0 ? `. Sonraki ${st(b.sonraki.kalk)}` : ''}`), b.esler?.length ? el('p', { class: 'soluk' }, `${b.esler.join(', ')} de aynı durağa gider`) : null, b.tip === 'otobus' && !b.canli && b.gorulme < 0.85 ? el('p', { class: 'soluk' }, `Bu saatlerde 10 seferin ${SI[Math.round(b.gorulme * 10)]} canlıda görünüyor. Otobüs yola çıkınca buradan göreceksin.`) : null);
   });
   const z = y.bacak[y.bacak.length - 1], gec = y.gec > y.var + 90 ? `En geç ${saatEk(st(y.gec), 'de')}` : null, inAd = `${ekli(A.adi(z.inN), 'de')} in`; if (y.sonYuru > 45) { dug(z.var, inAd, null, 'inis'); par('yuru', `${dakika(y.sonYuru / 60)} yürü`); dug(y.var, buyuk(K.nereye.ad), gec, 'uc son'); } else dug(z.var, inAd, gec, 'uc son');
   $('#y-serit').replaceChildren(...L); $('#y-serit').querySelectorAll('canvas.no').forEach(c => ledCiz(c, c.dataset.no, '', String(c.dataset.no).length > 2 ? 50 : 36));
@@ -174,7 +174,7 @@ function haber(y, G) {
 /** Takip servisinin bilmesi gerekenler: otobüsün yolu, bineceğin durak, yürüme payı */
 function cikVeri(y, G) {
   const b = y.bacak[0], r = { mod: 'cik', cik: Math.round(G.bas + y.cik * 1000), ad: b.tip === 'otobus' ? `${b.hat}` : { izban: 'İZBAN', metro: 'Metro', tramvay: 'Tramvay', vapur: 'Vapur' }[b.tip], durak: O.A.adi(b.binN), kalk: Math.round(G.bas + b.kalk * 1000), yuru: Math.round(b.yuru / 60 * 1.13 * 10) / 10, var: st(y.var), nereye: K.nereye.ad };
-  if (b.tip === 'otobus') Object.assign(r, { hat: b.hat, yon: b.yon, s: Math.round(O.A.desen[b.p].S[b.bin]), kalkis: Math.round(G.bas + b.kalkis * 1000), yol: O.yolVeri(b.hat, b.yon) }); if (b.tip === 'otobus') {
+  if (b.tip === 'otobus') Object.assign(r, { sonraki: b.sonraki ? st(b.sonraki.kalk) : '', hat: b.hat, yon: b.yon, s: Math.round(O.A.desen[b.p].S[b.bin]), kalkis: Math.round(G.bas + b.kalkis * 1000), yol: O.yolVeri(b.hat, b.yon) }); if (b.tip === 'otobus') {
     // Otobüse binince iniş takibine geçilir: nerede inecek, sonra neye yetişecek
     const n = y.bacak[1], d = O.A.desen[b.p]; r.devam = { hat: b.hat, yon: b.yon, s: Math.round(d.S[b.in]), durak: O.A.adi(b.inN), tur: n?.tip === 'izban' || n?.tip === 'metro' ? n.tip : 'durak', ist: n ? +String(O.A.kod[n.binN]) || 0 : 0, taraf: n?.tip === 'izban' ? O.A.desen[n.p].yon : 'k', yuru: n ? Math.max(1, Math.round(n.yuru / 60)) : 0, tren: n?.tip === 'izban' ? Math.round(n.kalk / 60) : null, yol: r.yol };
   } return r;

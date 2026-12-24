@@ -21,6 +21,7 @@ class CikIstek(j: JSONObject) {
     val s = j.optDouble("s", 0.0)                        // bineceği durağın yol üzerindeki yeri
     val kalkis = j.optLong("kalkis", 0)                  // seferin ilk duraktan kalkışı
     val yol: JSONObject? = j.optJSONObject("yol")
+    val sonraki: String = j.optString("sonraki")         // aynı durağa gelen sonraki sefer, 13.18
 }
 
 class CikDurum(val baslik: String, val metin: String, val cikAni: Long, val oran: Double, val uyari: Uyari?, val hafif: Boolean, val bitti: Boolean, val bindi: Boolean)
@@ -40,6 +41,7 @@ class Cikici(private val istek: CikIstek, model0: Model, private val basla: Long
     private var sonGorus = 0L
     private var sonOkuma = 0L
     private var hazirDendi = false
+    private var yokDendi = false
     private var soylenen = 0L                            // en son haber verilen çıkış anı
     var ciktiDendi = 0L; private set
 
@@ -78,7 +80,15 @@ class Cikici(private val istek: CikIstek, model0: Model, private val basla: Long
             cik = t + (max(0.0, v.en - gecen) * 1000).toLong() - ((istek.yuru + 1) * 60_000).toLong()
             val kay = ((durakta - istek.kalk) / 60_000.0).roundToInt()
             nerede = if (kay >= 2) "${istek.ad} $kay dakika geç geliyor. " else if (kay <= -2) "${istek.ad} ${-kay} dakika erken geliyor. " else "${istek.ad} vaktinde geliyor. "
-        } else if (istek.hat != 0 && t > istek.kalkis + 240_000 && t - sonOkuma < 120_000) nerede = "${istek.ad} yolda görünmüyor, tarifeye bakıyorum. "
+        }
+        // Kalkış saati geçti, servis çalışıyor ama otobüs yolda yok: şu anda kalksa bile durağa bu kadar sürede gelir, o zamana kadar evde beklenir
+        val kalkmadi = n == null && istek.hat != 0 && t > istek.kalkis + 150_000 && t - sonOkuma < 150_000
+        if (kalkmadi) {
+            val v = model.varis(k, t, 0.0, istek.s, null)
+            val erken = t + (v.en * 1000).toLong() - ((istek.yuru + 1) * 60_000).toLong()
+            if (erken > cik) { cik = erken; durakta = t + (v.orta * 1000).toLong() }
+            nerede = "${istek.ad} daha yola çıkmadı. "
+        }
         val gecti = n != null && n.s >= istek.s + 60
         val kala = (cik - t) / 60_000.0
         val dDk = ((durakta - t) / 60_000.0).roundToInt()
@@ -89,6 +99,9 @@ class Cikici(private val istek: CikIstek, model0: Model, private val basla: Long
             if (kala <= 0.5) {
                 ciktiDendi = t
                 uyari = Uyari("Şimdi çık", "$nerede${istek.durak} durağında ${saat(durakta)} gibi.".replace("  ", " "))
+            } else if (kalkmadi && !yokDendi && t > istek.kalkis + 330_000 && istek.cik - t < 630_000) {
+                yokDendi = true
+                uyari = Uyari("${istek.ad} yolda görünmüyor", "${saat(istek.kalkis)} kalkışı geçti ama otobüs görünmüyor. " + (if (istek.sonraki.isEmpty()) "" else "Sonraki ${istek.sonraki}. ") + "Yola çıkarsa haber veririm.")
             } else if (!hazirDendi && kala <= 10.5) {
                 hazirDendi = true; soylenen = cik; hafif = true
                 uyari = Uyari("${kala.roundToInt()} dakika sonra çık", "$nerede${saat(cik)} çıkışına hazırlan.")
@@ -102,7 +115,7 @@ class Cikici(private val istek: CikIstek, model0: Model, private val basla: Long
         }
         val baslik = if (ciktiDendi > 0) (if (dDk <= 0) "${istek.ad} durağa geliyor" else "${istek.ad} $dDk dk sonra durakta") else if (kala < 1) "Şimdi çık" else "${saat(cik)} çıkış, ${sure(kala)} kaldı"
         val metin = if (ciktiDendi > 0) "${istek.durak} durağına yürü. $nerede".trim() else "$nerede${istek.nereye} varışın ${istek.varis}."
-        val bitti = gecti || t > max(durakta, istek.kalk) + 12 * 60_000 || t - basla > 3 * 3_600_000L
+        val bitti = gecti || (if (kalkmadi) t > istek.kalkis + 45 * 60_000 else t > max(durakta, istek.kalk) + 12 * 60_000) || t - basla > 3 * 3_600_000L
         val top = max(1.0, (istek.cik - basla) / 60_000.0)
         return CikDurum(baslik, metin, cik, (1 - kala / top).coerceIn(0.0, 1.0), uyari, hafif, bitti, gecti)
     }

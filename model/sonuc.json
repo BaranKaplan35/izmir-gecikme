@@ -1,50 +1,80 @@
 {
- "tarih": "2026-12-25 00:51",
+ "tarih": "2026-12-25 01:15",
  "gun": [
   "2026-12-24"
  ],
- "sefer": 72,
- "konum": 2804,
+ "sefer": 73,
+ "konum": 2874,
  "sinama": "seferler beşe bölündü, hepsi aynı günlerden",
  "olcum": {
   "ortalama hız": {
-   "ortalama_hata_dk": 2.65,
-   "aktarmada_hata_dk": 2.53,
-   "yuzde80_araliga_giren": 0.822,
-   "pinball_sn": 55.8
+   "ortalama_hata_dk": 2.61,
+   "aktarmada_hata_dk": 2.51,
+   "yuzde80_araliga_giren": 0.823,
+   "pinball_sn": 54.96
   },
   "yol tablosu": {
-   "ortalama_hata_dk": 1.9,
-   "aktarmada_hata_dk": 1.9,
-   "yuzde80_araliga_giren": 0.745,
-   "pinball_sn": 39.17
+   "ortalama_hata_dk": 1.93,
+   "aktarmada_hata_dk": 1.95,
+   "yuzde80_araliga_giren": 0.748,
+   "pinball_sn": 39.98
   },
   "sinir ağı": {
-   "ortalama_hata_dk": 1.9,
-   "aktarmada_hata_dk": 1.96,
-   "yuzde80_araliga_giren": 0.611,
-   "pinball_sn": 40.5
+   "ortalama_hata_dk": 2.02,
+   "aktarmada_hata_dk": 2.06,
+   "yuzde80_araliga_giren": 0.604,
+   "pinball_sn": 44.2
   }
  },
- "ornek": 17130,
+ "ornek": 17723,
  "kullanilan": "yol tablosu",
  "butun_ag": {
-  "ek_sefer": 0,
-  "hat": 4,
-  "kare": 1049,
-  "kapsam": 0.061,
-  "hic_gorulmemis_hat_hata_dk": 3.82,
+  "ek_sefer": 30,
+  "hat": 22,
+  "kare": 1992,
+  "kapsam": 0.102,
+  "hic_gorulmemis_hat_hata_dk": 3.03,
   "hat_hata_dk": {
-   "602": 2.83,
-   "748": 6.08,
-   "749": 3.35,
-   "800": 3.01
+   "128": 7.03,
+   "168": 1.47,
+   "268": 1.93,
+   "295": 4.71,
+   "428": 2.38,
+   "560": 3.05,
+   "585": 1.15,
+   "602": 2.88,
+   "608": 1.54,
+   "658": 2.35,
+   "660": 2.82,
+   "705": 3.52,
+   "745": 1.11,
+   "748": 6.19,
+   "749": 3.54,
+   "750": 3.88,
+   "757": 6.62,
+   "800": 3.38,
+   "808": 2.45,
+   "827": 0.71,
+   "828": 2.61,
+   "879": 1.34
   },
-  "kalkis_sapmasi_dk": [
-   0.75,
-   1.33,
-   2.09
+  "tarifedeki_sefer": [
+   0,
+   0,
+   0,
+   76
   ],
-  "kalkis_sayisi": 46
+  "canlida_gorulen": [
+   0,
+   0,
+   0,
+   56
+  ],
+  "kalkis_sapmasi_dk": [
+   0.73,
+   1.33,
+   2.08
+  ],
+  "kalkis_sayisi": 47
  }
 }

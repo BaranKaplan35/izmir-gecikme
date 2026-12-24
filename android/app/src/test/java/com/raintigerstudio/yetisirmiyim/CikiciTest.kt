@@ -12,10 +12,10 @@ class CikiciTest {
     private val model = Model(JSONObject(dosya("uygulama/model.json").readText()))
     private val hatlar = JSONArray(dosya("android/app/build/hatlar.json").readText())
 
-    private class Sonuc(val bekleme: Double, val yalnizTarife: Double, val hazirlik: Boolean, val bindi: Boolean, val no: Int)
+    private class Sonuc(val bekleme: Double, val yalnizTarife: Double, val hazirlik: Boolean, val bindi: Boolean, val no: Int, val yokHaberi: Boolean, val cikti: Boolean)
 
     /** gecikme: ilk duraktan kaç dakika geç çıktığı, hiz: yolda modelin kaç katı sürede gittiği */
-    private fun dene(h: JSONObject, gecikme: Double, hiz: Double, sus: Boolean = false): Sonuc {
+    private fun dene(h: JSONObject, gecikme: Double, hiz: Double, sus: Boolean = false, olu: Boolean = false): Sonuc {
         val hat = h.getInt("hat"); val yon = h.getInt("yon"); val k = "$hat-$yon"
         val m = model.ile(k, h.getJSONObject("yol"))
         val s = h.getDouble("bin")
@@ -34,8 +34,9 @@ class CikiciTest {
         var cikti = 0L
         var hazir = false
         var bindi = false
+        var yok = false
         while (t < gercek + 1_500_000) {
-            if ((t / 10_000) % 2 == 0L) {
+            if ((t / 10_000) % 2 == 0L && !olu) {
                 val g = t / 60_000 * 60_000
                 val x = yer(g)
                 val a = JSONArray()
@@ -44,12 +45,12 @@ class CikiciTest {
                 c.belediye(a, t)
             }
             val d = c.hesapla(t)
-            d.uyari?.let { if (it.baslik.startsWith("Şimdi")) cikti = t else hazir = true }
+            d.uyari?.let { if (it.baslik.startsWith("Şimdi")) cikti = t else if (it.baslik.endsWith("görünmüyor")) yok = true else hazir = true }
             if (d.bitti) { bindi = d.bindi; break }
             t += 10_000
         }
         val durakta = cikti + (yuru / 1.13 * 60_000).toLong()
-        return Sonuc((gercek - durakta) / 60_000.0, (gercek - (cik + (yuru / 1.13 * 60_000).toLong())) / 60_000.0, hazir, bindi, c.no)
+        return Sonuc((gercek - durakta) / 60_000.0, (gercek - (cik + (yuru / 1.13 * 60_000).toLong())) / 60_000.0, hazir, bindi, c.no, yok, cikti > 0)
     }
 
     @Test fun beklemeler() {
@@ -60,11 +61,15 @@ class CikiciTest {
             val w = b.map { it.bekleme }.sorted(); val u = b.map { it.yalnizTarife }.sorted()
             println("Çıkma uyarısı, %s: durakta bekleme ortanca %.1f dk (yalnız tarifeyle %.1f), en çok %.1f, kaçıran %d/%d, hazırlık haberi %d, bindi sayılan %d".format(ad, w[w.size / 2], u[u.size / 2], w.last(), w.count { it < 0 }, w.size, b.count { it.hazirlik }, b.count { it.bindi && it.no == 22 }))
             assertTrue("$ad: çok kaçırıyor", w.count { it < -0.2 } <= w.size * 0.1)
+            if (ad.startsWith("8 dk")) assertTrue("gecikme işe yaramadı: ${w[w.size / 2]}", w[w.size / 2] < u[u.size / 2] - 4)
             assertTrue("$ad: yanlış otobüs", b.count { it.no == 22 } >= b.size * 0.85)
         }
-        val s = List(hatlar.length()) { dene(hatlar.getJSONObject(it), 1.0, 1.0, sus = true) }
-        println("Canlı veri hiç gelmezse: bekleme ortanca %.1f dk, kaçıran %d/%d".format(s.map { it.bekleme }.sorted()[s.size / 2], s.count { it.bekleme < 0 }, s.size))
+        val s = List(hatlar.length()) { dene(hatlar.getJSONObject(it), 1.0, 1.0, olu = true) }
+        println("Servis hiç cevap vermezse: bekleme ortanca %.1f dk, kaçıran %d/%d".format(s.map { it.bekleme }.sorted()[s.size / 2], s.count { it.bekleme < 0 }, s.size))
         assertTrue(s.count { it.bekleme < -0.2 } <= s.size * 0.1)
+        val y = List(hatlar.length()) { dene(hatlar.getJSONObject(it), 1.0, 1.0, sus = true) }
+        println("Sefer yapılmazsa: \"yolda görünmüyor\" haberi %d/%d, boşuna \"şimdi çık\" denen %d".format(y.count { it.yokHaberi }, y.size, y.count { it.cikti }))
+        assertTrue(y.count { it.yokHaberi || it.cikti } >= y.size * 0.9)
     }
 
     /** Trenle başlayan yolculukta yalnız saate bakılır */

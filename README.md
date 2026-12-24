@@ -1,31 +1,34 @@
 # Yetişir miyim?
 
-Menemen'den geçen otobüsle İZBAN'a yetişip yetişemeyeceğini söyleyen uygulama.
+Evden kaçta çıkman gerektiğini söyleyen uygulama. Bütün İzmir: otobüs, İZBAN, metro, tramvay, vapur.
 
 **Android uygulaması:** https://barankaplan35.github.io/izmir-gecikme/indir/yetisir-miyim.apk
 
 **Tarayıcıda:** https://barankaplan35.github.io/izmir-gecikme/
 
-Otobüsün canlı yerine bakar, durağa ne zaman varacağını kendi modeliyle hesaplar, yürüyüşü ekler ve sonucu tren tarifesiyle karşılaştırır. İzlenen hatlar: 602, 748, 749, 800.
+Nereden nereye gideceğini ve kaçta orada olman gerektiğini yazarsın. Uygulama geriye doğru hesaplar: hangi otobüse bineceksin, evden kaçta çıkacaksın, otobüsten inince trene yürümeye vaktin kalıyor mu, kaçırırsan ne olur, İzmirim Kart'ında ne kadar olmalı. Otobüs yola çıkınca canlı yerine bakar ve saati ona göre kaydırır.
 
 ## Nasıl çalışıyor?
 
-1. **Kayıt.** Belediyenin açık servisi otobüslerin yalnızca o anki yerini verir, geçmişi saklamaz. Bu depodaki bot konumları 30 saniyede bir okur ve gün boyu kaydeder (`bot/`, `veri/`).
-2. **Model.** Kayıtlardan seferler çıkarılır, her yolun her 250 metresinin kaç saniyede geçildiği öğrenilir. Yanında küçük bir sinir ağı da eğitilir; ağ ancak görmediği günlerde daha iyi sonuç verirse kullanılır (`model/`). Eğitim her gece yenilenir.
-3. **Uygulama.** Hesap telefonda yapılır, sunucu yoktur. Konum bilgisi telefondan çıkmaz (`uygulama/`).
-4. **Android.** Aynı ekranlar uygulamanın içinden açılır. Ekran kapalıyken otobüsü izleyen, durağa yaklaşınca titreten kısım Kotlin ile yazıldı (`android/`). Belediyenin verisi ve izin verilirse telefonun GPS'i birlikte kullanılır.
+1. **Kayıt.** Belediyenin açık servisi otobüslerin yalnızca o anki yerini verir, geçmişi saklamaz. Bu depodaki botlar 90 hattın konumlarını gün boyu kaydeder (`bot/`, `veri/`, `kayit2` ve `kayit3` dalları).
+2. **Model.** Kayıtlardan seferler çıkarılır, yolun her 250 metresinin kaç saniyede geçildiği öğrenilir. Hiç kaydı olmayan hatlar için model yolu öğrenir: aynı sokaktan geçen öbür otobüslerin hızını kullanır (`model/genel.py`). Yanında küçük bir sinir ağı da eğitilir; ağ ancak görmediği günlerde daha iyi sonuç verirse kullanılır. Eğitim her gece yenilenir.
+3. **Yolculuk planı.** 448 hat, 11.910 durak, İZBAN, metro, tramvay ve vapur tek ağda aranır (RAPTOR yöntemi, `uygulama/js/plan.js`). Bulunan her yolculuk 240 kez denenir: otobüs biraz erken, biraz geç gelirse, aktarma kaçarsa ne olur? Yetişme ihtimali buradan çıkar.
+4. **Uygulama.** Hesabın tamamı telefonda yapılır, sunucu yoktur. Konum ve kayıtlı yerler telefondan çıkmaz (`uygulama/`).
+5. **Android.** Aynı ekranlar uygulamanın içinden açılır. Çıkma vaktinde ve ineceğin durağa yaklaşınca ekran kapalıyken haber veren kısım Kotlin ile yazıldı (`android/`).
 
 Son ölçümler `model/sonuc.json` dosyasında ve uygulamanın Model sayfasında.
 
 ## Bilinmesi gerekenler
 
-- Trenlerin canlı yeri yayınlanmıyor. Tren saatleri tarifeden gelir, geciken tren uygulamada görünmez.
+- Trenlerin canlı yeri yayınlanmıyor. Tren, metro, tramvay ve vapur saatleri tarifeden gelir; gecikirlerse uygulama bunu göremez.
 - Belediyenin konum servisi yaklaşık dakikada bir yenilenir.
-- Kayıt 24 Aralık 2026 akşamı başladı. Az gün varken tahminler de zayıftır.
+- Kayıt 24 Aralık 2026 akşamı dört hatla başladı, 25 Aralık'ta 90 hatta çıktı. Az gün varken tahminler de zayıftır.
+- Durakların hangi yöne ait olduğu güzergâhtan hesaplanıyor. ESHOT'un sırasını yayınladığı 27 hatta kesinlik yüzde 98.
+- Metro ve tramvayda istasyon arası süre mesafeden hesaplanan yaklaşık değerdir.
 
 ## Veri biçimi
 
-- `veri/<gün>/konum-*.csv`: saat, hat, otobüs, yön, enlem, boylam, çok. Son sütun 1 ise aynı otobüs o anda birden çok yerde görünmüştür.
+- `veri/<gün>/konum-*.csv`: saat, hat, otobüs, yön, enlem, boylam, çok. Son sütun 1 ise aynı otobüs o anda birden çok yerde görünmüştür. `kayit2` ve `kayit3` dallarındaki dosyalar aynı biçimdedir, sıkıştırılmıştır.
 - `veri/<gün>/tur-*.csv`: her sorgunun kaydı. Kayıtta boşluk olup olmadığı buradan anlaşılır.
 - Saatler Türkiye saatidir. Gece 03.00'e kadarki seferler önceki güne yazılır.
 
@@ -34,15 +37,17 @@ Kişisel bilgi içermez.
 ## Denemeler
 
 ```
-node test/sahte.mjs                                   # kayıt botu, sahte servisle
-node test/denk.mjs                                    # Python ve telefon aynı sonucu veriyor mu
-python3 test/durumlar.py /tmp                         # gece, servis kesintisi, konum izni, dar ekran
-python3 test/ekran.py /tmp "2026-12-24 21:12:00"      # ekran görüntüleri
+node test/plan.mjs                                    # planlayıcı: bağımsız yavaş aramayla ve ileri-geri tutarlılıkla
 node test/ucret.mjs                                   # ücretler resmî hesaplayıcıyla aynı mı
+node test/denk.mjs                                    # Python ve telefon aynı sonucu veriyor mu
 node test/uyari.mjs                                   # inme uyarısı kaç dakika önce geliyor
+python3 model/genel.py                                # hiç görülmemiş hatta hata
+node test/sahte.mjs                                   # kayıt botu, sahte servisle
+node test/sahte-servis.mjs 8787 "2026-12-25 12:00:00" # belediye servisinin sahtesi, gece denemek için
+python3 test/ekran3.py /tmp                           # ekran görüntüleri
 ```
 
-Android uygulaması GitHub'da derlenir ve öykünücüde gerçek canlı otobüslerle denenir (`.github/workflows/android.yml`).
+Android uygulaması GitHub'da derlenir; çıkma ve inme uyarıları öykünücüde baştan sona denenir (`.github/workflows/android.yml`).
 
 ```
 cd android && gradle testReleaseUnitTest assembleRelease
@@ -50,4 +55,4 @@ cd android && gradle testReleaseUnitTest assembleRelease
 
 ## Kaynaklar
 
-Ücretler: İzmirim Kart tarifesi (1 Nisan 2026), ESHOT ve İZBAN ücret hesaplayıcıları (`sabit/ucret.json`). Otobüs, İZBAN ve metro verisi: İzmir Büyükşehir Belediyesi Açık Veri Portalı, https://acikveri.bizizmir.com (CC BY 4.0). Harita zemini: © OpenStreetMap katkıcıları (ODbL). Yazı tipi: Sofia Sans (SIL OFL 1.1).
+Ücretler: İzmirim Kart tarifesi (1 Nisan 2026) ve aktarma kuralları, ESHOT ve İZBAN ücret hesaplayıcıları (`sabit/ucret.json`). Otobüs, İZBAN, metro, tramvay ve vapur verisi: İzmir Büyükşehir Belediyesi Açık Veri Portalı, https://acikveri.bizizmir.com (CC BY 4.0). Harita zemini ve ilçe sınırları: © OpenStreetMap katkıcıları (ODbL). Yazı tipi: Sofia Sans (SIL OFL 1.1). Arama yöntemi: Delling, Pajor ve Werneck, "Round-Based Public Transit Routing", 2012.

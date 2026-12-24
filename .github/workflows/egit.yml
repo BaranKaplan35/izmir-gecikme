@@ -33,6 +33,9 @@ jobs:
         with:
           node-version: 22
       - run: pip install -q numpy
+      - name: Öbür hatların kayıtları
+        if: steps.bak.outputs.atla != '1'
+        run: for d in kayit2 kayit3; do git clone -q --depth 1 -b $d "https://github.com/${{ github.repository }}.git" $d || echo "$d yok"; done
       - if: steps.bak.outputs.atla != '1'
         run: python3 model/egit.py && node test/denk.mjs
       - name: Depoya yaz ve uygulamayı yenile

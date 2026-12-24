@@ -145,7 +145,8 @@ export class Plan {
   otoDene(p, K, tar) {
     const A = this.a, d = A.desen[p], c = this.canli.get(p), o = c?.oto.find(q => Math.abs(q.K - K) < 1), km = A.model.kalkis || [0.6, 1.2, 2.3];
     if (o && o.s > 150) { const a = A.sure(d.k, o.s); return { canli: o, z: (i, z1, z2) => { const t = Math.max(0, A.sure(d.k, d.S[i]) - a); return o.t + t * Math.exp(cek(A.pay(d.k, Math.max(20, t)), z2)); } }; }
-    return { canli: null, z: (i, z1, z2) => { const t = A.sure(d.k, d.S[i]); return K + Math.max(i ? -30 : 0, cek(km, z1) * 60) + t * Math.exp(cek(A.pay(d.k, Math.max(20, t)), z2)); } };
+    const bek = c && c.tar === tar ? c.bekleyen || 0 : 0, sira = bek ? Array.from(d.K[tar]).filter(k => k > c.t - 180).indexOf(K) : -1;
+    return { canli: null, r: sira >= 0 && sira < bek ? 0.98 : A.oran(d.k, K), z: (i, z1, z2) => { const t = A.sure(d.k, d.S[i]); return K + Math.max(i ? -30 : 0, cek(km, z1) * 60) + t * Math.exp(cek(A.pay(d.k, Math.max(20, t)), z2)); } };
   }
   /** Aynı iki durak arasında binilebilecek bütün araçlar, kalkış sırasıyla: [{p, bin, in, K|no, kalk, var}] */
   araclar(binN, inN, tar, bas, son) {
@@ -164,7 +165,7 @@ export class Plan {
       const d = A.desen[r.p], onc = i ? yol[i - 1].inN : -1; let y, m = 0;
       if (!i) y = E0.get(r.binN) || 0; else if (onc === r.binN) y = 0; else { m = Math.hypot(A.X[onc] - A.X[r.binN], A.Y[onc] - A.Y[r.binN]); y = this.gecis(onc, r.binN, m); }
       yuruTop += y; const hazir = t + y, b = { ...r, tip: d.tip === 'oto' ? 'otobus' : Object.keys(TUR)[d.tur], yuru: y, hazir, hat: d.hat, yon: d.yon, son: d.son, durakSay: r.in - r.bin };
-      if (d.tip === 'oto') { const D = this.otoDene(r.p, r.K, tar); b.kalk = D.z(r.bin, 0, 0); b.var = D.z(r.in, 0, 0); b.erken = Math.max(D.canli ? 0 : r.bin ? 0 : r.K, D.z(r.bin, -1.2816, -0.9)); b.canli = D.canli; b.kalkis = r.K; }
+      if (d.tip === 'oto') { const D = this.otoDene(r.p, r.K, tar); b.kalk = D.z(r.bin, 0, 0); b.var = D.z(r.in, 0, 0); b.erken = Math.max(D.canli ? 0 : r.bin ? 0 : r.K, D.z(r.bin, -1.2816, -0.9)); b.canli = D.canli; b.gelme = D.canli ? 1 : D.r; b.gorulme = A.gorulme(d.k, r.K); b.kalkis = r.K; }
       else if (d.tip === 'tren') { const q = d.T[tar][r.no]; b.kalk = b.erken = q.k[r.bin]; b.var = q.v[r.in]; }
       else { b.siklik = siklikDk(d.P[tar], hazir - d.R[r.bin]) || d.P[tar][0]?.[2] / 60 || 10; b.kalk = hazir + b.siklik * 30; b.erken = hazir; b.var = b.kalk + d.R[r.in] - d.R[r.bin]; b.enGec = hazir + b.siklik * 60; }
       bacak.push(b); t = b.var;
@@ -181,10 +182,10 @@ export class Plan {
       for (let i = 0; i < bacak.length && t < Infinity; i++) {
         const b = bacak[i], hazir = t + b.yuru * (1 + 0.1 * Z[q++ & 8191]); if (tam) dene[i]++;
         if (b.siklik) { const u = Fi(Z[q++ & 8191]) * b.siklik * 60, d = this.a.desen[b.p], v = tabanIleri(d.P[tar], hazir - d.R[b.bin], 0); t = v === Infinity ? Infinity : Math.max(hazir, v + d.R[b.bin]) + u + (b.var - b.kalk); if (tam) tut[i]++; continue; }
-        let bul = null; for (const c of L[i]) { const z1 = Z[q++ & 8191], z2 = Z[q++ & 8191], kal = c.D ? c.D.z(c.bin, z1, z2) : c.kalk; if (kal < hazir) { if (c.plan) tam = false; continue; } const va = c.D ? Math.max(kal + 20, c.D.z(c.in, z1, z2)) : c.var; if (!bul || va < bul.va) bul = { va, plan: c.plan, kal }; if (bul && c.kalk > bul.kal + 900) break; }
+        let bul = null; for (const c of L[i]) { const z1 = Z[q++ & 8191], z2 = Z[q++ & 8191]; if (c.D && !c.D.canli && Fi(Z[q++ & 8191]) > c.D.r) { if (c.plan) tam = false; continue; } const kal = c.D ? c.D.z(c.bin, z1, z2) : c.kalk; if (kal < hazir) { if (c.plan) tam = false; continue; } const va = c.D ? Math.max(kal + 20, c.D.z(c.in, z1, z2)) : c.var; if (!bul || va < bul.va) bul = { va, plan: c.plan, kal }; if (bul && c.kalk > bul.kal + 900) break; }
         t = bul ? bul.va : Infinity; if (tam && bul) tut[i]++;
       }
-      t += Y.sonYuru; V.push(t); if (son !== null ? t <= son + 30 : tam) iyi++;
+      t += Y.sonYuru; V.push(t); if (t <= (son !== null ? son + 30 : Y.var + 600)) iyi++;
     }
     V.sort((a, b) => a - b); Y.p = iyi / n; Y.gec = V[Math.floor(n * 0.9)]; Y.orta = V[n >> 1]; bacak.forEach((b, i) => { b.ih = dene[i] ? tut[i] / dene[i] : 0; });
     // Planlanan araç kaçarsa sıradaki

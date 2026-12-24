@@ -2,7 +2,7 @@
 //   node test/sahte-servis.mjs <kapı> "2026-12-25 12:00:00"      saat o andan başlayıp gerçek hızla ilerler
 import http from 'node:http'; import fs from 'node:fs'; import { Ag, tarifeGun } from '../uygulama/js/ag.js'; import { zaman } from '../uygulama/js/hesap.js';
 const oku = a => JSON.parse(fs.readFileSync(new URL('../uygulama/' + a, import.meta.url))), A = new Ag(oku('ag.json'), oku('veri.json'), oku('model.json'));
-const kapi = +process.argv[2] || 8787, bas = Date.parse((process.argv[3] || '2026-12-25 12:00:00').replace(' ', 'T') + '+03:00'), t0 = Date.now(), simdi = () => bas + Date.now() - t0;
+const kapi = +process.argv[2] || 8787; let bas = Date.parse((process.argv[3] || '2026-12-25 12:00:00').replace(' ', 'T') + '+03:00'), t0 = Date.now(); const simdi = () => bas + Date.now() - t0;
 const KX = Math.PI / 180 * 6371000 * Math.cos(38.55 * Math.PI / 180), KY = Math.PI / 180 * 6371000, tohum = (h, y, k) => { let s = (h * 7919 + y * 104729 + k * 31) % 2147483647; const r = () => (s = s * 16807 % 2147483647) / 2147483647; r(); r(); return r; };
 /** Hattın o anda yolda olan otobüsleri. Konum dakikada bir yenilenir. */
 function yolda(hat) {
@@ -15,6 +15,7 @@ http.createServer((q, c) => {
   const u = q.url.split('/').filter(Boolean), son = decodeURIComponent(u.at(-1) || ''); let j = null;
   if (q.url.includes('hatotobuskonumlari')) j = { HataVarMi: false, HataMesaj: '', HatOtobusKonumlari: yolda(son).map(o => ({ KoorX: v(o.e), KoorY: v(o.b), Yon: o.yon === 1 ? 1 : 0, OtobusId: o.id })) };
   else if (q.url.includes('duragayaklasanotobusler')) { const i = A.sira.get(+son); j = []; if (i !== undefined) for (const h of A.gecenHat([i])) for (const o of yolda(h)) { const d = A.desen[A.hatlar[h].yon[o.yon]], k = d.N.indexOf(i); if (k < 0 || o.s < 30 || o.s > d.S[k]) continue; j.push({ KalanDurakSayisi: [...d.S].filter((s, n) => n <= k && s > o.s).length, HattinYonu: o.yon === 1 ? 1 : 0, KoorX: v(o.e), KoorY: v(o.b), BisikletAparatliMi: false, EngelliMi: true, HatNumarasi: h, HatAdi: A.hatlar[h].ad, OtobusId: o.id }); } }
+  else if (q.url.includes('ayarla')) { bas = +son; t0 = Date.now(); j = { saat: new Date(simdi()).toISOString() }; }
   else if (q.url.includes('saat')) j = { saat: new Date(simdi()).toISOString() };
   c.writeHead(j ? 200 : 404, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }); c.end(JSON.stringify(j ?? {}));
 }).listen(kapi, () => console.log('sahte servis', kapi, new Date(bas).toISOString()));

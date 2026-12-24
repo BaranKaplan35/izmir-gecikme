@@ -23,6 +23,7 @@ export const ekli = (ad, tur) => `${ad}’${ek(ad, tur)}`;
 /** 12.25 -> 12.25’te */
 export const saatEk = (s, tur = 'de') => { const [h, m] = s.split('.').map(Number); return `${s}’${ek(String(m || h), tur)}`; };
 export const UNDE = ['', '1’inde', '2’sinde', '3’ünde', '4’ünde', '5’inde', '6’sında', '7’sinde', '8’inde', '9’unda', '10’unda'];
+export const SI = ['', '1’i', '2’si', '3’ü', '4’ü', '5’i', '6’sı', '7’si', '8’i', '9’u', '10’u'];
 export const dkYaz = d => { const m = Math.max(0, Math.round(d)); return m >= 60 ? `${Math.floor(m / 60)} sa${m % 60 ? ` ${m % 60} dk` : ''}` : `${m} dk`; };
 export const dakika = d => { const m = Math.max(0, Math.round(d)); return m >= 60 ? `${Math.floor(m / 60)} saat${m % 60 ? ` ${m % 60} dakika` : ''}` : `${m} dakika`; };
 export const tl = x => x.toFixed(2).replace('.', ',');

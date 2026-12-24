@@ -78,11 +78,11 @@ def kayitlar(kok=None):
     return T
 
 
-def seferler(kok=None, Y=None):
+def seferler(kok=None, Y=None, T=None):
     """[(gün, hat, yön, otobüs, [(saniye damgası, metre)])]; duran, geri giden ve yoldan çıkan kayıtlar ayıklanmış."""
     Y = Y or yollar()
     S, bilgi = [], collections.Counter()
-    for (gun, hat, oto), kay in sorted(kayitlar(kok).items()):
+    for (gun, hat, oto), kay in sorted((T if T is not None else kayitlar(kok)).items()):
         kay.sort()
         par, son = [], None      # son: (saat, metre, yön)
         for t, yon, e, b in kay:

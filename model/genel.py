@@ -151,26 +151,102 @@ def sure(T, s0, s1):
     return t
 
 
-if __name__ == '__main__':
-    from sefer import seferler, gecis
-    Y = ag_yollari()
-    S, _ = seferler(Y={a: y for a, y in Y.items()})
-    HAT = sorted({s[1] for s in S})
-    Z = {a: Cizgi(y) for a, y in Y.items() if a[0] in HAT}
-    print('sefer', len(S), 'hat', HAT)
-    G = ogren(S, Z)
-    print('katsayılar: metre %.4f sn, durak %.1f sn, dönüş %.1f sn/radyan; kare %d' % (*G['k'], len(G['kare'])))
-    # Bir hattı eğitimden çıkarıp yalnızca öbürlerinden öğrenilenle tahmin et
-    for h in HAT:
-        g = ogren([s for s in S if s[1] != h], Z)
-        E, B = [], []
+def ek_seferler(Y):
+    """Çevre hatların seferleri: önce ortam değişkeni KAYIT2, yoksa yandaki kayit2 klasörü"""
+    kok = os.environ.get('KAYIT2') or os.path.join(KOK, 'kayit2')
+    if not os.path.isdir(kok):
+        return [], collections.Counter()
+    from sefer import seferler
+    return seferler(Y=Y, T=ek_kayitlar(kok))
+
+
+def hat_disarida(S, Z, Y):
+    """Her hattı sırayla eğitimden çıkarıp yalnızca öbür hatlardan öğrenilenle tahmin eder. Döner: tahmin, gerçek (saniye), hat"""
+    P, G, H = [], [], []
+    for h in sorted({s[1] for s in S}):
+        ic = [s for s in S if s[1] != h]
+        if len({s[1] for s in ic}) < 2:
+            continue
+        g = ogren(ic, Z)
+        T = {}
         for _, hh, y, _, n in S:
             if hh != h:
                 continue
-            T = tablo(g, Z[h, y], Y[h, y].uz)
+            if y not in T:
+                T[y] = tablo(g, Z[h, y], Y[h, y].uz)
             for i in range(0, len(n) - 2, 2):
                 if n[-1][1] - n[i][1] > 1500:
-                    p, v = sure(T, n[i][1], n[-1][1]), n[-1][0] - n[i][0]
-                    E.append((p - v) / 60), B.append(((n[-1][1] - n[i][1]) * 0.13 - v) / 60)
-        kapsam = np.mean([q in g['kare'] for y in (1, 2) if (h, y) in Z for q in Z[h, y].kare])
-        print('hat', h, 'hiç görmeden: ortalama hata %.2f dk (yanlılık %+.2f), sabit hızla %.2f dk | yolunun %%%d kısmı başka hatlardan biliniyor' % (np.mean(np.abs(E)), np.mean(E), np.mean(np.abs(B)), 100 * kapsam))
+                    P.append(sure(T[y], n[i][1], n[-1][1])), G.append(n[-1][0] - n[i][0]), H.append(h)
+    return np.array(P), np.array(G), np.array(H)
+
+
+def kendi_tablo(S, a, on, uz, k=5.0):
+    """Kendi kaydı olan hattın tablosu: az veri olan parçalar genel tabloya yaklaşır"""
+    T = np.zeros((2, len(on)))
+    for b, sr, s0, s1 in parcalar([s for s in S if (s[1], s[2]) == a], 100.0):
+        h, i = sr / (s1 - s0), int(s0 // PARCA)
+        while i * PARCA < s1:
+            x, z = max(s0, i * PARCA), min(s1, (i + 1) * PARCA)
+            if z > x and i < len(on):
+                T[0, i] += h * (z - x)
+                T[1, i] += z - x
+            i += 1
+    return (T[0] + k * PARCA * on) / (T[1] + k * PARCA)
+
+
+def butun_hatlar(S, atla=()):
+    """model.json içine giren parça: bütün hatların tabloları ve kaydı olmayan hattın yanılma payı"""
+    Y = ag_yollari()
+    E, b = ek_seferler(Y)
+    S = S + E
+    Z = {a: Cizgi(y) for a, y in Y.items()}
+    G = ogren(S, Z)
+    kendi = collections.Counter((s[1], s[2]) for s in S)
+    O = {}
+    for a, y in Y.items():
+        if a in atla:
+            continue
+        t = tablo(G, Z[a], y.uz)
+        O[f'{a[0]}-{a[1]}'] = yaz(kendi_tablo(S, a, t, y.uz) if kendi[a] >= 2 else t)
+    P, V, H = hat_disarida(S, Z, Y)
+    r = np.log(np.maximum(15, V) / np.maximum(20, P))
+    # her hattın ağırlığı eşit: kaydı çok olan hat payı belirlemesin
+    w = np.array([1.0 / np.sum(H == h) for h in H])
+    pay = []
+    for lo, hi in ((0, 300), (300, 900), (900, 1e9)):
+        m = (P >= lo) & (P < hi)
+        m = m if m.sum() > 60 else np.ones(len(P), bool)
+        i = np.argsort(r[m])
+        c = np.cumsum(w[m][i]) / w[m].sum()
+        pay.append([round(float(r[m][i][np.searchsorted(c, q)]), 4) for q in (0.1, 0.5, 0.9)])
+    hata = {int(h): round(float(np.mean(np.abs(P[H == h] - V[H == h])) / 60), 2) for h in sorted(set(H.tolist()))}
+    bilgi = dict(ek_sefer=len(E), hat=len({s[1] for s in S}), kare=len(G['kare']), kapsam=round(float(np.mean([q in G['kare'] for a in Y for q in Z[a].kare])), 3), hic_gorulmemis_hat_hata_dk=round(float(np.mean(list(hata.values()))), 2), hat_hata_dk=hata)
+    return dict(genel=O, genelYay=pay, kayitli={f'{h}-{y}': n for (h, y), n in sorted(kendi.items()) if n >= 2}), bilgi
+
+
+def kalkis_sapmasi(S, kalkis):
+    """İlk duraktan tarifeden kaç dakika sonra çıkılıyor: yüzde 10, 50, 90. kalkis(hat, yön, gün) -> dakikalar"""
+    from sefer import gecis
+    D = []
+    for gun, h, y, _, n in S:
+        g = gecis(n, 200, bosluk=400)
+        if g is None or n[0][1] > 150:
+            continue
+        d = dt.datetime.fromtimestamp(g, dt.timezone(dt.timedelta(hours=3)))
+        m = d.hour * 60 + d.minute + d.second / 60 - 0.5
+        m += 1440 if m < 180 else 0
+        K = kalkis(h, y, dt.date.fromisoformat(gun))
+        if K:
+            f = min((m - k for k in K), key=abs)
+            if abs(f) < 12:
+                D.append(f)
+    return [round(float(v), 2) for v in np.quantile(D, [0.1, 0.5, 0.9])] if len(D) >= 20 else [0.5, 1.2, 2.5], len(D)
+
+
+if __name__ == '__main__':
+    from sefer import seferler
+    Y = ag_yollari()
+    S, _ = seferler(Y=Y)
+    m, b = butun_hatlar(S)
+    print(b)
+    print('pay', m['genelYay'], '| tablo', len(m['genel']), 'yön,', sum(map(len, m['genel'].values())), 'harf')

@@ -11,38 +11,33 @@ Kullanım: python3 model/egit.py
 import collections, json, math, os, sys
 import datetime as dt
 import numpy as np
+import genel
 from sefer import KOK, yollar, seferler, gecis
 
 PARCA = 250.0
 YONLER = [(h, y) for h in (602, 748, 749, 800) for y in (1, 2)]
 rng = np.random.default_rng(35)
+CIZGI = {a: genel.Cizgi(y) for a, y in yollar().items()}
 
 
 # ---------- 1. Yol tablosu ----------
-def tablo(S, Y, k=3.0):
-    """{(hat, yön): [saniye/metre, ...]} Az veri olan parçalar hattın ortalamasına yaklaşır."""
-    top = collections.defaultdict(lambda: [0.0, 0.0])
+def tablo(S, Y, k=3.0, onsel=None):
+    """{(hat, yön): [saniye/metre, ...]} Az veri olan parçalar, aynı yoldan geçen bütün hatlardan öğrenilen hıza yaklaşır (genel.py)."""
     par = {a: np.zeros((2, int(math.ceil(Y[a].uz / PARCA)))) for a in YONLER}
-    for _, hat, yon, _, n in S:
-        for (t0, s0), (t1, s1) in zip(n, n[1:]):
-            if s1 - s0 < 30 or t1 - t0 > 420:
-                continue
-            h = (t1 - t0) / (s1 - s0)
-            top[hat, yon][0] += t1 - t0
-            top[hat, yon][1] += s1 - s0
-            b = int(s0 // PARCA)
-            while b * PARCA < s1:
-                a, z = max(s0, b * PARCA), min(s1, (b + 1) * PARCA)
-                if z > a and b < par[hat, yon].shape[1]:
-                    par[hat, yon][0, b] += h * (z - a)
-                    par[hat, yon][1, b] += z - a
-                b += 1
-    genel = sum(v[0] for v in top.values()) / max(1.0, sum(v[1] for v in top.values())) or 0.11
-    T = {}
-    for a in YONLER:
-        ort = (top[a][0] + genel * 20000) / (top[a][1] + 20000)
-        T[a] = (par[a][0] + k * PARCA * ort) / (par[a][1] + k * PARCA)
-    return T
+    if onsel is None:
+        G = genel.ogren(S, CIZGI)
+        onsel = {a: genel.tablo(G, CIZGI[a], Y[a].uz) for a in YONLER}
+    for a, sure, s0, s1 in genel.parcalar(S, 100.0):
+        if a not in par:
+            continue
+        h, b = sure / (s1 - s0), int(s0 // PARCA)
+        while b * PARCA < s1:
+            i, z = max(s0, b * PARCA), min(s1, (b + 1) * PARCA)
+            if z > i and b < par[a].shape[1]:
+                par[a][0, b] += h * (z - i)
+                par[a][1, b] += z - i
+            b += 1
+    return {a: (par[a][0] + k * PARCA * onsel[a]) / (par[a][1] + k * PARCA) for a in YONLER}
 
 
 def tablo_sure(T, a, s0, s1):

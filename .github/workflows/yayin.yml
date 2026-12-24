@@ -1,0 +1,33 @@
+# uygulama/ klasörünü GitHub Pages'te yayınlar.
+name: Uygulamayı yayınla
+
+on:
+  push:
+    branches: [main]
+    paths: ['uygulama/**', '.github/workflows/yayin.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: yayin
+  cancel-in-progress: true
+
+jobs:
+  yayin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.y.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: uygulama
+      - id: y
+        uses: actions/deploy-pages@v4

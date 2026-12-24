@@ -42,7 +42,8 @@ jobs:
           fi
           while [ $(( $(date +%s) - basla )) -lt 19200 ]; do
             s=$(dk); if [ $s -ge 90 ] && [ $s -lt 300 ]; then echo "Gece oldu."; break; fi
-            DAKIKA=30 node bot/kaydet.mjs || hata=1
+            # İlk parça kısa: servis cevap veriyor mu hemen belli olsun
+            DAKIKA=${sure:-3} node bot/kaydet.mjs || hata=1; sure=30
             git add veri
             if ! git diff --cached --quiet; then
               git commit -qm "Konum kaydı $(date '+%d.%m.%Y %H.%M')"

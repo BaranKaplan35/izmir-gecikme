@@ -7,8 +7,9 @@ const adb = (...a) => { const r = spawnSync('adb', a, { encoding: 'utf8', maxBuf
 const kare = ad => { const b = execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 5e7, timeout: 60e3 }); fs.writeFileSync(`${cik}/${ad}.png`, b); };
 let hata = 0; const bak = (ad, iyi, ek = '') => { if (!iyi) hata++; yaz(iyi ? 'tamam' : 'SORUN', ad, ek); return iyi; };
 async function sayfa() {
-  let soket = ''; for (let i = 0; i < 40 && !soket; i++) { soket = (adb('shell', 'cat /proc/net/unix').match(/webview_devtools_remote_\d+/) || [''])[0]; if (!soket) await bekle(500); } if (!soket) throw new Error('WebView bulunamadı'); adb('forward', 'tcp:9222', 'localabstract:' + soket);
-  let L = []; for (let i = 0; i < 30 && !L.length; i++) { try { L = (await (await fetch('http://127.0.0.1:9222/json')).json()).filter(x => x.type === 'page'); } catch { /* hazır değil */ } if (!L.length) await bekle(500); }
+  // Süreç yeniden başlayınca soketin adı değişir: her denemede o anki süreç aranır
+  let L = [], pid = ''; for (let i = 0; i < 50 && !L.length; i++) { pid = adb('shell', `pidof ${P}`).trim().split(/\s+/)[0]; if (pid) { adb('forward', 'tcp:9222', `localabstract:webview_devtools_remote_${pid}`); try { L = (await (await fetch('http://127.0.0.1:9222/json')).json()).filter(x => x.type === 'page'); } catch { /* hazır değil */ } } if (!L.length) await bekle(500); }
+  if (!L.length) throw new Error(`sayfa bulunamadı, süreç ${pid || 'yok'}, önde ${adb('shell', 'dumpsys activity activities').match(/topResumedActivity=.*?u0 (\S+)/)?.[1]}`);
   const w = new WebSocket(L[0].webSocketDebuggerUrl); await new Promise((r, h) => { w.onopen = r; w.onerror = h; }); let no = 0; const B = {}; w.onmessage = m => { const j = JSON.parse(m.data); if (j.id) B[j.id]?.(j); };
   return { js: ifade => new Promise((r, h) => { const id = ++no; setTimeout(() => h(new Error('sayfa cevap vermedi: ' + ifade.slice(0, 80))), 60e3); B[id] = j => (j.result?.exceptionDetails ? h(new Error(JSON.stringify(j.result.exceptionDetails).slice(0, 400))) : r(j.result?.result?.value)); w.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression: ifade, awaitPromise: true, returnByValue: true, userGesture: true } })); }), kapat: () => w.close() };
 }

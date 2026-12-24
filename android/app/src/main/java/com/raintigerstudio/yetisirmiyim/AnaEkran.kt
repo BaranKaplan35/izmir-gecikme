@@ -89,11 +89,12 @@ class AnaEkran : Activity() {
     @Suppress("DEPRECATION")
     override fun onBackPressed() { if (web.canGoBack()) web.goBack() else super.onBackPressed() }
 
+    /** Android 13 ve sonrası. Geri gidilecek sayfa yoksa kayıt kaldırılır ki sistem uygulamadan çıkışı kendi hareketiyle göstersin. */
     private fun geriAyarla() {
         if (Build.VERSION.SDK_INT < 33) return
         val d = onBackInvokedDispatcher
         if (web.canGoBack() && geri == null) {
-            geri = OnBackInvokedCallback { if (web.canGoBack()) web.goBack() }.also { d.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, it) }
+            geri = OnBackInvokedCallback { if (web.canGoBack()) web.goBack() else finish() }.also { d.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, it) }
         } else if (!web.canGoBack()) { geri?.let { d.unregisterOnBackInvokedCallback(it) }; geri = null }
     }
 
@@ -189,7 +190,8 @@ class AnaEkran : Activity() {
             return true
         }
 
-        override fun doUpdateVisitedHistory(v: WebView, adres: String, yeniden: Boolean) = geriAyarla()
+        // Geçmiş listesi bu çağrıdan hemen sonra güncelleniyor; bir an bekle
+        override fun doUpdateVisitedHistory(v: WebView, adres: String, yeniden: Boolean) { v.postDelayed({ geriAyarla() }, 60) }
         override fun onPageFinished(v: WebView, adres: String) = geriAyarla()
     }
 

@@ -39,7 +39,7 @@ const tarafAd = (h, t) => h.tur === 'metro' ? '' : t === 'k' ? (h.ad === 'Meneme
 /* ---------- Otobüslerin varışı ---------- */
 /** Konum yaklaşık dakikada bir yenileniyor; arada otobüsün tablodaki hızla yürüdüğünü varsay (en çok 80 saniye) */
 function tahminiYer(o, t = Date.now()) {
-  const y = Y[`${o.hat}-${o.yon}`]; if (o.s < 150 || !M) return o.s; const p = M.tablo[`${o.hat}-${o.yon}`], g = Math.min(80, (t - o.t) / 1000);
+  const y = Y[`${o.hat}-${o.yon}`]; if (o.s < 150 || !M) return o.s; const p = M.tablo[`${o.hat}-${o.yon}`], g = Math.min(o.yok ? 360 : 80, (t - o.t) / 1000);
   return Math.min(y.uz, o.s + g / p[Math.min(p.length - 1, Math.floor(o.s / M.parca))]);
 }
 function gelisler(h, t = Date.now()) {
@@ -51,7 +51,8 @@ function gelisler(h, t = Date.now()) {
       const k = K[sira++]; if (k === undefined) continue; const v = varis(M, y, t, 0, h.s);
       O.push({ id: o.id, o, bekliyor: k, en: k - z.dk + v.en / 60, orta: k - z.dk + v.orta / 60, gec: k - z.dk + 2 + v.gec / 60 }); continue;
     }
-    const v = varis(M, y, o.t, o.s, h.s, sonHiz(M, y, o.iz)), g = Math.min(90, (t - o.t) / 1000), d = s => Math.max(0, s - g) / 60;
+    const v = varis(M, y, o.t, o.s, h.s, sonHiz(M, y, o.iz)), g = Math.min(o.yok ? 360 : 90, (t - o.t) / 1000), d = s => Math.max(0, s - g) / 60;
+    if (o.yok && v.orta < g - 60) continue;              // görünmeyen otobüs çoktan geçmiş olmalı
     O.push({ id: o.id, o, en: d(v.en), orta: d(v.orta), gec: Math.max(0.4, d(v.gec)) });
   }
   if (!O.length) for (const k of K.slice(0, 3)) { const v = varis(M, y, t, 0, h.s); O.push({ id: 'k' + k, kalkis: k, en: k - z.dk + v.en / 60, orta: k - z.dk + v.orta / 60, gec: k - z.dk + 2 + v.gec / 60 }); }
@@ -60,10 +61,11 @@ function gelisler(h, t = Date.now()) {
 const nerede = g => {
   if (g.kalkis) return `${KALKIS[`${D.hat}-${D.yon}`]} kalkışı ${saatYaz(g.kalkis)}`;
   if (g.bekliyor) return 'İlk durakta bekliyor';
-  const n = yol().neresi(tahminiYer(g.o)); return n.var ? `${n.ad} durağında` : `${n.ad} yakınında`;
+  const n = yol().neresi(tahminiYer(g.o)); return g.o.yok ? `Tahminen ${n.ad} yakınında` : n.var ? `${n.ad} durağında` : `${n.ad} yakınında`;
 };
 
 /* ---------- Ana ekran ---------- */
+const susmaDk = o => Math.max(1, Math.round((Date.now() - o.son) / 6e4));
 const dkYaz = d => { const m = Math.round(d); return m >= 60 ? `${Math.floor(m / 60)} sa ${m % 60} dk` : `${m} dk`; };
 let eskiHal = '';
 function ciz() {
@@ -90,7 +92,7 @@ function ciz() {
   }) : [el('li', { class: 'bosluk' }, metroYazi(z))], izban ? `Bu yöne bugün başka tren yok. İlk tren ${saatYaz(trenler(V.izban, h.ist, D.taraf)[0].dk)}.` : '');
   // Otobüs listesi
   liste('#otobusler', G.slice(0, 5).map(g => el('li', { class: g === sec ? 'secili' : '' }, el('button', { type: 'button', 'aria-pressed': g === sec, onclick: () => { D.oto = g.id; D.tren = null; ciz(); } },
-    el('span', { class: 'nokta' }), el('span', { class: 'ad' }, nerede(g), g.bekliyor ? el('small', {}, `${saatYaz(g.bekliyor)} seferi`) : g.kalkis ? el('small', {}, 'Tarifeye göre, canlı değil') : null),
+    el('span', { class: 'nokta' }), el('span', { class: 'ad' }, nerede(g), g.bekliyor ? el('small', {}, `${saatYaz(g.bekliyor)} seferi`) : g.kalkis ? el('small', {}, 'Tarifeye göre, canlı değil') : g.o.yok ? el('small', {}, `Yeri ${susmaDk(g.o)} dakikadır gelmiyor`) : null),
     el('span', { class: 'sag' }, el('b', {}, dkYaz(g.orta)), `${saatYaz(z.dk + g.orta)} ${h.d === y.durak.at(-1)[1] ? 'varış' : 'durakta'}`)))), 'Şu an bu yöne giden otobüs görünmüyor.');
   takipYaz(sec, h, yu); kartYaz(h, z);
   $('#yuru').textContent = `${yu} dk`; $('#yuru-ac').textContent = `${h.d} durağından`;
@@ -113,6 +115,7 @@ function yaz(sec, h, hed, P, yu, v50, z) {
   }
   if (sec?.kalkis && s !== 'bos') c = `${kes ? 'Canlı konum gelmiyor, tarifeye bakıyorum. ' : 'Yolda otobüs yok. '}${saat(sec.kalkis)} seferine binersen: ` + c[0].toLocaleLowerCase('tr') + c.slice(1);
   else if (sec?.bekliyor && s !== 'bos') c = `${saat(sec.bekliyor)} seferi kalkmak üzere. ` + c;
+  else if (sec?.o?.yok && susmaDk(sec.o) >= 2) c = `Otobüsün yeri ${susmaDk(sec.o)} dakikadır gelmiyor, tahmin ediyorum. ` + c;
   const S = $('.sinyal'); if (S.dataset.hal !== s) S.dataset.hal = s;
   if ($('#karar').textContent !== k) { $('#karar').textContent = k; oturt(); } if ($('#cumle').textContent !== c) $('#cumle').textContent = c;
   if (eskiHal !== s) { eskiHal = s; cubuk(); }

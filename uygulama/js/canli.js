@@ -57,7 +57,8 @@ export class Canli {
         on.son = t;
       } else this.oto.set(id, { id, hat, yon, s, t, son: t, iz: [[t, s]] });
     }
-    for (const [id, o] of this.oto) if (o.hat === hat && !G.has(id)) this.oto.delete(id);
+    // Servis bazen bir otobüsü birkaç dakika göstermiyor: altı dakika tahminle sürdürülür, `yok` ne zamandır görünmediğini tutar
+    for (const [id, o] of this.oto) if (o.hat === hat) { if (G.has(id)) o.yok = 0; else if (t - o.son > 360e3) this.oto.delete(id); else o.yok = o.yok || t; }
     this.okundu[hat] = t;
   }
   hattaki(hat, yon) { return [...this.oto.values()].filter(o => o.hat === hat && (!yon || o.yon === yon)); }

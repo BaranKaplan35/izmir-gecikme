@@ -3,8 +3,8 @@
 import { execFileSync, spawnSync, spawn } from 'node:child_process'; import fs from 'node:fs';
 const [apk, cik, api] = process.argv.slice(2), P = 'com.raintigerstudio.yetisirmiyim', bekle = ms => new Promise(r => setTimeout(r, ms)), KAPI = 8787, SERVIS = `http://10.0.2.2:${KAPI}`;
 fs.mkdirSync(cik, { recursive: true }); const kayit = []; const yaz = (...a) => { const s = `${new Date().toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul' })} ${a.join(' ')}`; console.log(s); kayit.push(s); fs.writeFileSync(`${cik}/kayit.txt`, kayit.join('\n')); };
-const adb = (...a) => { const r = spawnSync('adb', a, { encoding: 'utf8', maxBuffer: 5e7 }); return (r.stdout || '') + (r.stderr || ''); };
-const kare = ad => { const b = execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 5e7 }); fs.writeFileSync(`${cik}/${ad}.png`, b); };
+const adb = (...a) => { const r = spawnSync('adb', a, { encoding: 'utf8', maxBuffer: 5e7, timeout: 90e3 }); return (r.stdout || '') + (r.stderr || ''); };
+const kare = ad => { const b = execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 5e7, timeout: 60e3 }); fs.writeFileSync(`${cik}/${ad}.png`, b); };
 let hata = 0; const bak = (ad, iyi, ek = '') => { if (!iyi) hata++; yaz(iyi ? 'tamam' : 'SORUN', ad, ek); return iyi; };
 async function sayfa() {
   let soket = ''; for (let i = 0; i < 40 && !soket; i++) { soket = (adb('shell', 'cat /proc/net/unix').match(/webview_devtools_remote_\d+/) || [''])[0]; if (!soket) await bekle(500); } if (!soket) throw new Error('WebView bulunamadı'); adb('forward', 'tcp:9222', 'localabstract:' + soket);

@@ -82,7 +82,7 @@ cikti.metro = { ist: met.istasyon.map(i => [i.id, AD[i.ad] || i.ad, Math.round(i
 fs.mkdirSync('uygulama', { recursive: true });
 // Ücretler: resmî tarife (sabit/ucret.json). Mesafeli hatlarda durak durak, son durağa kalan kilometre.
 const uc = oku('ucret');
-cikti.ucret = { gecerli: uc.gecerli, bakildi: uc.bakildi, kart: uc.kart, tarife: uc.tarife, hat: uc.hat, izban: uc.izban, km: Object.fromEntries(Object.entries(uc.km).map(([k, K]) => { const [h, y] = k.split('-'), S = cikti.hat[h].yon[y].durak, son = S.at(-1)[0]; return [k, S.map(d => (d[0] === son ? 0 : K[d[0]] ?? null))]; })) };
+cikti.ucret = { gecerli: uc.gecerli, bakildi: uc.bakildi, belirsiz: uc.belirsiz, kart: uc.kart, tarife: uc.tarife, hat: uc.hat, izban: uc.izban, km: Object.fromEntries(Object.entries(uc.km).map(([k, K]) => { const [h, y] = k.split('-'), S = cikti.hat[h].yon[y].durak, son = S.at(-1)[0]; return [k, S.map(d => (d[0] === son ? 0 : K[d[0]] ?? null))]; })) };
 for (const k in cikti.ucret.km) if (cikti.ucret.km[k].includes(null)) console.log('UYARI: ücret kilometresi bilinmeyen durak var', k);
 const m = JSON.stringify(cikti); fs.writeFileSync('uygulama/veri.json', m);
 console.log('veri.json', m.length);

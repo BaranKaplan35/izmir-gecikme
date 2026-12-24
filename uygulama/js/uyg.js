@@ -20,7 +20,7 @@ const yolBul = (h, y) => Y[`${h}-${y}`] || (A && A.yol(h, y)) || null;
 const yol = () => (D.hat ? yolBul(D.hat, D.yon) : null);
 const modBellek = {};
 /** Hattın süre modeli: kendi tablosu varsa o, yoksa bütün ağ için öğrenilen tablo */
-function mod(k) { if (M.tablo[k]) return M; return (modBellek[k] ||= { parca: M.parca, ag: null, tablo: { [k]: M.genel?.[k] ? Array.from(tabloAc(M.genel[k])) : [0.16] }, yayilim: M.genelYay || M.yayilim }); }
+function mod(k) { if (M.tablo[k]) return M; return modBellek[k] || (modBellek[k] = { parca: M.parca, ag: null, tablo: { [k]: M.genel?.[k] ? Array.from(tabloAc(M.genel[k])) : [0.16] }, yayilim: M.genelYay || M.yayilim }); }
 const kalkis = (h, y, tar) => (V.hat[h] ? V.hat[h].kalkis[tar][y] : A ? A.kalkis(h, y, tar) : []);
 /** Zaman, resmî tatili de bilerek */
 const simdiZ = (t = Date.now()) => { const z = zaman(t); return { ...z, tarife: tarifeGun(t - z.dk * 60e3 + 12 * 3600e3) }; };
@@ -104,7 +104,7 @@ function yaz(sec, h, hed, L, yu, v50, z) {
   let k, c, s = 'bos'; const saat = d => saatYaz(d), sonraki = hed && L[L.indexOf(hed) + 1], kes = C.hata >= 1 && !(C.okundu[D.hat] > Date.now() - 120e3);
   if (!C.okundu[D.hat] && !C.hata) { k = 'Bakıyorum'; c = 'Otobüslerin yeri geliyor.'; }
   else if (!sec) { k = 'Sefer yok'; c = `${D.hat} bugün bu yöne artık kalkmıyor.`; }
-  else if (h.tur === 'durak') { k = sec.orta < 0.7 ? 'Durakta' : dkYaz(sec.orta); c = sec.orta < 0.7 ? `${h.d} durağına geldin.` : `${saat(z.dk + sec.orta)} gibi ${h.d} durağındasın.${sec.gec - sec.orta > 2 ? ` En geç ${saat(z.dk + sec.gec)}.` : ''}`; }
+  else if (h.tur === 'durak') { k = sec.orta < 0.7 ? 'Durakta' : dkYaz(sec.orta); c = sec.orta < 0.7 ? `${h.d} durağına geldin.` : `${saat(z.dk + sec.orta)} gibi ${h.d} durağındasın.${sec.gec - sec.orta > 2 ? ` Kötü ihtimalle ${saat(z.dk + sec.gec)}.` : ''}`; }
   else if (h.tur === 'metro') { const a = metroAralik(V.metro, z.tarife, z.dk + v50); if (a) { s = 'yesil'; k = 'Bekletmez'; c = `${saat(z.dk + v50)} gibi perondasın. Metro ${String(a).replace('.', ',')} dakikada bir geliyor.`; } else { s = 'kirmizi'; k = 'Metro yok'; c = `${saat(z.dk + v50)} gibi varırsın, metro o saatte çalışmıyor.`; } }
   else if (!hed) { s = 'kirmizi'; k = 'Tren kalmadı'; c = `${saat(z.dk + v50)} gibi perondasın, bu yöne giden son tren o zamana kadar kalkmış olur.`; }
   else {

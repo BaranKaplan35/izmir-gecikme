@@ -35,6 +35,8 @@ jobs:
       - name: Derle ve hesapları denetle
         shell: bash
         run: |
+          if grep -nE '\|\|=|\?\?=|&&=' uygulama/js/*.js; then echo 'Eski telefonların okuyamadığı söz dizimi var'; exit 1; fi
+          node test/ekler.mjs
           node test/denk-android.mjs
           cd android; mkdir -p "$RUNNER_TEMP/cikti"
           gradle --no-daemon testReleaseUnitTest assembleRelease 2>&1 | tee "$RUNNER_TEMP/cikti/derleme.txt"
@@ -74,10 +76,12 @@ jobs:
           arch: x86_64
           profile: pixel_7
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -timezone Europe/Istanbul
-          script: node android/test/dene.mjs dene.apk cikti ${{ matrix.api }}
-      - name: Görüntüleri deneme dalına koy
-        if: always()
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -timezone Europe/Istanbul
+          script: bash android/test/calistir.sh ${{ matrix.api }}
+        env:
+          TOKEN: ${{ github.token }}
+      - name: Deneme hiç başlamadıysa boş kayıt bırak
+        if: failure() && hashFiles('cikti/kayit.txt') == ''
         run: |
           mkdir -p cikti; cd cikti; git init -q -b deneme-${{ matrix.api }}; git config user.name android-botu; git config user.email BaranKaplan35@users.noreply.github.com
           git add -A; git commit -qm "Deneme $GITHUB_SHA" --allow-empty; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" deneme-${{ matrix.api }}

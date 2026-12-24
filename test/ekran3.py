@@ -38,6 +38,11 @@ with sync_playwright() as p:
     if V('pano'): s = yeni({'konum': [38.601, 27.069]}); s.click('[data-git=duraklar]'); s.fill('#duraklar input', 'menemen aktarma'); s.wait_for_timeout(500); s.click('.arama li:nth-child(1) button'); s.wait_for_timeout(5500); cek(s, 'pano'); cek(s, 'pano-tam', True)
     if V('otobus'): s = yeni(); s.click('[data-git=ana]'); s.wait_for_timeout(400); cek(s, 'sec1'); s.fill('#hat-ara', '868'); s.wait_for_timeout(400); cek(s, 'sec2'); s.click('#sec-pano button'); s.wait_for_timeout(2500); cek(s, 'otobus'); cek(s, 'otobus-tam', True); print('OTOBÜS:', s.inner_text('#karar'), '|', s.inner_text('#cumle'))
     if V('harita'): s = yeni(PL); s.wait_for_timeout(1800); s.click('#y-harita'); s.wait_for_timeout(1500); cek(s, 'harita')
+    if V('model'): s = yeni(); s.click('text=Tahminler nasıl yapılıyor?'); s.wait_for_timeout(1500); print('EKRAN:', s.evaluate('document.body.dataset.ekran')); cek(s, 'model'); cek(s, 'model-tam', True)
+    if V('ozel'):  # --kimden 'kod,kod;ek' --kime 'kod' --kac dakika
+        kd = lambda t: [int(x) if x.isdigit() else x for x in t.split(',')]
+        s = yeni({'yolculuk': {'nereden': {'ad': os.environ.get('KIMDENAD', 'Ev'), 'tur': 'dugum', 'kod': kd(os.environ['KIMDEN']), 'ek': 5}, 'nereye': {'ad': os.environ.get('KIMEAD', 'Hedef'), 'tur': 'dugum', 'kod': kd(os.environ['KIME'])}, 'mod': os.environ.get('MOD', 'var'), 'saat': int(os.environ.get('KAC', '840')), 'gun': int(os.environ.get('GUN', '0'))}}); s.wait_for_timeout(3000); cek(s, 'ozel'); cek(s, 'ozel-tam', True); print('ÖZEL:', s.inner_text('#y-karar'), '|', s.inner_text('#y-cumle'))
+        if s.is_visible('#y-harita'): s.click('#y-harita'); s.wait_for_timeout(1500); cek(s, 'ozel-harita')
     if V('tablet'):
         for ad, w, h in (('t1', 800, 1280), ('t2', 1280, 800)): s = yeni(PL, w, h); s.wait_for_timeout(2500); cek(s, ad)
     b.close()

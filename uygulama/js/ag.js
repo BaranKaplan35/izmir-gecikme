@@ -50,11 +50,11 @@ export class Ag {
     return O;
   }
   /** Yürüyerek geçilebilecek düğümler: [düğüm, metre, ...] */
-  komsu(i) { return this.komsuBellek[i] ||= this.cevre(this.X[i], this.Y[i], 520).filter(([q, m]) => q !== i && (m <= 420 || this.tur[i] || this.tur[q])).flat(); }
+  komsu(i) { return this.komsuBellek[i] || (this.komsuBellek[i] = this.cevre(this.X[i], this.Y[i], 520).filter(([q, m]) => q !== i && (m <= 420 || this.tur[i] || this.tur[q])).flat()); }
   adi(i) { const t = this.tur[i], a = this.ad[i]; return t === 0 || (t === 4 && /iskele/i.test(a)) ? a : a + TURAD[t]; }
 
   /* ---------- Süreler ---------- */
-  tablo(k) { const m = this.model; return (this.tabloBellek ||= {})[k] ||= m.tablo?.[k] ? Float32Array.from(m.tablo[k]) : m.genel?.[k] ? tabloAc(m.genel[k]) : Float32Array.of(0.16); }
+  tablo(k) { const m = this.model, B = this.tabloBellek || (this.tabloBellek = {}); return B[k] || (B[k] = m.tablo?.[k] ? Float32Array.from(m.tablo[k]) : m.genel?.[k] ? tabloAc(m.genel[k]) : Float32Array.of(0.16)); }
   /** Yanılma payı: log oranın yüzde 10, 50, 90'ı; kendi kaydı çok olan dört hat ile öbürleri ayrı. Ara değerlere yumuşak geçer. */
   pay(k, t) {
     const m = this.model, P = m.tablo?.[k] ? m.yayilim : m.genelYay || [[-0.14, 0.06, 0.3], [-0.16, 0.06, 0.28], [-0.16, 0.06, 0.28]], M = [150, 600, 1500], w = t <= 150 ? 0 : t >= 1500 ? 2 : t < 600 ? (t - 150) / 450 : 1 + (t - 600) / 900, i = Math.min(1, Math.floor(w)), u = w - i;
@@ -88,7 +88,7 @@ export class Ag {
     // İZBAN: aynı istasyonlar arasında çalışan trenler bir düzen
     for (const yon of ['g', 'k']) {
       const I = yon === 'g' ? iz : [...iz].reverse(), G = {};
-      for (const r of this.veri.izban[yon]) (G[`${r[0]}-${(r.length - 1) / 2}`] ||= []).push(r);
+      for (const r of this.veri.izban[yon]) { const g = `${r[0]}-${(r.length - 1) / 2}`; (G[g] || (G[g] = [])).push(r); }
       for (const [a, R] of Object.entries(G)) {
         const [b, n] = a.split('-').map(Number), T = R.map(r => { const v = new Float64Array(n + 1), k = new Float64Array(n + 1); for (let j = 0; j < n; j++) { k[j] = r[1 + 2 * j] * 60; v[j + 1] = r[2 + 2 * j] * 60; } v[0] = k[0]; k[n] = v[n]; return { v, k }; }).sort((p, q) => p.k[0] - q.k[0]);
         L.push({ tip: 'tren', tur: TUR.izban, yon, son: this.ad[I[b + n]], N: Int32Array.from(I.slice(b, b + n + 1)), T: { 1: T, 2: T, 3: T } });

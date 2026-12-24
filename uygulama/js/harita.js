@@ -78,8 +78,9 @@ export class Harita {
   guncelle(oto, dk, sec, hatlar = []) { this.oto = oto; this.dk = dk; if (sec !== this.sec || hatlar.length !== this.hatlar.length || hatlar.some((h, i) => h !== this.hatlar[i])) { this.sec = sec; this.hatlar = hatlar; this.ciz(); } else this.ust(); }
   ust() {
     const c = this.b.getContext('2d'), r = RENK[this.koyu.matches ? 'koyu' : 'acik']; c.setTransform(this.o, 0, 0, this.o, 0, 0); c.clearRect(0, 0, this.w, this.h); this.yerler = [];
-    const kap = (x, y, g, h, q) => { c.beginPath(); c.roundRect(x - g / 2, y - h / 2, g, h, q); };
-    if (this.dk !== undefined) for (const t of yoldakiTrenler(this.veri.izban, this.dk)) { const q = this.trenYeri(t); if (!q) continue; const x = this.X(q[0]), y = this.Y(q[1]); if (x < -20 || x > this.w + 20 || y < -20 || y > this.h + 20) continue; c.save(); c.translate(x, y); c.rotate(-q[2]); kap(0, 0, 27, 11, 4); c.lineWidth = 3; c.strokeStyle = r.kara; c.stroke(); c.fillStyle = r.izban; c.fill(); c.fillStyle = r.kara; for (const i of [-8, 0, 8]) c.fillRect(i - 2, -2, 4, 4); c.restore(); }
+    const kap = (x, y, g, h, q) => { c.beginPath(); if (c.roundRect) c.roundRect(x - g / 2, y - h / 2, g, h, q); else c.rect(x - g / 2, y - h / 2, g, h); };
+    // Uzaktan bakınca trenler üst üste biner: küçülür, yolculuk çiziliyken hiç görünmez
+    const bt = Math.max(0.4, Math.min(1, this.k / 0.022)); if (this.dk !== undefined && !(this.plan && this.k < 0.02)) for (const t of yoldakiTrenler(this.veri.izban, this.dk)) { const q = this.trenYeri(t); if (!q) continue; const x = this.X(q[0]), y = this.Y(q[1]); if (x < -20 || x > this.w + 20 || y < -20 || y > this.h + 20) continue; c.save(); c.translate(x, y); c.rotate(-q[2]); c.scale(bt, bt); kap(0, 0, 27, 11, 4); c.lineWidth = 3; c.strokeStyle = r.kara; c.stroke(); c.fillStyle = r.izban; c.fill(); c.fillStyle = r.kara; for (const i of [-8, 0, 8]) c.fillRect(i - 2, -2, 4, 4); c.restore(); }
     c.textAlign = 'center'; c.textBaseline = 'middle';
     for (const o of [...this.oto].sort((a, b) => (a.sec ? 1 : 0) - (b.sec ? 1 : 0))) {
       const yol = this.yolBul(o.hat, o.yon); if (!yol) continue; const [px, py, ac] = yol.nokta(o.s), x = this.X(px), y = this.Y(py); if (x < -30 || x > this.w + 30 || y < -30 || y > this.h + 30) continue;

@@ -57,7 +57,7 @@ export class Plan {
     let on = new Float64Array(n).fill(Infinity), isaret = [], hedEn = sinir;
     for (const [i, t] of bas) { on[i] = en[i] = t; isaret.push(i); }
     for (let k = 1; k <= tur && isaret.length; k++) {
-      const S = [], ilk = this.ilk ||= new Int16Array(A.desen.length); for (const i of isaret) for (let q = A.ds[i]; q < A.ds[i + 1]; q++) { const p = A.dp[q], y = 1 + (ters ? A.desen[p].N.length - 1 - A.dk[q] : A.dk[q]); if (!ilk[p]) { ilk[p] = y; S.push(p); } else if (y < ilk[p]) ilk[p] = y; }
+      const S = [], ilk = this.ilk || (this.ilk = new Int16Array(A.desen.length)); for (const i of isaret) for (let q = A.ds[i]; q < A.ds[i + 1]; q++) { const p = A.dp[q], y = 1 + (ters ? A.desen[p].N.length - 1 - A.dk[q] : A.dk[q]); if (!ilk[p]) { ilk[p] = y; S.push(p); } else if (y < ilk[p]) ilk[p] = y; }
       const ar = new Float64Array(n).fill(Infinity), iz = { p: new Int32Array(n), s: new Float64Array(n), b: new Int16Array(n), i: new Int16Array(n), y: new Int32Array(n).fill(-1) }, deg = [], yeni = new Float64Array(n).fill(Infinity), is = new Set(); let son = null;
       const koy = (i, t, p, s, b, j) => { if (t >= enA[i] || t >= hedEn) return; if (ar[i] === Infinity) deg.push(i); ar[i] = enA[i] = t; if (t < en[i]) { en[i] = yeni[i] = t; is.add(i); } iz.p[i] = p; iz.s[i] = s; iz.b[i] = b; iz.i[i] = j; const h = hed.get(i); if (h !== undefined && t + h < hedEn) { hedEn = t + h; son = { i, t: hedEn }; } };
       for (const p of S) {

@@ -45,10 +45,10 @@ export class Canli {
     }
     this.hata++; this.haber();
   }
-  /** Desenin ilk durağında duran otobüs sayısı (öbür yönden gelip dönüşü bekleyen de sayılır); hattın hiç otobüsü görünmüyorsa undefined */
+  /** Desenin kalkış yerinde duran otobüs sayısı (öbür yönden gelip dönüşü bekleyen de sayılır); hattın hiç otobüsü görünmüyorsa undefined */
   ilkDurakta(A, p) {
-    const d = A.desen[p], H = this.ham[d.hat]; if (!H?.length) return undefined;
-    return new Set(H.filter(([id, X, Y]) => { const o = this.oto.get(id); return Math.hypot(X - A.X[d.N[0]], Y - A.Y[d.N[0]]) < 250 && !(o && o.yon === d.yon && o.s > 150); }).map(h => h[0])).size;
+    const d = A.desen[p], H = this.ham[d.hat]; if (!H?.length) return undefined; const bas = (A.basla?.(d.k) || 150), Q = [[A.X[d.N[0]], A.Y[d.N[0]]]]; if (bas > 150) { const y = this.yolBul(d.hat, d.yon); if (y) Q.push(y.nokta(bas)); }
+    return new Set(H.filter(([id, X, Y]) => { const o = this.oto.get(id); return Q.some(q => Math.hypot(X - q[0], Y - q[1]) < 250) && !(o && o.yon === d.yon && o.s > bas); }).map(h => h[0])).size;
   }
   isle(hat, ham, t) {
     const G = new Map();

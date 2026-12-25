@@ -10,7 +10,7 @@ import bisect, collections, csv, glob, gzip, json, math, os
 import datetime as dt
 import numpy as np
 import saat
-from sefer import KOK, Yol, yollar, xy
+from sefer import KESIM, KOK, Yol, yollar, xy
 
 PARCA, KARE = 250.0, 200.0
 EN_AZ, EN_COK, BASAMAK = 0.035, 0.75, 90            # saniye/metre; tek harfe sığsın diye 90 basamak
@@ -153,7 +153,11 @@ def ek_seferler(Y):
     for kok in ek_klasorler():
         for k, v in ek_kayitlar(kok).items():
             T.setdefault(k, []).extend(v)
-    return seferler(Y=Y, T=T) if T else ([], collections.Counter())
+    if T:
+        return seferler(Y=Y, T=T)
+    b = collections.Counter()
+    b.bas = {}
+    return [], b
 
 
 def ek_klasorler():
@@ -289,9 +293,9 @@ def butun_hatlar(S, atla=(), K=None):
     from sefer import kayitlar
     kay = [(kayitlar(), os.path.join(KOK, 'veri'))] + [(ek_kayitlar(k), k) for k in ek_klasorler()]
     oran, yok = sefer_orani(kay, Y)
-    ilk = ilk_durak(kay, Y, yok)
+    ilk = ilk_durak(kay, Y, yok, b.bas)
     bilgi = dict(ek_sefer=len(E), hat=len({s[1] for s in S}), kare=len(G['kare']), kapsam=round(float(np.mean([q in G['kare'] for a in Y for q in Z[a].kare])), 3), hic_gorulmemis_hat_hata_dk=round(float(np.mean(list(hata.values()))), 2), ortalama_hizla_hata_dk=round(duzHata, 2), hat_hata_dk=hata, tutarlilik=tutarlilik(P, V, H, kat), tarifedeki_sefer=[g[0] for g in oran['genel']], canlida_gorulen=[g[1] for g in oran['genel']], ilk_durakta_bekleyen_varsa=ilk['var'], ilk_durakta_bekleyen_yoksa=ilk['yok'])
-    return dict(genel=O, mer={f'{h}-{y}': int(round(v * 9)) for (h, y), v in M.items() if v >= 0.06}, genelYay=pay, yapilan=oran, ilkDurak=ilk, kayitli={f'{h}-{y}': n for (h, y), n in sorted(kendi.items()) if n >= 2}), bilgi
+    return dict(genel=O, mer={f'{h}-{y}': int(round(v * 9)) for (h, y), v in M.items() if v >= 0.06}, genelYay=pay, yapilan=oran, ilkDurak=ilk, basla={f'{h}-{y}': m for (h, y), m in sorted(b.bas.items())}, kayitli={f'{h}-{y}': n for (h, y), n in sorted(kendi.items()) if n >= 2}), bilgi
 
 
 def tutarlilik(P, V, H, kat, tohum=5):
@@ -353,7 +357,7 @@ def _turlar(kok):
         gun = os.path.basename(os.path.dirname(f))
         with (gzip.open(f, 'rt', encoding='utf-8') if f.endswith('.gz') else open(f, encoding='utf-8')) as d:
             for r in csv.DictReader(d):
-                if r['durum'] == '200':
+                if r['durum'] == '200' and not (KESIM and r['saat'] > KESIM):
                     T[gun, int(r['hat'])].append(_dk(dt.datetime.strptime(r['saat'], '%Y-%m-%d %H:%M:%S')))
     return {k: sorted(v) for k, v in T.items()}
 
@@ -418,8 +422,9 @@ def sefer_orani(kaynaklar, Y):
 ONCE = (1, 3, 5, 8)          # kalkıştan kaç dakika önce bakılıyor
 
 
-def ilk_durak(kaynaklar, Y, yok, cap=250.0):
+def ilk_durak(kaynaklar, Y, yok, bas=None, cap=250.0):
     """Kalkıştan az önce ilk durakta otobüs duruyorsa sefer yapılıyor mu, durmuyorsa yapılıyor mu?
+    Bekleme yeri her hatta ilk durak değil: bas {(hat, yön): metre} kalkış yerini söyler, ikisinden birinde duran sayılır.
     Duran otobüs servisin cevabında kalır ama kayda satır yazılmaz; bu yüzden her otobüsün son bilinen yeri (en çok 20 dakikalık) sayılır.
     Dönen: {'var': [[sefer, görülen], ...], 'yok': [...]}; sıra ONCE ile aynı"""
     a = json.load(open(os.path.join(KOK, 'uygulama', 'ag.json'), encoding='utf-8'))
@@ -438,7 +443,7 @@ def ilk_durak(kaynaklar, Y, yok, cap=250.0):
                 yol = Y.get((hat, y))
                 if str(y) not in o['y'] or yol is None:
                     continue
-                q0, k0 = yol.P[0], o['k'][str(tar)]
+                Q0, k0 = [yol.P[0]] + ([yol.nokta(bas[hat, y])] if bas and (hat, y) in bas else []), o['k'][str(tar)]
                 for k in _kalkis_ac((o['k']['1'] if k0 == 1 else k0)[y - 1]):
                     ic = [q for q in Q if k - 12 <= q <= k + 15]
                     if len(ic) < 5 or ic[0] > k - 8 or ic[-1] < k + 12 or max(v - u for u, v in zip(ic, ic[1:])) > 5:
@@ -448,7 +453,7 @@ def ilk_durak(kaynaklar, Y, yok, cap=250.0):
                         var = False
                         for L in H[gun, hat]:
                             j = bisect.bisect_right(L, (k - x, 1e9, 1e9)) - 1
-                            var = var or (j >= 0 and L[j][0] >= k - x - 20 and math.hypot(L[j][1] - q0[0], L[j][2] - q0[1]) < cap)
+                            var = var or (j >= 0 and L[j][0] >= k - x - 20 and any(math.hypot(L[j][1] - q[0], L[j][2] - q[1]) < cap for q in Q0))
                         c = C['var' if var else 'yok'][i]
                         c[0] += 1
                         c[1] += gor

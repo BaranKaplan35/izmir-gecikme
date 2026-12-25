@@ -30,7 +30,7 @@ function gozle() {
   for (const q of S.L) {
     if (q.son || q.k > t + 6 * 60e3) continue; const y = A.hatlar[q.h]?.yon[q.y], d = A.desen[y]; if (!d || !(O.C.okundu[q.h] > t - 100e3)) continue; const kal = (q.k - t) / 60e3;
     for (const [ad, a, b] of [['b5', 5.2, 2.5], ['b1', 1.2, -0.6]]) if (q[ad] === undefined && kal <= a && kal > b) { q[ad] = O.C.ilkDurakta(A, y); oldu = true; }
-    if (q.gor) continue; let en = null; for (const o of O.C.hattaki(q.h, q.y)) { if (o.s <= 150 || o.s > q.s + 400) continue; const a = A.sure(d.k, o.s), r = A.pay(d.k, Math.max(20, a)), f = Math.abs(o.t - kat(d.k) * (km + a * Math.exp(r[1]) * 1000) - q.k) / 60e3; if (f < 12 && (!en || f < en.f)) en = { f, o }; }
+    if (q.gor) continue; let en = null; for (const o of O.C.hattaki(q.h, q.y)) { if (o.s <= (A.basla?.(d.k) || 150) || o.s > q.s + 400) continue; const a = A.sure(d.k, o.s), r = A.pay(d.k, Math.max(20, a)), f = Math.abs(o.t - kat(d.k) * (km + a * Math.exp(r[1]) * 1000) - q.k) / 60e3; if (f < 12 && (!en || f < en.f)) en = { f, o }; }
     if (!en || S.L.some(x => x !== q && x.oto === en.o.id && Math.abs(x.k - q.k) < 60 * 60e3)) continue; const yakin = S.L.filter(x => x.h === q.h && x.y === q.y && !x.gor).every(x => Math.abs(x.k - q.k) < 1 || Math.abs(x.k - q.k) > en.f * 60e3); if (!yakin) continue;
     const a = A.sure(d.k, en.o.s), b = A.sure(d.k, q.s), r = A.pay(d.k, Math.max(20, b - a)); Object.assign(q, { gor: t, oto: en.o.id, tah: Math.round(en.o.t + Math.max(0, b - a) * Math.exp(r[1]) * kat(d.k) * 1000) }); oldu = true;
   }

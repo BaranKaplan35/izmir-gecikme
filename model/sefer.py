@@ -3,7 +3,7 @@
 Bir sefer: bir otobüsün bir yönde ilk duraktan son durağa gidişi, (saat, yol boyunca metre) noktaları olarak.
 Uygulamadaki js/hesap.js ile aynı kuralları kullanır; güzergâh ve durak bilgisi uygulama/veri.json dosyasından gelir.
 """
-import csv, glob, gzip, json, math, os, collections
+import bisect, csv, glob, gzip, json, math, os, collections
 import datetime as dt
 
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -45,6 +45,12 @@ class Yol:
             if d < lim:
                 O.append((d, self.C[i] + u * math.sqrt(L)))
         return O
+
+    def nokta(self, s):
+        """Yol boyunca s metredeki nokta"""
+        i = max(0, min(len(self.P) - 2, bisect.bisect_right(self.C, s) - 1))
+        u = max(0.0, min(1.0, (s - self.C[i]) / ((self.C[i + 1] - self.C[i]) or 1)))
+        return self.P[i][0] + (self.P[i + 1][0] - self.P[i][0]) * u, self.P[i][1] + (self.P[i + 1][1] - self.P[i][1]) * u
 
     def yer(self, e, b, onceki=None):
         """Yol boyunca metre. Yol kendine yaklaşıyorsa (Menemen'deki halka gibi) önceki yere göre seçer."""
@@ -97,7 +103,12 @@ def tek_yer(K):
     return O
 
 
+KESIM = os.environ.get('KAYIT_SON')        # "2026-12-25 09:25": geçmişe dönük sınamada bu andan sonraki satırlar hiç okunmaz
+
+
 def oku_satir(T, gun, r):
+    if KESIM and r['saat'] > KESIM:
+        return
     T[gun, int(r['hat']), int(r['otobus'])].append((dt.datetime.strptime(r['saat'], '%Y-%m-%d %H:%M:%S'), 1 if r['yon'] == '1' else 2, float(r['enlem']), float(r['boylam']), r['cok'] == '1'))
 
 
@@ -112,11 +123,10 @@ def kayitlar(kok=None):
     return {k: tek_yer(sorted(v)) for k, v in T.items()}
 
 
-def seferler(kok=None, Y=None, T=None):
-    """[(gün, hat, yön, otobüs, [(saniye damgası, metre)])]; duran, geri giden ve yoldan çıkan kayıtlar ayıklanmış."""
-    Y = Y or yollar()
-    S, bilgi = [], collections.Counter()
-    for (gun, hat, oto), kay in sorted((T if T is not None else kayitlar(kok)).items()):
+def _bol(Y, T, bilgi):
+    """Kayıtları seferlere böler: [(gün, hat, yön, otobüs, [(saniye damgası, metre)])]; başta ve sonda bekleme henüz atılmamış"""
+    S = []
+    for (gun, hat, oto), kay in sorted(T.items()):
         kay.sort()
         par, son = [], None      # son: (saat, metre, yön)
         for t, yon, e, b in kay:
@@ -149,14 +159,54 @@ def seferler(kok=None, Y=None, T=None):
                 t1, m1 = par[sira + 1][1][0]
                 if m1 < 500 and n[-1][1] > uz - 1800 and 0 < t1 - n[-1][0] < 600:
                     n = n + [(t1, uz)]
-            # İlk durakta beklenen süreyi at: kalkış, ilk 150 metredeki son kayıttır
-            i = 0
-            while i + 1 < len(n) and n[i + 1][1] < 150:
-                i += 1
-            n = n[i:]
-            if len(n) >= 3 and n[-1][1] - n[0][1] > 1500:
-                S.append((gun, hat, yon, oto, n))
-                bilgi['sefer'] += 1
+            S.append((gun, hat, yon, oto, n))
+    return S
+
+
+def kalkis_yeri(S, en_az=4):
+    """Otobüs her yerde ilk durakta beklemiyor: bazı hatlarda duraktan 200-500 metre ileride, dönüş yerinde duruyor. Orada geçen süre yolculuk değildir.
+    Seferlerin en az dörtte birinde aynı yerde (150-1000 m arası) üç dakikadan uzun durulmuşsa kalkış yeri orasıdır. Dönen: {(hat, yön): metre}"""
+    N, D = collections.Counter(), collections.defaultdict(list)
+    for _, h, y, _, n in S:
+        if n[-1][1] - n[0][1] < 1500 or n[0][1] > 600:
+            continue
+        N[h, y] += 1
+        i = 0
+        while i < len(n) - 1 and n[i][1] < 1000:
+            j = i
+            while j + 1 < len(n) and n[j + 1][1] - n[i][1] < 80:
+                j += 1
+            if j + 1 < len(n) and n[i][1] >= 100 and n[j + 1][0] - n[i][0] > 240 and n[j + 1][0] - n[j][0] < 420:
+                D[h, y].append(n[j][1])
+                break
+            i = max(i + 1, j)
+    return {a: int(round(min(1000.0, float(sorted(L)[int(len(L) * 0.8)]) + 40))) for a, L in D.items() if len(L) >= en_az and len(L) >= 0.25 * N[a]}
+
+
+def seferler(kok=None, Y=None, T=None, bas=None):
+    """[(gün, hat, yön, otobüs, [(saniye damgası, metre)])]; duran, geri giden ve yoldan çıkan kayıtlar ayıklanmış.
+    bas: {(hat, yön): kalkış yeri}; verilmezse aynı kayıttan bulunur"""
+    Y = Y or yollar()
+    S, bilgi = [], collections.Counter()
+    H = _bol(Y, T if T is not None else kayitlar(kok), bilgi)
+    if bas is None:
+        bas = kalkis_yeri(H)
+    bilgi.bas = bas
+    for gun, hat, yon, oto, n in H:
+        uz, b0 = Y[hat, yon].uz, bas.get((hat, yon), 150)
+        # İlk durakta beklenen süreyi at: kalkış, bekleme yerindeki son kayıttır
+        i = 0
+        while i + 1 < len(n) and n[i + 1][1] < b0:
+            i += 1
+        # Son durağa varınca bekleneni at: son 250 metreye girdikten sonra en çok iki buçuk dakika sayılır
+        z = next((j for j in range(i, len(n)) if n[j][1] > uz - 250), len(n) - 1)
+        g = n[z][0]
+        while z + 1 < len(n) and n[z + 1][0] - g <= 150:
+            z += 1
+        n = n[i:z + 1]
+        if len(n) >= 3 and n[-1][1] - n[0][1] > 1500:
+            S.append((gun, hat, yon, oto, n))
+            bilgi['sefer'] += 1
     return S, bilgi
 
 

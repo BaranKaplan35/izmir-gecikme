@@ -7,9 +7,14 @@ on:
     - cron: '7 * * * *'
     - cron: '37 1-3 * * *'
   workflow_dispatch:
+    inputs:
+      saniye:
+        description: 'En çok kaç saniye kaydedilsin'
+        default: '18600'
 
 permissions:
   contents: write
+  actions: write            # biten iş sıradakini çağırır
 
 concurrency:
   group: konum
@@ -18,7 +23,7 @@ concurrency:
 jobs:
   kaydet:
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 358
     steps:
       - uses: actions/checkout@v5
         with:
@@ -40,7 +45,7 @@ jobs:
           if [ $s -ge 90 ] && [ $s -lt 300 ]; then
             if [ $s -ge 265 ]; then sleep $(( (300 - s) * 60 )); else echo "Gece, otobüs yok."; exit 0; fi
           fi
-          while [ $(( $(date +%s) - basla )) -lt 19200 ]; do
+          while [ $(( $(date +%s) - basla )) -lt ${{ inputs.saniye || 18600 }} ]; do
             s=$(dk); if [ $s -ge 90 ] && [ $s -lt 300 ]; then echo "Gece oldu."; break; fi
             # İlk parça kısa: servis cevap veriyor mu hemen belli olsun
             DAKIKA=${sure:-3} node bot/kaydet.mjs || hata=1; sure=30
@@ -53,3 +58,15 @@ jobs:
             [ -n "$hata" ] && { echo "Servis cevap vermedi."; exit 1; }
           done
           true
+      # GitHub'ın saati bazen saatlerce tetiklemiyor (25 Aralık'ta çevre hatların kaydı 19.16'da durdu, 50 dakika boş kaldı).
+      # Bu yüzden biten iş sıradakini kendisi çağırır. Gece çağırmaz, sabahı saat başlatır.
+      - name: Nöbeti devret
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TZ: Europe/Istanbul
+        run: |
+          s=$(( 10#$(date +%H) * 60 + 10#$(date +%M) ))
+          if [ $s -ge 85 ] && [ $s -lt 300 ]; then echo "Gece."; exit 0; fi
+          [ "${{ job.status }}" = success ] || sleep 420          # servis kapalıysa art arda deneme
+          gh workflow run kaydet.yml --ref main || true

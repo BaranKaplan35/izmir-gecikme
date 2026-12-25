@@ -16,8 +16,9 @@ const ort = L => L.reduce((a, x) => a + x, 0) / L.length, yuv = (x, n = 2) => Ma
 /** Seferin s metresinden geçtiği an (saniye); iki kayıt arası 4 dakikadan açıksa bilinmez */
 export function gecis(n, s) { for (let i = 1; i < n.length; i++) if (n[i - 1][1] <= s && s <= n[i][1] && n[i][1] > n[i - 1][1]) return n[i][0] - n[i - 1][0] > 240 ? null : n[i - 1][0] + (n[i][0] - n[i - 1][0]) * (s - n[i - 1][1]) / (n[i][1] - n[i - 1][1]); return null; }
 
-export function karne(S, model, bas, son, { tohum = 7 } = {}) {
-  const veri = app('veri.json'), A = new Ag(app('ag.json'), veri, model), R = rasgele(tohum), once = S.filter(s => s[4].at(-1)[0] < bas), sonra = S.filter(s => s[4][0][0] >= bas && s[4].at(-1)[0] <= son);
+/** sec: yalnızca bu seferler sınansın (kayıt birden kesildiyse son 75 dakikada başlayanlar dışarıda kalmalı; yoksa yalnızca hızlı biten seferler ölçülür) */
+export function karne(S, model, bas, son, { tohum = 7, sec = null } = {}) {
+  const veri = app('veri.json'), A = new Ag(app('ag.json'), veri, model), R = rasgele(tohum), once = S.filter(s => s[4].at(-1)[0] < bas), sonra = S.filter(s => s[4][0][0] >= bas && s[4].at(-1)[0] <= son && (!sec || sec(s)));
   // Basit yöntemlerin bilgisi de yalnızca önceki kayıtlardan: hattın (yoksa bütün hatların) saniye/metre ve saniye/durak ortalaması
   const H = {}, T = [0, 0, 0], D = {}; for (const [, h, y, , n] of once) { const k = `${h}-${y}`, d = D[k] ||= A.desen[A.hatlar[h]?.yon[y]]; if (!d) continue; const a = n[0], b = n.at(-1), ds = [...d.S].filter(s => s > a[1] && s <= b[1]).length, q = H[k] ||= [0, 0, 0]; [b[0] - a[0], b[1] - a[1], ds].forEach((v, i) => { q[i] += v; T[i] += v; }); }
   const hiz = k => { const q = H[k] || T; return q[0] / q[1]; }, dur = k => { const q = H[k] || T; return q[0] / Math.max(1, q[2]); };

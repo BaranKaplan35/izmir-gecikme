@@ -203,6 +203,88 @@ def kendi_tablo(S, a, on, uz, k=5.0):
     return (T[0] + k * PARCA * on) / (T[1] + k * PARCA)
 
 
+def sefer_disarida(S, Z, Y, kac=5):
+    """Kaydı olan hatlar için: seferler beşe bölünür, her parça öbür dördünden öğrenilenle (hattın kendi seferleri de içinde) tahmin edilir.
+    Döner: tahmin, gerçek (boş yol saniyesi), hat, an, eğitimde kalan kendi sefer sayısı"""
+    kat = np.random.default_rng(7).integers(0, kac, len(S))
+    O = []
+    for f in range(kac):
+        ic = [s for s, k in zip(S, kat) if k != f]
+        if not ic:
+            continue
+        G, say, T = ogren(ic, Z), collections.Counter((s[1], s[2]) for s in ic), {}
+        for s, k in zip(S, kat):
+            a, n = (s[1], s[2]), s[4]
+            if k != f or a not in Z or say[a] < 2:
+                continue
+            if a not in T:
+                T[a] = kendi_tablo(ic, a, tablo(G, Z[a], Y[a].uz), Y[a].uz)
+            for i in range(0, len(n) - 2, 2):
+                if n[-1][1] - n[i][1] > 1500:
+                    O.append((sure(T[a], n[i][1], n[-1][1]), n[-1][0] - n[i][0], a[0], n[i][0], say[a]))
+    return np.array(O).reshape(-1, 5).T
+
+
+SINIF = ((0, 300), (300, 900), (900, 1e9))
+SAATLER = list(range(360, 1501, 60))                         # 06.00-25.00
+
+
+def yuzdelik(v, w, q):
+    i = np.argsort(v)
+    c = np.cumsum(w[i]) / w.sum()
+    return [float(v[i][min(len(v) - 1, int(np.searchsorted(c, x)))]) for x in q]
+
+
+def hat_agirligi(H):
+    """Her hattın ağırlığı eşit: kaydı çok olan hat payı belirlemesin"""
+    say = collections.Counter(H.tolist())
+    return np.array([1.0 / say[h] for h in H.tolist()])
+
+
+def paylar(r, P, w, ek):
+    """Log oranın (gerçek / söylenen) yüzde 10, 50, 90'ı; kısa, orta, uzun yolculuk için ayrı. ek: kayıtta olmayan günlerin getireceği belirsizlik"""
+    O = []
+    for lo, hi in SINIF:
+        m = (P >= lo) & (P < hi)
+        m = m if m.sum() > 60 else np.ones(len(P), bool)
+        a, o, z = yuzdelik(r[m], w[m], (0.1, 0.5, 0.9))
+        O.append([round(v, 4) for v in (o - math.hypot(o - a, ek * 0.8), o, o + math.hypot(z - o, ek))])
+    return O
+
+
+def saatlik_pay(r, P, w, t, H, ek, az=25.0):
+    """Pay günün saatine göre ne kadar genişler: öğlen yol öngörülür, akşam trafiğinde değildir. 1: bütün günün payı.
+    Az seferi olan saat, görülmüş saatlerin en genişine yaklaşır; hiç görülmemiş saat (ilk hafta sonu gibi) onu alır.
+    Döner: {'dk': [...], 'h': {'1': [[alt, üst], ...], '2': [...]}}; 1 hafta içi, 2 hafta sonu"""
+    A = [saat.an(x) for x in t.tolist()]
+    dk, gun = np.array([a for a, _ in A]), np.array([1 if g == 1 else 2 for _, g in A])
+    c = np.where(P < 300, 0, np.where(P < 900, 1, 2))
+    p = np.array(paylar(r, P, w, 0.0))
+    ge = lambda x, e: math.hypot(x, e)
+    alt, ust = p[c, 1] - p[c, 0], p[c, 2] - p[c, 1]
+    e = np.where(r < p[c, 1], (r - p[c, 1]) / alt, (r - p[c, 1]) / ust)          # yolculuğun kendi sınıfına göre: -1 alt sınır, 1 üst sınır
+    oa, ou = float(np.average(alt, weights=w)), float(np.average(ust, weights=w))
+    ham = {}
+    for g in (1, 2):
+        for k in SAATLER:
+            a = np.maximum(0, 1 - np.abs(dk - k) / 75) * (gun == g)
+            sf = len({(h, int(x) // 5400) for h, x, y in zip(H.tolist(), t.tolist(), a.tolist()) if y > 0.2})
+            if a.sum() < 40 or sf < 8:
+                continue
+            q = yuzdelik(e[a > 0], (a * w)[a > 0], (0.1, 0.9))
+            ham[g, k] = (ge(max(0.2, -q[0]) * oa, ek * 0.8) / ge(oa, ek * 0.8), ge(max(0.2, q[1]) * ou, ek) / ge(ou, ek), sf)
+    dolu = [v for v in ham.values() if v[2] >= az] or list(ham.values())
+    en = [max([1.0] + [v[j] for v in dolu]) for j in (0, 1)]
+    O = {}
+    for g in (1, 2):
+        O[str(g)] = []
+        for k in SAATLER:
+            v = ham.get((g, k))
+            u = v[2] / (v[2] + az) if v else 0.0
+            O[str(g)].append([round((v[j] * u if v else 0.0) + en[j] * (1 - u), 3) for j in (0, 1)])
+    return {'dk': SAATLER, 'h': O}
+
+
 def kalanlar(S):
     """Saat çarpanını ölçmek için: ön bilgiyle boş yola çevrilmiş her sefer parçasının, bütün saatlerden öğrenilen yol hızına oranı"""
     Y = ag_yollari()
@@ -251,6 +333,14 @@ def duzeltme(P, V, H, Q, Y, M, T, w=2.0, wt=1.5):
     return C
 
 
+KENDI = 4                                                   # bu kadar kendi seferi olan yön, "kendi kaydı var" sayılır
+
+
+def ek_pay(S):
+    """Kayıtlı gün sayısı azken paya eklenen belirsizlik (log)"""
+    return 0.15 if len({s[0] for s in S}) < 4 else 0.0
+
+
 def butun_hatlar(S, atla=(), K=None):
     """model.json içine giren parça: bütün hatların tabloları ve kaydı olmayan hattın yanılma payı. S boş yol süresine çevrilmiş olmalı."""
     Y = ag_yollari()
@@ -276,18 +366,15 @@ def butun_hatlar(S, atla=(), K=None):
     P = P * np.array([D[h, y] ** (1 - B[h, y][1]) for h, y in zip(H.tolist(), Q.tolist())])
     kat = np.array([saat.carpan(*saat.an(t), M[h, y], K) for t, h, y in zip(A.tolist(), H.tolist(), Q.tolist())])
     r = np.log(np.maximum(15, V) / np.maximum(20, P))
-    # her hattın ağırlığı eşit: kaydı çok olan hat payı belirlemesin
-    w = np.array([1.0 / np.sum(H == h) for h in H])
-    pay = []
-    for lo, hi in ((0, 300), (300, 900), (900, 1e9)):
-        m = (P >= lo) & (P < hi)
-        m = m if m.sum() > 60 else np.ones(len(P), bool)
-        i = np.argsort(r[m])
-        c = np.cumsum(w[m][i]) / w[m].sum()
-        a, o, z = (float(r[m][i][np.searchsorted(c, q)]) for q in (0.1, 0.5, 0.9))
-        # Gündüz kaydı yokken (ilk günler) pay geniş tutulur: saat çarpanının kendisi de tahmin
-        ek = 0.15 if len({s[0] for s in S}) < 4 else 0.0
-        pay.append([round(v, 4) for v in (o - math.hypot(o - a, ek * 0.8), o, o + math.hypot(z - o, ek))])
+    # İlk günlerde pay geniş tutulur: aynı saatin başka bir günde nasıl olacağını kayıtlar henüz bilmiyor
+    ek = ek_pay(S)
+    pay = paylar(r, P, hat_agirligi(H), ek)
+    # Kendi kaydı olan hat: seferleri dışarıda bırakılarak ölçülür, payı daha dardır. Saatin etkisi de buradan (en çok ve en temiz örnek)
+    kP, kV, kH, kA, kN = sefer_disarida(S, Z, Y)
+    m = kN >= KENDI
+    kr, kw = np.log(np.maximum(15, kV) / np.maximum(20, kP)), hat_agirligi(kH)
+    kendiPay = paylar(kr[m], kP[m], kw[m], ek) if m.sum() > 500 else None
+    saatPay = saatlik_pay(kr[m], kP[m], kw[m], kA[m], kH[m], ek) if m.sum() > 500 else None
     hata = {int(h): round(float(np.mean(np.abs(P[H == h] - V[H == h]) * kat[H == h]) / 60), 2) for h in sorted(set(H.tolist()))}
     duzHata = float(np.mean([np.mean(np.abs(duz[H == h] - V[H == h]) * kat[H == h]) / 60 for h in sorted(set(H.tolist()))]))
     from sefer import kayitlar
@@ -295,7 +382,7 @@ def butun_hatlar(S, atla=(), K=None):
     oran, yok = sefer_orani(kay, Y)
     ilk = ilk_durak(kay, Y, yok, b.bas)
     bilgi = dict(ek_sefer=len(E), hat=len({s[1] for s in S}), kare=len(G['kare']), kapsam=round(float(np.mean([q in G['kare'] for a in Y for q in Z[a].kare])), 3), hic_gorulmemis_hat_hata_dk=round(float(np.mean(list(hata.values()))), 2), ortalama_hizla_hata_dk=round(duzHata, 2), hat_hata_dk=hata, tutarlilik=tutarlilik(P, V, H, kat), tarifedeki_sefer=[g[0] for g in oran['genel']], canlida_gorulen=[g[1] for g in oran['genel']], ilk_durakta_bekleyen_varsa=ilk['var'], ilk_durakta_bekleyen_yoksa=ilk['yok'])
-    return dict(genel=O, mer={f'{h}-{y}': int(round(v * 9)) for (h, y), v in M.items() if v >= 0.06}, genelYay=pay, yapilan=oran, ilkDurak=ilk, basla={f'{h}-{y}': m for (h, y), m in sorted(b.bas.items())}, kayitli={f'{h}-{y}': n for (h, y), n in sorted(kendi.items()) if n >= 2}), bilgi
+    return dict(genel=O, mer={f'{h}-{y}': int(round(v * 9)) for (h, y), v in M.items() if v >= 0.06}, genelYay=pay, **(dict(kendiYay=kendiPay, kendiEn=KENDI, yaySaat=saatPay) if kendiPay else {}), yapilan=oran, ilkDurak=ilk, basla={f'{h}-{y}': m for (h, y), m in sorted(b.bas.items())}, kayitli={f'{h}-{y}': n for (h, y), n in sorted(kendi.items()) if n >= 2}), bilgi
 
 
 def tutarlilik(P, V, H, kat, tohum=5):

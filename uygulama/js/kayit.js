@@ -1,6 +1,7 @@
 // "Kayıt" sayfası: ne kadar veri toplandı, model ne kadar isabetli, veriler nereden geliyor.
 const el = (e, o = {}, ...c) => { const d = document.createElement(e); for (const k in o) k === 'class' ? (d.className = o[k]) : d.setAttribute(k, o[k]); d.append(...c.filter(x => x != null)); return d; };
 const nf = new Intl.NumberFormat('tr-TR'), AY = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'], tarih = g => { const [, a, b] = g.split('-').map(Number); return `${b} ${AY[a - 1]}`; };
+import { yayKat, yayAc } from './hesap.js';
 const vir = x => String(x).replace('.', ',');
 export async function kayitKur(kok, { HAM, M }) {
   const al = async a => { try { const r = await fetch(HAM + a, { cache: 'no-cache' }); return r.ok ? await r.json() : null; } catch { return null; } };
@@ -19,6 +20,11 @@ export async function kayitKur(kok, { HAM, M }) {
     kok.append(el('h2', {}, 'Söylediğimiz ihtimal tutuyor mu?'), el('p', {}, sonA ? `Yüzde 80 dediğimiz yolculukların yaklaşık yüzde 80’i gerçekten yetişmeli. Son sınanan model (${tarih(sonK.gun)}, ${sonK.basla}–${sonK.bitis}):` : 'Yüzde 85 dediğimiz yolculukların yaklaşık yüzde 85’i gerçekten yetişmeli. Kaydettiğimiz otobüs seferlerinde baktık:'),
       el('table', { class: 'olcu', style: 'margin-top:12px' }, el('thead', {}, el('tr', {}, el('th', {}, 'Söylenen'), el('th', {}, 'Gerçekleşen'))), el('tbody', {}, ...t.aralik.map(([a, g, n]) => el('tr', {}, el('th', { scope: 'row' }, `Yüzde ${a}`, el('small', { style: 'display:block' }, `${nf.format(n)} deneme`)), el('td', {}, `yüzde ${g}`))))),
       el('p', { class: 'soluk', style: 'margin-top:12px' }, sonA ? `${nf.format(sonA.sefer)} gerçek otobüs, ${nf.format(sonA.hat)} hat. Bir otobüs için yol boyunca birkaç kez tahmin yapılıyor, deneme sayısı bu yüzden seferden çok.` : 'Otobüslerin süresi gerçek, tren saatleri varsayılan. Sınanan hattın kendi kaydı hesapta hiç kullanılmadı.'));
+  }
+  if (M?.yaySaat && M.kendiYay) {
+    const [, P, U] = M.kendiYay, r = P.map((v, j) => v + (U[j] - v) * 2 / 3), aralik = sa => { const q = yayAc(r, yayKat(M, sa * 60, 1)); return [q[0], q[2]].map(v => Math.round(20 * Math.exp(v - q[1]))); };     // 20 dakikalık yol, orta ile uzun sınıfın arasında
+    kok.append(el('h2', {}, 'Öğlen ile akşam aynı değil'), el('p', {}, 'Yolun ne kadar süreceği öğlen daha belli, akşam trafiğinde daha belirsiz. “20 dakika” dediğimiz on yolculuğun sekizinin şu aralıkta bitmesini bekliyoruz. Yetişme ihtimali de o saatin aralığıyla hesaplanıyor:'),
+      el('table', { class: 'olcu', style: 'margin-top:12px' }, el('thead', {}, el('tr', {}, el('th', {}, 'Hafta içi'), el('th', {}, '“20 dakika” dediğimiz'))), el('tbody', {}, ...[8, 12, 18, 22].map(sa => { const [a, z] = aralik(sa); return el('tr', {}, el('th', { scope: 'row' }, `Saat ${String(sa).padStart(2, '0')}.00`), el('td', {}, `${a} ile ${z} dk arası`)); }))));
   }
   const b = s?.butun_ag; if (b?.ilk_durakta_bekleyen_varsa) {
     const top = L => L.reduce((a, x) => a + x, 0), var_ = b.ilk_durakta_bekleyen_varsa[2], yok = b.ilk_durakta_bekleyen_yoksa[2], sat = (ad, [n, g]) => el('tr', {}, el('th', { scope: 'row' }, ad), el('td', {}, n ? `${nf.format(g)} / ${nf.format(n)}` : 'kayıt yok', n ? el('small', { style: 'display:block' }, `yüzde ${Math.round(100 * g / n)}`) : null));

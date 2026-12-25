@@ -1,5 +1,5 @@
 import { $, el, TEL, yazi, bellek, dkYaz, dakika, tl, tarihYaz, UNDE, konumAl, saatEk, ekli } from './ortak.js';
-import { Yol, zaman, saatYaz, trenler, metroAralik, varis, sonHiz, ihtimal, hal, xy, saatCarpan } from './hesap.js';
+import { Yol, zaman, saatYaz, trenler, metroAralik, varis, sonHiz, ihtimal, hal, xy, saatCarpan, yayKat, yayTaban, yayAc } from './hesap.js';
 import { Ag, tabloAc, tarifeGun, TUR } from './ag.js';
 import { Plan, ucretYol } from './plan.js';
 import { Canli } from './canli.js';
@@ -22,8 +22,8 @@ const yol = () => (D.hat ? yolBul(D.hat, D.yon) : null);
 const modBellek = {};
 /** Hattın süre modeli: kendi tablosu varsa o, yoksa bütün ağ için öğrenilen tablo */
 function mod(k) {
-  const z = simdiZ(), f = Math.round(saatCarpan(M, k, z.dk, z.tarife) * (A?.anlikKat?.(k, z.dk * 60) || 1) * 50) / 50, a = `${k}|${f}`; if (modBellek[a]) return modBellek[a];     // tablo boş yol süresi; şu anki saatin çarpanıyla
-  const T = M.tablo[k] || (M.genel?.[k] ? Array.from(tabloAc(M.genel[k])) : [0.16]); return (modBellek[a] = { ...M, ag: M.tablo[k] ? M.ag : null, tablo: { [k]: f === 1 ? T : T.map(v => v * f) }, yayilim: M.tablo[k] ? M.yayilim : M.genelYay || M.yayilim });
+  const z = simdiZ(), can = A?.anlikKat?.(k, z.dk * 60) || 1, f = Math.round(saatCarpan(M, k, z.dk, z.tarife) * can * 50) / 50, h = yayKat(M, z.dk, z.tarife).map(v => Math.round(v * 20) / 20), a = `${k}|${f}|${h}|${Math.round(can * 50)}`; if (modBellek[a]) return modBellek[a];     // tablo boş yol süresi; şu anki saatin çarpanıyla
+  const T = M.tablo[k] || (M.genel?.[k] ? Array.from(tabloAc(M.genel[k])) : [0.16]); return (modBellek[a] = { ...M, ag: M.tablo[k] ? M.ag : null, tablo: { [k]: f === 1 ? T : T.map(v => v * f) }, yayilim: yayTaban(M, k).map(r => yayAc(r, h, Math.log(can))) });
 }
 const kalkis = (h, y, tar) => (V.hat[h] ? V.hat[h].kalkis[tar][y] : A ? A.kalkis(h, y, tar) : []);
 /** Zaman, resmî tatili de bilerek */
@@ -299,7 +299,7 @@ async function basla() {
     fetch('yer.json').then(r => r.json()).then(y => { O.YR = new Yerler(y, A); yerOl(); }).catch(() => {});
   }).catch(e => { console.log('ağ yüklenemedi', e); });
   // Modelin gece eğitilen son hâli
-  fetch(HAM + 'uygulama/model.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).then(async j => { if (!j?.tablo || j.surum === M.surum) return; if (!j.genel) j = { ...j, genel: M.genel, genelYay: M.genelYay, kalkis: M.kalkis, kayitli: M.kayitli, yapilan: M.yapilan, ilkDurak: M.ilkDurak, saat: M.saat, mer: M.mer }; await O.agHazir; M = j; for (const k in modBellek) delete modBellek[k]; A = new Ag(A.ham, V, M); P = new Plan(A); A.anlikKoy?.(O.trafik); O.A = A; O.P = P; if (O.YR) O.YR.A = A; P.ayar({ enCok: bellek.oku().yolculuk?.yuru || 12, ozel: bellek.oku().ozel || {} }); YOL.hesapla(); }).catch(() => {});
+  fetch(HAM + 'uygulama/model.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).then(async j => { if (!j?.tablo || j.surum === M.surum) return; if (!j.genel) j = { ...j, genel: M.genel, genelYay: M.genelYay, kendiYay: M.kendiYay, kendiEn: M.kendiEn, yaySaat: M.yaySaat, kalkis: M.kalkis, kayitli: M.kayitli, yapilan: M.yapilan, ilkDurak: M.ilkDurak, saat: M.saat, mer: M.mer }; await O.agHazir; M = j; for (const k in modBellek) delete modBellek[k]; A = new Ag(A.ham, V, M); P = new Plan(A); A.anlikKoy?.(O.trafik); O.A = A; O.P = P; if (O.YR) O.YR.A = A; P.ayar({ enCok: bellek.oku().yolculuk?.yuru || 12, ozel: bellek.oku().ozel || {} }); YOL.hesapla(); }).catch(() => {});
   // Canlı trafik: iki kayıt botu yarım saatte bir yazar (model/anlik.py). Uygulama açıkken on dakikada bir bakılır.
   const trafikOku = async () => { if (document.hidden) return; const L = await Promise.all(['kayit2', 'kayit3'].map(d => fetch(HAM.replace('/main/', `/${d}/`) + 'anlik.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null))); if (!L.some(Boolean)) return; O.trafik = L; await O.agHazir; A.anlikKoy?.(L); for (const k in modBellek) delete modBellek[k]; YOL.hesapla(); };
   setTimeout(trafikOku, 1500); setInterval(trafikOku, 600e3); document.addEventListener('visibilitychange', () => { if (!document.hidden && A?.anlik && Date.now() / 1000 - A.anlik.t > 1200) trafikOku(); });

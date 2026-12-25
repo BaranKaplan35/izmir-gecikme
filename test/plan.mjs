@@ -8,6 +8,7 @@ const sik = []; for (let i = 0; i < A.n; i++) { let k = 0; for (const [p] of A.g
 const yer = () => ({ dugum: [r() < 0.6 ? sec(sik) : Math.floor(r() * A.n)] });
 
 /* --- 1. Bağımsız arama: düğüm-zaman üzerinde Dijkstra (tur sınırı yok) --- */
+const genis = (p, k, tar) => { const Q = A.model.yaySaat, L = Q.h[tar === 1 ? '1' : '2'], x = k / 60, d = A.desen[p], n = d.G.length - 1; let v = L[0][1]; for (let i = 0; i + 1 < Q.dk.length; i++) if (x >= Q.dk[i]) v = L[i][1] + (L[i + 1][1] - L[i][1]) * Math.min(1, (x - Q.dk[i]) / (Q.dk[i + 1] - Q.dk[i])); return 1 + (v - 1) * (1 - d.M[n] / d.G[n]); };     // akşam trafiğinde güvenli varış daha geç
 function yavas(bas, hed, tar) {
   const G = P.gorunum(tar, false, true), d = new Float64Array(A.n).fill(Infinity), yur = new Uint8Array(A.n), H = []; let en = Infinity;
   const it = (t, i, y) => { H.push([t, i, y]); let k = H.length - 1; while (k) { const u = (k - 1) >> 1; if (H[u][0] <= H[k][0]) break; [H[u], H[k]] = [H[k], H[u]]; k = u; } }, cek = () => { const a = H[0], z = H.pop(); if (H.length) { H[0] = z; let k = 0; for (;;) { let m = 2 * k + 1; if (m >= H.length) break; if (m + 1 < H.length && H[m + 1][0] < H[m][0]) m++; if (H[k][0] <= H[m][0]) break; [H[k], H[m]] = [H[m], H[k]]; k = m; } } return a; };
@@ -18,7 +19,7 @@ function yavas(bas, hed, tar) {
     if (arac) { if (hed.has(i)) en = Math.min(en, t + hed.get(i)); const K = P.komsu(i); for (let q = 0; q < K.length; q += 2) { const u = t + K[q + 1] * 1.13; if (u < d[K[q]]) { d[K[q]] = u; it(u, K[q], 0); } } if (t < d[i]) d[i] = t; else if (t > d[i]) continue; }
     for (const [p, j] of A.gecen(i)) {
       const g = G.desen[p], N = g.N; let f = null;
-      if (g.tip === 'oto') { const f0 = k => A.carpan(A.desen[p].k, k, tar), k = [...g.K].filter(k => k + f0(k) * g.bin[j] >= t + 59).sort((a, b) => a - b)[0]; if (k !== undefined) f = q => k + f0(k) * g.var[q]; }
+      if (g.tip === 'oto') { const f0 = k => A.carpan(A.desen[p].k, k, tar), k = [...g.K].filter(k => k + f0(k) * g.bin[j] >= t + 59).sort((a, b) => a - b)[0]; if (k !== undefined) f = q => k + f0(k) * genis(p, k, tar) * g.var[q]; }
       else if (g.tip === 'tren') { const T = g.T.filter(x => x.k[j] >= t + 59).sort((a, b) => a.k[j] - b.k[j])[0]; if (T) f = q => T.v[q]; }
       else { const b = g.taban(t - g.R[j]); if (b < Infinity) f = q => b + g.R[q]; }
       if (f) for (let q = j + 1; q < N.length; q++) { if (g.tip === 'oto' && g.S[q] - g.S[j] < 500) continue; const u = f(q); if (u < dA[N[q]]) { dA[N[q]] = u; it(u, N[q], 1); } }

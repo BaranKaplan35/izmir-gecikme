@@ -1,6 +1,6 @@
 // Bütün ağ: İzmir'deki her durak, her otobüs hattı, İZBAN, metro, tramvay ve vapur.
 // ag.json'u açar, durak arar, yakındakini bulur, planlayıcının (plan.js) kullanacağı düzeni kurar. Arayüzden bağımsızdır, Node ile de çalışır.
-import { xy, Yol, saatCarpan, zaman } from './hesap.js';
+import { xy, Yol, saatCarpan, zaman, yayKat, yayTaban, yayAc } from './hesap.js';
 
 export const TUR = { durak: 0, izban: 1, metro: 2, tramvay: 3, vapur: 4 };
 const TURAD = ['', ' İZBAN', ' metro', ' tramvay', ' iskelesi'];
@@ -57,10 +57,10 @@ export class Ag {
 
   /* ---------- Süreler ---------- */
   tablo(k) { const m = this.model, B = this.tabloBellek || (this.tabloBellek = {}); return B[k] || (B[k] = m.tablo?.[k] ? Float32Array.from(m.tablo[k]) : m.genel?.[k] ? tabloAc(m.genel[k]) : Float32Array.of(0.16)); }
-  /** Yanılma payı: log oranın yüzde 10, 50, 90'ı; kendi kaydı çok olan dört hat ile öbürleri ayrı. Ara değerlere yumuşak geçer. */
-  pay(k, t) {
-    const m = this.model, P = m.tablo?.[k] ? m.yayilim : m.genelYay || [[-0.14, 0.06, 0.3], [-0.16, 0.06, 0.28], [-0.16, 0.06, 0.28]], M = [150, 600, 1500], w = t <= 150 ? 0 : t >= 1500 ? 2 : t < 600 ? (t - 150) / 450 : 1 + (t - 600) / 900, i = Math.min(1, Math.floor(w)), u = w - i;
-    return P[i].map((v, j) => v + (P[i + 1][j] - v) * u);
+  /** Yanılma payı: log oranın yüzde 10, 50, 90'ı. Ara değerlere yumuşak geçer. sn, tar: günün saniyesi ve gün türü; verilirse o saatin payı, verilmezse bütün günün. baskaGun: canlı trafik karışmaz */
+  pay(k, t, sn, tar, baskaGun = false) {
+    const P = yayTaban(this.model, k) || [[-0.14, 0.06, 0.3], [-0.16, 0.06, 0.28], [-0.16, 0.06, 0.28]], M = [150, 600, 1500], w = t <= 150 ? 0 : t >= 1500 ? 2 : t < 600 ? (t - 150) / 450 : 1 + (t - 600) / 900, i = Math.min(1, Math.floor(w)), u = w - i;
+    const r = P[i].map((v, j) => v + (P[i + 1][j] - v) * u); return sn === undefined ? r : yayAc(r, yayKat(this.model, sn / 60, tar), baskaGun || !this.anlik ? 0 : Math.log(this.anlikKat(k, sn)) * Math.min(1, t / 900));
   }
   /**
    * Tarifedeki seferin gelme ihtimali. Kayıtlardan: o hattın o saatlerdeki seferlerinin kaçı canlı veride görüldü (model/genel.py sefer_orani).

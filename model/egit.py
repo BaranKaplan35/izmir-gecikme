@@ -156,6 +156,11 @@ def yayilim(B, G):
     return s
 
 
+def genislet(p, ek):
+    """Kayıt birkaç günlükken pay genişler (genel.ek_pay)"""
+    return [[o - np.hypot(o - a, ek * 0.8), o, o + np.hypot(z - o, ek)] for a, o, z in p] if ek else p
+
+
 def yay(s, B):
     s = np.array(s)
     k = np.where(B < 300, 0, np.where(B < 900, 1, 2))
@@ -209,7 +214,7 @@ if __name__ == '__main__':
     # Son model: bütün veriyle
     T = tablo(S, Y)
     X, B, G, K, A, _ = ornekler(S, Y, T)
-    m = {'surum': son['tarih'], 'parca': PARCA, 'saat': KAT, 'tablo': {f'{h}-{y}': [round(float(v), 4) for v in T[h, y]] for h, y in YONLER}, 'yayilim': yayilim(np.concatenate(top['B']), np.concatenate(top['G'])),   # yanılma payı görülmemiş seferlerden
+    m = {'surum': son['tarih'], 'parca': PARCA, 'saat': KAT, 'tablo': {f'{h}-{y}': [round(float(v), 4) for v in T[h, y]] for h, y in YONLER}, 'yayilim': genislet(yayilim(np.concatenate(top['B']), np.concatenate(top['G'])), genel.ek_pay(S)),   # yanılma payı görülmemiş seferlerden
          'ag': None, 'bilgi': {k: son[k] for k in ('tarih', 'gun', 'sefer', 'konum', 'kullanilan')}}
     if ag_iyi:
         W = egit(X, B, G, tur=4000)

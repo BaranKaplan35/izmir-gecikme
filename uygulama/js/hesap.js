@@ -10,6 +10,15 @@ export function saatCarpan(M, k, dk, tar) {
   const Q = M?.saat?.[tar]; if (!Q) return 1; const D = Q.dk; let i = 0; while (i < D.length - 2 && dk > D[i + 1]) i++;
   const u = Math.max(0, Math.min(1, (dk - D[i]) / (D[i + 1] - D[i]))), ara = L => L[i] + (L[i + 1] - L[i]) * u, c = ara(Q.c); return c + (ara(Q.m) - c) * (M.mer?.[k] || 0) / 9;
 }
+/** Yanılma payı günün saatine göre ne kadar geniş: [alt, üst]; 1 bütün günün payı (model/genel.py saatlik_pay). Öğlen dar, akşam trafiğinde geniş */
+export function yayKat(M, dk, tar) {
+  const Q = M?.yaySaat; if (!Q || !(dk >= 0)) return [1, 1]; const D = Q.dk, L = Q.h[tar === 1 ? 1 : 2]; let i = 0; while (i < D.length - 2 && dk > D[i + 1]) i++;
+  const u = Math.max(0, Math.min(1, (dk - D[i]) / (D[i + 1] - D[i]))); return [0, 1].map(j => L[i][j] + (L[i + 1][j] - L[i][j]) * u);
+}
+/** Hattın bütün güne ait payı: kendi tablosu olan dört hat, kendi kaydı olanlar, hiç kaydı olmayanlar ayrı */
+export const yayTaban = (M, k) => (M.tablo?.[k] ? M.yayilim : (M.kendiYay && (M.kayitli?.[k] || 0) >= M.kendiEn && M.kendiYay) || M.genelYay || M.yayilim);
+/** h: saatin genişliği. la: canlı trafik düzeltmesinin logaritması; yol sıkışık deniyorsa her an açılabilir, erken sınır düzeltmenin yarısını almaz; açık deniyorsa geç sınır almaz */
+export const yayAc = (r, h, la = 0) => [r[1] - (r[1] - r[0]) * h[0] - Math.max(0, la) / 2, r[1], r[1] + (r[2] - r[1]) * h[1] + Math.max(0, -la) / 2];
 export function zaman(t = Date.now()) {
   const d = new Date(t + 3 * 3600e3);
   let dk = d.getUTCHours() * 60 + d.getUTCMinutes() + d.getUTCSeconds() / 60, g = d.getUTCDay();

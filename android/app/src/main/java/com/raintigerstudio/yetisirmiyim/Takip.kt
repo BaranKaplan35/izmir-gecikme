@@ -22,6 +22,7 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.SystemClock
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -43,6 +44,7 @@ class Takip : Service(), LocationListener {
     private var cik: CikIstek? = null
     private var cikici: Cikici? = null
     private var devam: JSONObject? = null                // otobüse binince izlenecek iniş
+    private var cikten = false                           // bu izleme çıkma uyarısından mı doğdu
     private lateinit var veri: Veri
     private lateinit var model: Model
     private var arka = false                             // alarmla açıldı: telefonun konumuna izin yok
@@ -60,7 +62,8 @@ class Takip : Service(), LocationListener {
         if (i?.action == BITIR || j == null) { on(); kapat(); return START_NOT_STICKY }
         temizle()
         val o = JSONObject(j)
-        if (o.optString("mod") == "cik") { cik = CikIstek(o); istek = null; devam = o.optJSONObject("devam") } else { istek = Istek(o); cik = null; devam = null }
+        cikten = o.optString("mod") == "cik"
+        if (cikten) { cik = CikIstek(o); istek = null; devam = o.optJSONObject("devam") } else { istek = Istek(o); cik = null; devam = null }
         cikici = null
         kanallar()
         on()
@@ -233,7 +236,7 @@ class Takip : Service(), LocationListener {
         }
     }
 
-    private fun kapat() { temizle(); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
+    private fun kapat() { if (cikten) Kurulu.sil(this); temizle(); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
 
     private fun temizle() {
         bitti = true
@@ -263,6 +266,8 @@ class Takip : Service(), LocationListener {
     companion object {
         /** Ekranın sorduğu durum: takip varsa isteğin kendisi, yoksa boş */
         @Volatile var durum = ""
+        /** Son başlatma isteği; servis ayağa kalkana kadar ikinci kez istenmesin */
+        @Volatile var sonBaslat = -60_000L
             private set
         private const val ISTEK = "istek"
         private const val BITIR = "bitir"
@@ -276,7 +281,7 @@ class Takip : Service(), LocationListener {
         /** Yalnızca öykünücüdeki denemede doldurulur: belediyenin yerine geçen sahte servis */
         @Volatile var SERVIS = ""
 
-        fun baslat(c: Context, istek: String, arka: Boolean = false) { c.startForegroundService(Intent(c, Takip::class.java).putExtra(ISTEK, istek).putExtra(ARKA, arka)) }
-        fun bitir(c: Context) { c.stopService(Intent(c, Takip::class.java)) }
+        fun baslat(c: Context, istek: String, arka: Boolean = false) { sonBaslat = SystemClock.elapsedRealtime(); c.startForegroundService(Intent(c, Takip::class.java).putExtra(ISTEK, istek).putExtra(ARKA, arka)) }
+        fun bitir(c: Context) { sonBaslat = -60_000L; c.stopService(Intent(c, Takip::class.java)) }
     }
 }

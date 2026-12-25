@@ -155,6 +155,7 @@ class AnaEkran : Activity() {
 
     /* ---- Takip ---- */
     private fun takipIste(j: String) {
+        Kurulu.yakiniSil(this)
         val eksik = ArrayList<String>()
         if (Build.VERSION.SDK_INT >= 33 && !izinVar(permission.POST_NOTIFICATIONS)) eksik += permission.POST_NOTIFICATIONS
         if (!izinVar(permission.ACCESS_FINE_LOCATION)) { eksik += permission.ACCESS_FINE_LOCATION; eksik += permission.ACCESS_COARSE_LOCATION }

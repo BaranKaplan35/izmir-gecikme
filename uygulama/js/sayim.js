@@ -17,7 +17,8 @@ export function izlenecek() { if (!S || !O?.A) return []; const t = Date.now(), 
 
 /** Duraktan geçen seferler, tarifeye göre; listede olmayanlar eklenir */
 function ekle() {
-  const A = O.A, t = Date.now(), z = zaman(t), bas = t - z.dk * 60e3, tar = tarifeGun(bas + 12 * 3600e3), var_ = new Set(S.L.map(q => `${q.h}-${q.y}-${q.k}`)); sonEk = t;
+  // Gece yarısı tam dakikaya yuvarlanır: salise farkı aynı seferi her dakika yeniden listeye ekletiyordu
+  const A = O.A, t = Date.now(), z = zaman(t), bas = Math.round((t - z.dk * 60e3) / 60e3) * 60e3, tar = tarifeGun(bas + 12 * 3600e3), var_ = new Set(S.L.map(q => `${q.h}-${q.y}-${q.k}`)); sonEk = t;
   for (const kod of S.kod) { const i = A.sira.get(kod); if (i === undefined) continue; for (const [p, j] of A.gecen(i)) {
     const d = A.desen[p]; if (d.tip !== 'oto' || j === d.N.length - 1) continue;
     for (const K of d.K[tar]) { const k = Math.round(bas + K * 1000), v = Math.round(k + A.carpan(d.k, K, tar) * d.M[j] * 1000); if (v < S.id - 60e3 || v > t + 45 * 60e3 || var_.has(`${d.hat}-${d.yon}-${k}`)) continue; var_.add(`${d.hat}-${d.yon}-${k}`); S.L.push({ h: d.hat, y: d.yon, k, v, s: Math.round(d.S[j]), ad: A.yonAd(d.hat, d.yon) || d.son }); }

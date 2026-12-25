@@ -1,0 +1,38 @@
+02:49:27 tamam telefonun saati ayarlandı 12.05.00
+02:49:29 kurulum Performing Streamed Install
+Success
+02:49:30 açılış TotalTime: 1479
+02:49:36 sürüm 8 0.4.3 boşluk 24,48,0 servis http://10.0.2.2:8787 ekran 412x915 ua Mozilla/5.0 (Linux; Android 11; sdk_gphone_x86_64 Build/RSR1.240422.006; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/83.0.4103.106 Mobile Safari/537.36
+02:49:36 ağ yüklenme 6888 ms, düğüm 12039
+02:49:44 klavye boşluğu 24,48,282 sonuç 6 Kubilay Semt, Konak. Durağa 2 dk
+02:49:47 tamam aramadan geri dönüyor 
+02:49:54 plan 17 dk sonra çık | Yani 12.22’de. 868 12.33’te Mustafa Fehmi Kubilay durağında. 13.12’de Aliağa İZBAN’dasın, 48 dakika erken. Böyle 10 seferin 8’inde yetişilir.
+02:49:54 hesap süresi, ilk cevap/tamamı (ms) 0/53 5/24 24/116
+02:50:02 tamam haritadan geri dönüyor 
+02:50:10 durak panosu 648, Menemen Aktarma yönü, 0 dakika, canlı / 747, Emiralem yönü, 1 dakika, canlı / 749, Ulukent yönü, 2 dakika, canlı / 748, Ulukent yönü, 8 dakika, canlı / 748, Menemen yönü, 11 dakika, canlı
+02:50:16 868 Yetişirsin | 12.09 gibi perondasın, 12.25 Aliağa trenine 15 dakika var.
+02:50:29 durum {"mod":"cik","ad":"868","cikDk":742.9666666666667,"bildirim":true} | ekranda 12.22’de çıkış için kurulu. Otobüs erken ya da geç gelirse saati ben kaydırırım, binince de ineceğin durağı haber veririm.
+02:50:29 tamam çıkma takibi ön planda 
+02:50:29 bildirim 12.22 çıkış, 17 dk kaldı | Aliağa İZBAN varışın 13.12. || Serial console enabled | Performance is impacted. To disable, check bootloader.
+02:50:30 ekran kapandı mWakefulness=Asleep
+02:50:30 saat 12.13.22
+02:50:35 tamam on dakika kala haber geldi 10 dakika sonra çık | 12.22 çıkışına hazırlan. || 12.22 çıkış, 10 dk kaldı | Aliağa İZBAN varışın 13.12. || Serial console enabled | Performance is impacted. To disable, check bootloader.
+02:50:35 saat 12.21.34
+02:51:35 tamam "Şimdi çık" ekran kapalıyken geldi 12.22.34 10 dakika sonra çık | 12.22 çıkışına hazırlan. || Şimdi çık | 868 ilk durakta bekliyor. Aliağa İZBAN varışın 13.12. || 868 10 dk sonra durakta | Mustafa Fehmi Kubilay durağına yürü. 868 ilk durakta bekliyor. || Şimdi çık | 868 ilk durakta bekliyor. Mustafa Fehmi Kubilay durağında 12.33 gibi.
+02:51:42 saat 12.32.28
+02:51:57 tamam otobüse binince iniş takibine geçti 12.32.43 İnmeye hazırlan: Menemen Stadı | 12.51 Aliağa trenine 13 dk payın var. || 10 dakika sonra çık | 12.22 çıkışına hazırlan. || Yetişirsin | Menemen Stadı durağındasın. 12.51 Aliağa trenine 13 dk payın var. || Serial console enabled | Performance is impacted. To disable, check bootloader.
+02:51:57 tamam "İnmeye hazırlan" geldi 12.32.43 İnmeye hazırlan: Menemen Stadı | 12.51 Aliağa trenine 13 dk payın var. || 10 dakika sonra çık | 12.22 çıkışına hazırlan. || Yetişirsin | Menemen Stadı durağındasın. 12.51 Aliağa trenine 13 dk payın var. || Serial console enabled | Performance is impacted. To disable, check bootloader.
+02:52:07 tamam takip kendiliğinden kapandı 
+02:52:21 19.00 planı 17.38’de çık | 868 17.48’de Mustafa Fehmi Kubilay durağında. 18.50’de Aliağa İZBAN’dasın, 10 dakika erken. Böyle 10 seferin 8’inde yetişilir.
+02:52:23 kurulu {"mod":"cik","cikDk":1058.5333333333333,"bekliyor":true}
+02:52:23 tamam alarm kuruldu, servis henüz çalışmıyor 
+02:52:27 uygulama kapalı true
+02:52:27 saat 16.58.24
+02:52:37 tamam alarm uygulama kapalıyken takibi başlattı 17.38 çıkış | 868, Mustafa Fehmi Kubilay || Serial console enabled | Performance is impacted. To disable, check bootloader.
+02:52:39 tamam süreç öldürüldü 
+02:52:39 saat 17.34.29
+02:52:43 tamam öldürülen izleme kendiliğinden sürdü 17.38 çıkış | 868, Mustafa Fehmi Kubilay || Serial console enabled | Performance is impacted. To disable, check bootloader.
+02:52:43 saat 17.37.20
+02:53:28 tamam sonra "Şimdi çık" geldi Şimdi çık | Mustafa Fehmi Kubilay durağında 17.48 gibi. || 1 dakika sonra çık | 17.38 çıkışına hazırlan. || 868 11 dk sonra durakta | Mustafa Fehmi Kubilay durağına yürü. || Serial console enabled | Performance is impacted. To disable, check bootloader.
+02:53:56 tamam çökme yok 
+02:53:56 hepsi tamam

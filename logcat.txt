@@ -1,0 +1,472 @@
+12-26 02:49:05.233 D/AndroidRuntime(  286): >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<
+12-26 02:49:05.268 I/AndroidRuntime(  286): Using default boot image
+12-26 02:49:05.268 I/AndroidRuntime(  286): Leaving lock profiling enabled
+12-26 02:49:05.400 D/AndroidRuntime(  287): >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<
+12-26 02:49:05.421 I/AndroidRuntime(  287): Using default boot image
+12-26 02:49:05.421 I/AndroidRuntime(  287): Leaving lock profiling enabled
+12-26 02:49:06.950 I/SystemConfig(  491): Reading permissions from /system/etc/permissions/android.software.webview.xml
+12-26 02:49:08.539 I/PackageManager(  491): /product/overlay/GoogleWebViewOverlay.apk changed; collecting certs
+12-26 02:49:08.795 I/PackageManager(  491): /product/app/WebViewGoogle changed; collecting certs
+12-26 02:49:09.148 I/SystemServerTiming(  491): StartWebViewUpdateService
+12-26 02:49:09.148 I/SystemServiceManager(  491): Starting com.android.server.webkit.WebViewUpdateService
+12-26 02:49:09.149 D/SystemServerTiming(  491): StartWebViewUpdateService took to complete: 0ms
+12-26 02:49:09.253 I/SystemServerTiming(  491): StartAlarmManagerService
+12-26 02:49:09.254 D/AlarmManagerService(  491): Kernel timezone updated to 0 minutes west of GMT
+12-26 02:49:09.255 D/SystemServerTiming(  491): StartAlarmManagerService took to complete: 2ms
+12-26 02:49:10.204 I/SystemServerTiming(  491): OnBootPhase_480_com.android.server.webkit.WebViewUpdateService
+12-26 02:49:10.204 D/SystemServerTiming(  491): OnBootPhase_480_com.android.server.webkit.WebViewUpdateService took to complete: 0ms
+12-26 02:49:10.204 I/SystemServerTiming(  491): OnBootPhase_480_com.android.server.AlarmManagerService
+12-26 02:49:10.204 D/SystemServerTiming(  491): OnBootPhase_480_com.android.server.AlarmManagerService took to complete: 0ms
+12-26 02:49:10.215 I/SystemServerTiming(  491): OnBootPhase_500_com.android.server.webkit.WebViewUpdateService
+12-26 02:49:10.215 D/SystemServerTiming(  491): OnBootPhase_500_com.android.server.webkit.WebViewUpdateService took to complete: 0ms
+12-26 02:49:10.216 I/SystemServerTiming(  491): OnBootPhase_500_com.android.server.AlarmManagerService
+12-26 02:49:10.216 D/SystemServerTiming(  491): OnBootPhase_500_com.android.server.AlarmManagerService took to complete: 0ms
+12-26 02:49:10.397 I/SystemServerTiming(  491): OnBootPhase_520_com.android.server.webkit.WebViewUpdateService
+12-26 02:49:10.397 D/SystemServerTiming(  491): OnBootPhase_520_com.android.server.webkit.WebViewUpdateService took to complete: 0ms
+12-26 02:49:10.397 I/SystemServerTiming(  491): OnBootPhase_520_com.android.server.AlarmManagerService
+12-26 02:49:10.397 D/SystemServerTiming(  491): OnBootPhase_520_com.android.server.AlarmManagerService took to complete: 0ms
+12-26 02:49:10.406 I/SystemServerTiming(  491): OnBootPhase_550_com.android.server.webkit.WebViewUpdateService
+12-26 02:49:10.406 D/SystemServerTiming(  491): OnBootPhase_550_com.android.server.webkit.WebViewUpdateService took to complete: 0ms
+12-26 02:49:10.406 I/SystemServerTiming(  491): OnBootPhase_550_com.android.server.AlarmManagerService
+12-26 02:49:10.406 D/SystemServerTiming(  491): OnBootPhase_550_com.android.server.AlarmManagerService took to complete: 0ms
+12-26 02:49:10.521 W/AlarmManager(  694): Unrecognized alarm listener com.android.systemui.keyguard.-$$Lambda$KeyguardSliceProvider$IhzByd8TsqFuOrSyuGurVskyPLo@d327a5a
+12-26 02:49:10.542 I/SystemServerTimingAsync(  491): InitThreadPoolExec:WebViewFactoryPreparation
+12-26 02:49:10.542 D/SystemServerInitThreadPool(  491): Started executing WebViewFactoryPreparation
+12-26 02:49:10.542 I/SystemServer(  491): WebViewFactoryPreparation
+12-26 02:49:10.542 I/SystemServerTimingAsync(  491): WebViewFactoryPreparation
+12-26 02:49:10.542 I/WebViewUpdateServiceImpl(  491): One-time migration: enabling com.google.android.webview
+12-26 02:49:10.546 D/SystemServerTimingAsync(  491): WebViewFactoryPreparation took to complete: 4ms
+12-26 02:49:10.546 D/SystemServerInitThreadPool(  491): Finished executing WebViewFactoryPreparation
+12-26 02:49:10.546 D/SystemServerTimingAsync(  491): InitThreadPoolExec:WebViewFactoryPreparation took to complete: 4ms
+12-26 02:49:10.604 I/ActivityManager(  491): Start proc 839:WebViewLoader-x86/1037 [android.webkit.WebViewLibraryLoader$RelroFileCreator] for null
+12-26 02:49:10.605 W/WebViewLoader-(  839): Unexpected CPU variant for X86 using defaults: x86_64
+12-26 02:49:10.608 I/ActivityManager(  491): Start proc 848:WebViewLoader-x86_64/1037 [android.webkit.WebViewLibraryLoader$RelroFileCreator] for null
+12-26 02:49:10.618 W/WebViewLoader-(  848): Unexpected CPU variant for X86 using defaults: x86_64
+12-26 02:49:10.629 D/NavigationModeController(  694):     /product/overlay/GoogleWebViewOverlay.apk
+12-26 02:49:10.638 V/WebViewLibraryLoader(  839): RelroFileCreator (64bit = false), package: com.google.android.webview library: libmonochrome.so
+12-26 02:49:10.640 V/WebViewLibraryLoader(  848): RelroFileCreator (64bit = true), package: com.google.android.webview library: libmonochrome.so
+12-26 02:49:10.641 I/WebViewLoader-(  848): The ClassLoaderContext is a special shared library.
+12-26 02:49:10.642 I/WebViewLoader-(  839): The ClassLoaderContext is a special shared library.
+12-26 02:49:10.642 D/nativeloader(  848): classloader namespace configured for unbundled product apk. library_path=/product/app/WebViewGoogle/lib/x86_64:/product/app/WebViewGoogle/WebViewGoogle.apk!/lib/x86_64:/product/app/TrichromeLibrary/TrichromeLibrary.apk!/lib/x86_64:/product/lib64:/system/product/lib64
+12-26 02:49:10.643 D/nativeloader(  839): classloader namespace configured for unbundled product apk. library_path=/product/app/WebViewGoogle/lib/x86:/product/app/WebViewGoogle/WebViewGoogle.apk!/lib/x86:/product/app/TrichromeLibrary/TrichromeLibrary.apk!/lib/x86:/product/lib:/system/product/lib
+12-26 02:49:10.644 I/WebViewLoader-(  839): The ClassLoaderContext is a special shared library.
+12-26 02:49:10.644 I/WebViewLoader-(  848): The ClassLoaderContext is a special shared library.
+12-26 02:49:10.644 D/nativeloader(  839): classloader namespace configured for unbundled product apk. library_path=/product/app/WebViewGoogle/lib/x86:/product/app/WebViewGoogle/WebViewGoogle.apk!/lib/x86:/product/app/TrichromeLibrary/TrichromeLibrary.apk!/lib/x86:/product/lib:/system/product/lib
+12-26 02:49:10.644 D/nativeloader(  848): classloader namespace configured for unbundled product apk. library_path=/product/app/WebViewGoogle/lib/x86_64:/product/app/WebViewGoogle/WebViewGoogle.apk!/lib/x86_64:/product/app/TrichromeLibrary/TrichromeLibrary.apk!/lib/x86_64:/product/lib64:/system/product/lib64
+12-26 02:49:10.654 I/SystemServerTiming(  491): OnBootPhase_600_com.android.server.webkit.WebViewUpdateService
+12-26 02:49:10.654 D/SystemServerTiming(  491): OnBootPhase_600_com.android.server.webkit.WebViewUpdateService took to complete: 0ms
+12-26 02:49:10.654 I/SystemServerTiming(  491): OnBootPhase_600_com.android.server.AlarmManagerService
+12-26 02:49:10.654 D/SystemServerTiming(  491): OnBootPhase_600_com.android.server.AlarmManagerService took to complete: 0ms
+12-26 02:49:10.660 I/WebViewLoader-(  839): System.exit called, status: 0
+12-26 02:49:10.660 I/AndroidRuntime(  839): VM exiting with result code 0, cleanup skipped.
+12-26 02:49:10.664 I/WebViewLoader-(  848): System.exit called, status: 0
+12-26 02:49:10.664 I/AndroidRuntime(  848): VM exiting with result code 0, cleanup skipped.
+12-26 02:49:10.664 I/ActivityManager(  491): Process WebViewLoader-x86 (pid 839) has died: psvc PER 
+12-26 02:49:10.675 I/WebViewZygoteInit(  892): Starting WebViewZygoteInit
+12-26 02:49:10.683 I/ActivityManager(  491): Process WebViewLoader-x86_64 (pid 848) has died: psvc PER 
+12-26 02:49:10.722 W/AlarmManager(  491): Unrecognized alarm listener com.android.server.stats.StatsCompanionService$AnomalyAlarmListener@1166a5d
+12-26 02:49:10.722 W/AlarmManager(  491): Unrecognized alarm listener com.android.server.stats.StatsCompanionService$PullingAlarmListener@be1cfd2
+12-26 02:49:10.722 W/AlarmManager(  491): Unrecognized alarm listener com.android.server.stats.StatsCompanionService$PeriodicAlarmListener@ae3a8a3
+12-26 02:49:10.724 I/WebViewZygoteInit(  892): Beginning application preload for com.google.android.webview
+12-26 02:49:10.725 I/webview_zygote(  892): The ClassLoaderContext is a special shared library.
+12-26 02:49:10.725 D/nativeloader(  892): classloader namespace configured for unbundled product apk. library_path=/product/app/WebViewGoogle/lib/x86:/product/app/WebViewGoogle/WebViewGoogle.apk!/lib/x86:/product/app/TrichromeLibrary/TrichromeLibrary.apk!/lib/x86:/product/lib:/system/product/lib
+12-26 02:49:10.726 I/webview_zygote(  892): The ClassLoaderContext is a special shared library.
+12-26 02:49:10.726 D/nativeloader(  892): classloader namespace configured for unbundled product apk. library_path=/product/app/WebViewGoogle/lib/x86:/product/app/WebViewGoogle/WebViewGoogle.apk!/lib/x86:/product/app/TrichromeLibrary/TrichromeLibrary.apk!/lib/x86:/product/lib:/system/product/lib
+12-26 02:49:10.750 I/WebViewZygoteInit(  892): Application preload done
+12-26 02:49:10.753 I/SystemServerTiming(  491): ssm.onStartUser-0_com.android.server.webkit.WebViewUpdateService
+12-26 02:49:10.753 D/SystemServerTiming(  491): ssm.onStartUser-0_com.android.server.webkit.WebViewUpdateService took to complete: 0ms
+12-26 02:49:10.753 I/SystemServerTiming(  491): ssm.onStartUser-0_com.android.server.AlarmManagerService
+12-26 02:49:10.753 D/SystemServerTiming(  491): ssm.onStartUser-0_com.android.server.AlarmManagerService took to complete: 0ms
+12-26 02:49:10.755 V/StorageManagerService(  491): Package com.google.android.overlay.googlewebview does not have legacy storage
+12-26 02:49:10.755 V/StorageManagerService(  491): Package com.google.android.webview does not have legacy storage
+12-26 02:49:12.012 W/AlarmManager(  694): Unrecognized alarm listener com.android.systemui.keyguard.-$$Lambda$KeyguardSliceProvider$IhzByd8TsqFuOrSyuGurVskyPLo@d327a5a
+12-26 02:49:12.053 D/AlarmManagerService(  491): Kernel timezone updated to -180 minutes west of GMT
+12-26 02:49:12.123 I/ActivityManagerTiming(  491): OnBootPhase_1000_com.android.server.webkit.WebViewUpdateService
+12-26 02:49:12.123 D/ActivityManagerTiming(  491): OnBootPhase_1000_com.android.server.webkit.WebViewUpdateService took to complete: 0ms
+12-26 02:49:12.124 I/ActivityManagerTiming(  491): OnBootPhase_1000_com.android.server.AlarmManagerService
+12-26 02:49:12.124 D/ActivityManagerTiming(  491): OnBootPhase_1000_com.android.server.AlarmManagerService took to complete: 0ms
+12-26 02:49:13.100 I/SystemServerTimingAsync(  491): ssm.onUnlockingUser-0_com.android.server.webkit.WebViewUpdateService
+12-26 02:49:13.100 D/SystemServerTimingAsync(  491): ssm.onUnlockingUser-0_com.android.server.webkit.WebViewUpdateService took to complete: 0ms
+12-26 02:49:13.102 I/SystemServerTimingAsync(  491): ssm.onUnlockingUser-0_com.android.server.AlarmManagerService
+12-26 02:49:13.102 D/SystemServerTimingAsync(  491): ssm.onUnlockingUser-0_com.android.server.AlarmManagerService took to complete: 0ms
+12-26 02:49:13.451 D/AndroidRuntime( 1440): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-26 02:49:13.473 I/AndroidRuntime( 1440): Using default boot image
+12-26 02:49:13.473 I/AndroidRuntime( 1440): Leaving lock profiling enabled
+12-26 02:49:14.616 D/AndroidRuntime( 1440): Calling main entry com.android.commands.input.Input
+12-26 02:49:15.131 W/BroadcastQueue(  491): Background execution not allowed: receiving Intent { act=android.intent.action.USER_PRESENT flg=0x24200010 } to com.android.chrome/org.chromium.chrome.browser.sharing.click_to_call.ClickToCallMessageHandler$PhoneUnlockedReceiver
+12-26 02:49:17.690 D/AndroidRuntime( 1440): Shutting down VM
+12-26 02:49:19.894 I/WebViewFactory( 1693): Loading com.google.android.webview version 83.0.4103.106 (code 410410686)
+12-26 02:49:19.975 I/CalendarProvider2( 2565): Created com.android.providers.calendar.CalendarAlarmManager@d9efa5e(com.android.providers.calendar.CalendarProvider2@fad6e3f)
+12-26 02:49:20.082 D/nativeloader( 1693): classloader namespace configured for unbundled product apk. library_path=/product/app/WebViewGoogle/lib/x86:/product/app/WebViewGoogle/WebViewGoogle.apk!/lib/x86:/product/app/TrichromeLibrary/TrichromeLibrary.apk!/lib/x86:/product/lib:/system/product/lib
+12-26 02:49:20.083 D/nativeloader( 1693): classloader namespace configured for unbundled product apk. library_path=/product/app/WebViewGoogle/lib/x86:/product/app/WebViewGoogle/WebViewGoogle.apk!/lib/x86:/product/app/TrichromeLibrary/TrichromeLibrary.apk!/lib/x86:/product/lib:/system/product/lib
+12-26 02:49:20.237 I/ActivityManager(  491): Start proc 2774:com.google.android.webview:webview_service/u0a146 for service {com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}
+12-26 02:49:20.260 W/webview_servic( 2774): Unexpected CPU variant for X86 using defaults: x86_64
+12-26 02:49:20.278 W/JavaBinder(  491): BinderProxy is being destroyed but the application did not call unlinkToDeath to unlink all of its death recipients beforehand.  Releasing leaked death recipient: com.android.server.AlarmManagerService$2
+12-26 02:49:20.278 W/JavaBinder(  491): BinderProxy is being destroyed but the application did not call unlinkToDeath to unlink all of its death recipients beforehand.  Releasing leaked death recipient: com.android.server.AlarmManagerService$2
+12-26 02:49:20.278 W/JavaBinder(  491): BinderProxy is being destroyed but the application did not call unlinkToDeath to unlink all of its death recipients beforehand.  Releasing leaked death recipient: com.android.server.AlarmManagerService$2
+12-26 02:49:20.330 I/webview_servic( 2774): The ClassLoaderContext is a special shared library.
+12-26 02:49:20.331 D/nativeloader( 2774): classloader namespace configured for unbundled product apk. library_path=/product/app/WebViewGoogle/lib/x86:/product/app/WebViewGoogle/WebViewGoogle.apk!/lib/x86:/product/app/TrichromeLibrary/TrichromeLibrary.apk!/lib/x86:/product/lib:/system/product/lib
+12-26 02:49:20.331 I/webview_servic( 2774): The ClassLoaderContext is a special shared library.
+12-26 02:49:20.331 D/nativeloader( 2774): classloader namespace configured for unbundled product apk. library_path=/product/app/WebViewGoogle/lib/x86:/product/app/WebViewGoogle/WebViewGoogle.apk!/lib/x86:/product/app/TrichromeLibrary/TrichromeLibrary.apk!/lib/x86:/product/lib:/system/product/lib
+12-26 02:49:23.722 W/BroadcastQueue(  491): Background execution not allowed: receiving Intent { act=android.intent.action.USER_PRESENT flg=0x24200010 } to com.android.chrome/org.chromium.chrome.browser.sharing.click_to_call.ClickToCallMessageHandler$PhoneUnlockedReceiver
+12-26 02:49:24.482 I/anhw    ( 1148): Scheduling Phenotype for a PhenotypeSyncImmediately(6, org.chromium.net.cronet) one off with window [1, 2] in seconds [CONTEXT service_id=51 ]
+12-26 02:49:24.995 W/JavaBinder(  491): BinderProxy is being destroyed but the application did not call unlinkToDeath to unlink all of its death recipients beforehand.  Releasing leaked death recipient: com.android.server.AlarmManagerService$2
+12-26 02:49:24.995 W/JavaBinder(  491): BinderProxy is being destroyed but the application did not call unlinkToDeath to unlink all of its death recipients beforehand.  Releasing leaked death recipient: com.android.server.AlarmManagerService$2
+12-26 02:49:25.443 I/SystemServerTimingAsync(  491): ssm.onUnlockedUser-0_com.android.server.webkit.WebViewUpdateService
+12-26 02:49:25.443 D/SystemServerTimingAsync(  491): ssm.onUnlockedUser-0_com.android.server.webkit.WebViewUpdateService took to complete: 0ms
+12-26 02:49:25.443 I/SystemServerTimingAsync(  491): ssm.onUnlockedUser-0_com.android.server.AlarmManagerService
+12-26 02:49:25.443 D/SystemServerTimingAsync(  491): ssm.onUnlockedUser-0_com.android.server.AlarmManagerService took to complete: 0ms
+12-25 12:05:00.928 I/PackageDexOptimizer(  491): Running dexopt (dexoptNeeded=1) on: /data/app/~~XHmYT43fAHQnMct46GcFdQ==/com.raintigerstudio.yetisirmiyim-edYitOJqwbVaOwi3dYZTTQ==/base.apk pkg=com.raintigerstudio.yetisirmiyim isa=x86_64 dexoptFlags=boot_complete,profile_guided,public,enable_hidden_api_checks targetFilter=speed-profile oatDir=/data/app/~~XHmYT43fAHQnMct46GcFdQ==/com.raintigerstudio.yetisirmiyim-edYitOJqwbVaOwi3dYZTTQ==/oat classLoaderContext=PCL[]{}
+12-25 12:05:00.937 V/installd(  432): DexInv: --- BEGIN '/data/app/~~XHmYT43fAHQnMct46GcFdQ==/com.raintigerstudio.yetisirmiyim-edYitOJqwbVaOwi3dYZTTQ==/base.apk' ---
+12-25 12:05:01.235 I/dex2oat32( 3808): /apex/com.android.art/bin/dex2oat32 --input-vdex-fd=-1 --output-vdex-fd=9 --updatable-bcp-packages-file=/system/etc/updatable-bcp-packages.txt --resolve-startup-const-strings=true --max-image-block-size=524288 --compiler-filter=speed-profile --classpath-dir=/data/app/~~XHmYT43fAHQnMct46GcFdQ==/com.raintigerstudio.yetisirmiyim-edYitOJqwbVaOwi3dYZTTQ== --class-loader-context=PCL[]{} --generate-mini-debug-info --compact-dex-level=none --compilation-reason=install
+12-25 12:05:01.291 I/ActivityManager(  491): Killing 2774:com.google.android.webview:webview_service/u0a146 (adj 975): empty #17
+12-25 12:05:01.674 V/installd(  432): DexInv: --- END '/data/app/~~XHmYT43fAHQnMct46GcFdQ==/com.raintigerstudio.yetisirmiyim-edYitOJqwbVaOwi3dYZTTQ==/base.apk' (success) ---
+12-25 12:05:01.677 V/BackupManagerService(  491): [UserID:0] restoreAtInstall pkg=com.raintigerstudio.yetisirmiyim token=1 restoreSet=0
+12-25 12:05:01.742 I/MediaProvider( 1466): Invalidating LocalCallingIdentity cache for package com.raintigerstudio.yetisirmiyim. Reason: package android.intent.action.PACKAGE_ADDED
+12-25 12:05:01.749 I/GsaVoiceInteractionSrv( 1494): O received Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.raintigerstudio.yetisirmiyim flg=0x4000010 (has extras) }
+12-25 12:05:01.758 D/AvrcpMediaPlayerList(  684): Name of package changed: com.raintigerstudio.yetisirmiyim
+12-25 12:05:01.760 W/GCM     ( 1148): Unexpected forwarded intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.raintigerstudio.yetisirmiyim flg=0x4000010 cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) }
+12-25 12:05:01.765 W/GCM     ( 1148): Unexpected forwarded intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.raintigerstudio.yetisirmiyim flg=0x4000010 cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) }
+12-25 12:05:01.785 I/ChromeSync( 1382): [Sync,SyncIntentOperation] Handling the intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.raintigerstudio.yetisirmiyim flg=0x4000010 cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+12-25 12:05:01.786 I/FontsPackageChangeOp( 1382): Package com.raintigerstudio.yetisirmiyim has no metadata
+12-25 12:05:01.807 I/ChromeSync( 1382): [Persistence,AffiliationManager] One of affiliation or grouping data for android://YFr7-heXAOgPr5I4RUwwq0kf0_nW1406oWeNbu6P2IMuCAgNo20tX5UAy34jl7a5tqp1hGcYVe_X7wy6nvsrfQ==@com.raintigerstudio.yetisirmiyim/ was not found. Marking affiliation data as stale...
+12-25 12:05:01.881 I/ActivityTaskManager(  491): START u0 {flg=0x10000000 cmp=com.raintigerstudio.yetisirmiyim/.AnaEkran (has extras)} from uid 0
+12-25 12:05:01.955 W/io.yetisirmiyi( 3963): Unexpected CPU variant for X86 using defaults: x86_64
+12-25 12:05:01.958 I/ActivityManager(  491): Start proc 3963:com.raintigerstudio.yetisirmiyim/u0a167 for pre-top-activity {com.raintigerstudio.yetisirmiyim/com.raintigerstudio.yetisirmiyim.AnaEkran}
+12-25 12:05:02.187 I/WebViewFactory( 3963): Loading com.google.android.webview version 83.0.4103.106 (code 410410686)
+12-25 12:05:02.197 I/io.yetisirmiyi( 3963): The ClassLoaderContext is a special shared library.
+12-25 12:05:02.198 D/nativeloader( 3963): classloader namespace configured for unbundled product apk. library_path=/product/app/WebViewGoogle/lib/x86_64:/product/app/WebViewGoogle/WebViewGoogle.apk!/lib/x86_64:/product/app/TrichromeLibrary/TrichromeLibrary.apk!/lib/x86_64:/product/lib64:/system/product/lib64
+12-25 12:05:02.204 I/io.yetisirmiyi( 3963): The ClassLoaderContext is a special shared library.
+12-25 12:05:02.204 D/nativeloader( 3963): classloader namespace configured for unbundled product apk. library_path=/product/app/WebViewGoogle/lib/x86_64:/product/app/WebViewGoogle/WebViewGoogle.apk!/lib/x86_64:/product/app/TrichromeLibrary/TrichromeLibrary.apk!/lib/x86_64:/product/lib64:/system/product/lib64
+12-25 12:05:02.281 I/ActivityManager(  491): Start proc 4020:com.google.android.webview:webview_service/u0a146 for service {com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}
+12-25 12:05:02.290 W/webview_servic( 4020): Unexpected CPU variant for X86 using defaults: x86_64
+12-25 12:05:02.307 I/webview_servic( 4020): The ClassLoaderContext is a special shared library.
+12-25 12:05:02.308 D/nativeloader( 4020): classloader namespace configured for unbundled product apk. library_path=/product/app/WebViewGoogle/lib/x86:/product/app/WebViewGoogle/WebViewGoogle.apk!/lib/x86:/product/app/TrichromeLibrary/TrichromeLibrary.apk!/lib/x86:/product/lib:/system/product/lib
+12-25 12:05:02.315 I/webview_servic( 4020): The ClassLoaderContext is a special shared library.
+12-25 12:05:02.320 E/chromium( 3963): [ERROR:filesystem_posix.cc(62)] mkdir /data/user/0/com.raintigerstudio.yetisirmiyim/cache/WebView/Crashpad: No such file or directory (2)
+12-25 12:05:02.320 I/ActivityManager(  491): Start proc 4043:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {com.raintigerstudio.yetisirmiyim/org.chromium.content.app.SandboxedProcessService0:0}
+12-25 12:05:02.321 D/nativeloader( 4020): classloader namespace configured for unbundled product apk. library_path=/product/app/WebViewGoogle/lib/x86:/product/app/WebViewGoogle/WebViewGoogle.apk!/lib/x86:/product/app/TrichromeLibrary/TrichromeLibrary.apk!/lib/x86:/product/lib:/system/product/lib
+12-25 12:05:02.330 I/TetheringManager( 3963): registerTetheringEventCallback:com.raintigerstudio.yetisirmiyim
+12-25 12:05:02.368 W/chromium( 3963): [WARNING:dns_config_service_posix.cc(341)] Failed to read DnsConfig.
+12-25 12:05:02.941 E/chromium( 4043): [ERROR:tile_manager.cc(793)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 12:05:02.941 E/chromium( 4043): [ERROR:tile_manager.cc(793)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 12:05:03.180 E/chromium( 4043): [ERROR:tile_manager.cc(793)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 12:05:03.180 E/chromium( 4043): [ERROR:tile_manager.cc(793)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 12:05:03.202 I/ActivityManager(  491): Start proc 4236:com.android.chrome/u0a131 for service {com.android.chrome/org.chromium.chrome.browser.customtabs.CustomTabsConnectionService}
+12-25 12:05:04.411 D/ArtManagerInternalImpl(  491): /data/misc/iorapd/com.raintigerstudio.yetisirmiyim/8/com.raintigerstudio.yetisirmiyim.AnaEkran/compiled_traces/compiled_trace.pb doesn't exist
+12-25 12:05:04.411 I/ActivityTaskManager(  491): Displayed com.raintigerstudio.yetisirmiyim/.AnaEkran: +1s479ms
+12-25 12:05:05.051 W/.android.chrom( 4236): Long monitor contention with owner CrAsyncTask #1 (4278) at boolean hj.g(java.lang.String)(chromium-TrichromeChromeGoogle.aab-stable-410410686:13) waiters=0 in boolean hj.g(java.lang.String) for 1.319s
+12-25 12:05:07.621 I/iorapd  (  433): Perfetto TraceBuffer saved to file: /data/misc/iorapd/com.raintigerstudio.yetisirmiyim/8/com.raintigerstudio.yetisirmiyim.AnaEkran/raw_traces/1798189507620063786.perfetto_trace.pb
+12-25 12:05:08.054 W/BroadcastQueue(  491): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.raintigerstudio.yetisirmiyim flg=0x4000010 (has extras) } to com.google.android.packageinstaller/com.android.packageinstaller.PackageInstalledReceiver
+12-25 12:05:08.054 W/BroadcastQueue(  491): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.raintigerstudio.yetisirmiyim flg=0x4000010 (has extras) } to com.google.android.gms/.games.chimera.GamesSystemBroadcastReceiverProxy
+12-25 12:05:08.054 W/BroadcastQueue(  491): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.raintigerstudio.yetisirmiyim flg=0x4000010 (has extras) } to com.google.android.gms/.gass.chimera.PackageChangeBroadcastReceiver
+12-25 12:05:08.054 W/BroadcastQueue(  491): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.raintigerstudio.yetisirmiyim flg=0x4000010 (has extras) } to com.google.android.gms/.chimera.GmsIntentOperationService$PersistentTrustedReceiver
+12-25 12:05:08.054 W/BroadcastQueue(  491): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.raintigerstudio.yetisirmiyim flg=0x4000010 (has extras) } to com.google.android.googlequicksearchbox/com.google.android.apps.gsa.googlequicksearchbox.GelStubAppWatcher
+12-25 12:05:08.054 W/BroadcastQueue(  491): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.raintigerstudio.yetisirmiyim flg=0x4000010 (has extras) } to com.google.android.ims/.receivers.RcsAutoStartReceiver
+12-25 12:05:08.519 I/ActivityManager(  491): Killing 4020:com.google.android.webview:webview_service/u0a146 (adj 985): empty #17
+12-25 12:05:09.819 D/AndroidRuntime( 5027): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-25 12:05:09.852 I/AndroidRuntime( 5027): Using default boot image
+12-25 12:05:09.852 I/AndroidRuntime( 5027): Leaving lock profiling enabled
+12-25 12:05:10.150 D/AndroidRuntime( 5027): Calling main entry com.android.commands.input.Input
+12-25 12:05:10.186 D/AndroidRuntime( 5027): Shutting down VM
+12-25 12:05:12.515 D/AndroidRuntime( 5251): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-25 12:05:12.517 I/AndroidRuntime( 5251): Using default boot image
+12-25 12:05:12.517 I/AndroidRuntime( 5251): Leaving lock profiling enabled
+12-25 12:05:12.576 D/AndroidRuntime( 5251): Calling main entry com.android.commands.input.Input
+12-25 12:05:12.585 D/AndroidRuntime( 5251): Shutting down VM
+12-25 12:05:12.671 I/AndroidIME( 1324): AbstractIme.onActivate():84 LatinIme.onActivate() : EditorInfo = Package = com.raintigerstudio.yetisirmiyim : Type = Text : Learning = Disable : Suggestion = Hide : AutoCorrection = Disable : Microphone = Show : NoPersonalizedLearning = Disable : AutoStartVoiceInput = Disable, IncognitoMode = false
+12-25 12:05:14.899 D/AndroidRuntime( 5376): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-25 12:05:14.913 I/AndroidRuntime( 5376): Using default boot image
+12-25 12:05:14.913 I/AndroidRuntime( 5376): Leaving lock profiling enabled
+12-25 12:05:15.070 D/AndroidRuntime( 5376): Calling main entry com.android.commands.input.Input
+12-25 12:05:15.089 D/InputDispatcher(  491): Waiting to send key to Window{e3340f5 u0 com.raintigerstudio.yetisirmiyim/com.raintigerstudio.yetisirmiyim.AnaEkran} because there are unprocessed events that may cause focus to change
+12-25 12:05:15.091 D/InputDispatcher(  491): Waiting to send key to Window{e3340f5 u0 com.raintigerstudio.yetisirmiyim/com.raintigerstudio.yetisirmiyim.AnaEkran} because there are unprocessed events that may cause focus to change
+12-25 12:05:15.094 D/AndroidRuntime( 5376): Shutting down VM
+12-25 12:05:17.631 D/AndroidRuntime( 5427): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-25 12:05:17.632 I/AndroidRuntime( 5427): Using default boot image
+12-25 12:05:17.633 I/AndroidRuntime( 5427): Leaving lock profiling enabled
+12-25 12:05:17.718 D/AndroidRuntime( 5427): Calling main entry com.android.commands.input.Input
+12-25 12:05:17.733 D/AndroidRuntime( 5427): Shutting down VM
+12-25 12:05:19.117 D/AndroidRuntime( 5495): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-25 12:05:19.117 I/AndroidRuntime( 5495): Using default boot image
+12-25 12:05:19.117 I/AndroidRuntime( 5495): Leaving lock profiling enabled
+12-25 12:05:19.156 D/AndroidRuntime( 5495): Calling main entry com.android.commands.input.Input
+12-25 12:05:19.173 D/AndroidRuntime( 5495): Shutting down VM
+12-25 12:05:20.995 W/chromium( 3963): [WARNING:web_contents_impl.cc(4759)] https://appassets.androidplatform.net/ ran insecure content from http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868
+12-25 12:05:20.995 I/chromium( 3963): [INFO:CONSOLE(39)] "Mixed Content: The page at 'https://appassets.androidplatform.net/' was loaded over HTTPS, but requested an insecure resource 'http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868'. This content should also be served over HTTPS.", source: https://appassets.androidplatform.net/js/canli.js (39)
+12-25 12:05:21.503 W/chromium( 3963): [WARNING:web_contents_impl.cc(4759)] https://appassets.androidplatform.net/ ran insecure content from http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868
+12-25 12:05:21.503 I/chromium( 3963): [INFO:CONSOLE(39)] "Mixed Content: The page at 'https://appassets.androidplatform.net/' was loaded over HTTPS, but requested an insecure resource 'http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868'. This content should also be served over HTTPS.", source: https://appassets.androidplatform.net/js/canli.js (39)
+12-25 12:05:22.758 W/chromium( 3963): [WARNING:web_contents_impl.cc(4759)] https://appassets.androidplatform.net/ ran insecure content from http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868
+12-25 12:05:22.758 I/chromium( 3963): [INFO:CONSOLE(39)] "Mixed Content: The page at 'https://appassets.androidplatform.net/' was loaded over HTTPS, but requested an insecure resource 'http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868'. This content should also be served over HTTPS.", source: https://appassets.androidplatform.net/js/canli.js (39)
+12-25 12:05:29.476 D/AndroidRuntime( 5533): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-25 12:05:29.477 I/AndroidRuntime( 5533): Using default boot image
+12-25 12:05:29.477 I/AndroidRuntime( 5533): Leaving lock profiling enabled
+12-25 12:05:29.512 D/AndroidRuntime( 5533): Calling main entry com.android.commands.input.Input
+12-25 12:05:29.516 D/AndroidRuntime( 5533): Shutting down VM
+12-25 12:05:30.073 W/chromium( 3963): [WARNING:web_contents_impl.cc(4759)] https://appassets.androidplatform.net/ ran insecure content from http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868
+12-25 12:05:30.073 I/chromium( 3963): [INFO:CONSOLE(39)] "Mixed Content: The page at 'https://appassets.androidplatform.net/#harita' was loaded over HTTPS, but requested an insecure resource 'http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868'. This content should also be served over HTTPS.", source: https://appassets.androidplatform.net/js/canli.js (39)
+12-25 12:05:33.674 D/AndroidRuntime( 5555): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-25 12:05:33.675 I/AndroidRuntime( 5555): Using default boot image
+12-25 12:05:33.675 I/AndroidRuntime( 5555): Leaving lock profiling enabled
+12-25 12:05:33.712 D/AndroidRuntime( 5555): Calling main entry com.android.commands.input.Input
+12-25 12:05:33.715 D/AndroidRuntime( 5555): Shutting down VM
+12-25 12:05:33.841 W/chromium( 3963): [WARNING:web_contents_impl.cc(4759)] https://appassets.androidplatform.net/ ran insecure content from http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868
+12-25 12:05:33.841 I/chromium( 3963): [INFO:CONSOLE(39)] "Mixed Content: The page at 'https://appassets.androidplatform.net/' was loaded over HTTPS, but requested an insecure resource 'http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868'. This content should also be served over HTTPS.", source: https://appassets.androidplatform.net/js/canli.js (39)
+12-25 12:05:36.299 W/chromium( 3963): [WARNING:web_contents_impl.cc(4759)] https://appassets.androidplatform.net/ ran insecure content from http://10.0.2.2:8787/api/iztek/duragayaklasanotobusler/23536
+12-25 12:05:36.300 I/chromium( 3963): [INFO:CONSOLE(76)] "Mixed Content: The page at 'https://appassets.androidplatform.net/#duraklar' was loaded over HTTPS, but requested an insecure resource 'http://10.0.2.2:8787/api/iztek/duragayaklasanotobusler/23536'. This content should also be served over HTTPS.", source: https://appassets.androidplatform.net/js/canli.js (76)
+12-25 12:05:44.157 W/chromium( 3963): [WARNING:web_contents_impl.cc(4759)] https://appassets.androidplatform.net/ ran insecure content from http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868
+12-25 12:05:44.157 I/chromium( 3963): [INFO:CONSOLE(39)] "Mixed Content: The page at 'https://appassets.androidplatform.net/#otobus' was loaded over HTTPS, but requested an insecure resource 'http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868'. This content should also be served over HTTPS.", source: https://appassets.androidplatform.net/js/canli.js (39)
+12-25 12:05:48.929 W/chromium( 3963): [WARNING:web_contents_impl.cc(4759)] https://appassets.androidplatform.net/ ran insecure content from http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868
+12-25 12:05:48.929 I/chromium( 3963): [INFO:CONSOLE(39)] "Mixed Content: The page at 'https://appassets.androidplatform.net/' was loaded over HTTPS, but requested an insecure resource 'http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868'. This content should also be served over HTTPS.", source: https://appassets.androidplatform.net/js/canli.js (39)
+12-25 12:05:50.611 D/AndroidRuntime( 5676): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-25 12:05:50.612 I/AndroidRuntime( 5676): Using default boot image
+12-25 12:05:50.612 I/AndroidRuntime( 5676): Leaving lock profiling enabled
+12-25 12:05:50.684 D/AndroidRuntime( 5676): Calling main entry com.android.commands.input.Input
+12-25 12:05:50.690 D/AndroidRuntime( 5676): Shutting down VM
+12-25 12:05:50.906 D/NotificationService(  491): 0|com.raintigerstudio.yetisirmiyim|1|null|10167: granting content://settings/system/notification_sound
+12-25 12:05:50.906 D/NotificationService(  491): 0|com.raintigerstudio.yetisirmiyim|1|null|10167: granting content://settings/system/notification_sound
+12-25 12:05:50.911 D/InterruptionStateProvider(  694): No bubble up: not allowed to bubble: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 12:05:50.911 D/InterruptionStateProvider(  694): No heads up: unimportant notification: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 12:05:51.106 D/InterruptionStateProvider(  694): No bubble up: not allowed to bubble: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 12:05:51.106 D/InterruptionStateProvider(  694): No heads up: unimportant notification: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 12:05:53.810 I/ActivityManager(  491): Force stopping com.raintigerstudio.yetisirmiyim appid=10167 user=0: from pid 5822
+12-25 12:05:53.811 I/ActivityManager(  491): Killing 3963:com.raintigerstudio.yetisirmiyim/u0a167 (adj 0): stop com.raintigerstudio.yetisirmiyim due to from pid 5822
+12-25 12:05:53.814 W/ActivityTaskManager(  491): Force removing ActivityRecord{e5aa0b8 u0 com.raintigerstudio.yetisirmiyim/.AnaEkran t9 f}}: app died, no saved state
+12-25 12:05:53.843 I/ActivityManager(  491): Killing 4043:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a167i0 (adj 0): isolated not needed
+12-25 12:05:54.676 I/ActivityTaskManager(  491): START u0 {flg=0x10000000 cmp=com.raintigerstudio.yetisirmiyim/.AnaEkran (has extras)} from uid 0
+12-25 12:05:54.694 I/ActivityManager(  491): Start proc 5841:com.raintigerstudio.yetisirmiyim/u0a167 for pre-top-activity {com.raintigerstudio.yetisirmiyim/com.raintigerstudio.yetisirmiyim.AnaEkran}
+12-25 12:05:54.722 W/io.yetisirmiyi( 5841): Unexpected CPU variant for X86 using defaults: x86_64
+12-25 12:05:54.762 I/WebViewFactory( 5841): Loading com.google.android.webview version 83.0.4103.106 (code 410410686)
+12-25 12:05:54.763 I/io.yetisirmiyi( 5841): The ClassLoaderContext is a special shared library.
+12-25 12:05:54.767 D/nativeloader( 5841): classloader namespace configured for unbundled product apk. library_path=/product/app/WebViewGoogle/lib/x86_64:/product/app/WebViewGoogle/WebViewGoogle.apk!/lib/x86_64:/product/app/TrichromeLibrary/TrichromeLibrary.apk!/lib/x86_64:/product/lib64:/system/product/lib64
+12-25 12:05:54.768 I/io.yetisirmiyi( 5841): The ClassLoaderContext is a special shared library.
+12-25 12:05:54.768 D/nativeloader( 5841): classloader namespace configured for unbundled product apk. library_path=/product/app/WebViewGoogle/lib/x86_64:/product/app/WebViewGoogle/WebViewGoogle.apk!/lib/x86_64:/product/app/TrichromeLibrary/TrichromeLibrary.apk!/lib/x86_64:/product/lib64:/system/product/lib64
+12-25 12:05:54.841 I/ActivityManager(  491): Start proc 5872:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i1 for  {com.raintigerstudio.yetisirmiyim/org.chromium.content.app.SandboxedProcessService0:0}
+12-25 12:05:54.867 I/TetheringManager( 5841): registerTetheringEventCallback:com.raintigerstudio.yetisirmiyim
+12-25 12:05:54.890 W/chromium( 5841): [WARNING:dns_config_service_posix.cc(341)] Failed to read DnsConfig.
+12-25 12:05:55.194 E/chromium( 5872): [ERROR:tile_manager.cc(793)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 12:05:55.195 E/chromium( 5872): [ERROR:tile_manager.cc(793)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 12:05:55.640 D/ArtManagerInternalImpl(  491): /data/misc/iorapd/com.raintigerstudio.yetisirmiyim/8/com.raintigerstudio.yetisirmiyim.AnaEkran/compiled_traces/compiled_trace.pb doesn't exist
+12-25 12:05:55.684 I/ActivityTaskManager(  491): Displayed com.raintigerstudio.yetisirmiyim/.AnaEkran: +820ms
+12-25 12:05:56.116 W/chromium( 5841): [WARNING:web_contents_impl.cc(4759)] https://appassets.androidplatform.net/ ran insecure content from http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868
+12-25 12:05:56.116 I/chromium( 5841): [INFO:CONSOLE(39)] "Mixed Content: The page at 'https://appassets.androidplatform.net/' was loaded over HTTPS, but requested an insecure resource 'http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868'. This content should also be served over HTTPS.", source: https://appassets.androidplatform.net/js/canli.js (39)
+12-25 12:05:56.282 D/NotificationService(  491): 0|com.raintigerstudio.yetisirmiyim|1|null|10167: granting content://settings/system/notification_sound
+12-25 12:05:56.282 D/NotificationService(  491): 0|com.raintigerstudio.yetisirmiyim|1|null|10167: granting content://settings/system/notification_sound
+12-25 12:05:56.286 D/InterruptionStateProvider(  694): No bubble up: not allowed to bubble: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 12:05:56.286 D/InterruptionStateProvider(  694): No heads up: unimportant notification: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 12:05:56.446 D/InterruptionStateProvider(  694): No bubble up: not allowed to bubble: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 12:05:56.447 D/InterruptionStateProvider(  694): No heads up: unimportant notification: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 12:05:56.563 W/chromium( 5841): [WARNING:web_contents_impl.cc(4759)] https://appassets.androidplatform.net/ ran insecure content from http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868
+12-25 12:05:56.563 I/chromium( 5841): [INFO:CONSOLE(39)] "Mixed Content: The page at 'https://appassets.androidplatform.net/' was loaded over HTTPS, but requested an insecure resource 'http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868'. This content should also be served over HTTPS.", source: https://appassets.androidplatform.net/js/canli.js (39)
+12-25 12:05:57.838 W/chromium( 5841): [WARNING:web_contents_impl.cc(4759)] https://appassets.androidplatform.net/ ran insecure content from http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868
+12-25 12:05:57.838 I/chromium( 5841): [INFO:CONSOLE(39)] "Mixed Content: The page at 'https://appassets.androidplatform.net/' was loaded over HTTPS, but requested an insecure resource 'http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868'. This content should also be served over HTTPS.", source: https://appassets.androidplatform.net/js/canli.js (39)
+12-25 12:05:59.703 I/iorapd  (  433): Perfetto TraceBuffer saved to file: /data/misc/iorapd/com.raintigerstudio.yetisirmiyim/8/com.raintigerstudio.yetisirmiyim.AnaEkran/raw_traces/1798189559702769953.perfetto_trace.pb
+12-25 12:06:02.400 D/AndroidRuntime( 6004): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-25 12:06:02.401 I/AndroidRuntime( 6004): Using default boot image
+12-25 12:06:02.401 I/AndroidRuntime( 6004): Leaving lock profiling enabled
+12-25 12:06:02.443 D/AndroidRuntime( 6004): Calling main entry com.android.commands.input.Input
+12-25 12:06:02.454 D/AndroidRuntime( 6004): Shutting down VM
+12-25 12:13:25.998 D/NotificationService(  491): 0|com.raintigerstudio.yetisirmiyim|3|null|10167: granting content://settings/system/notification_sound
+12-25 12:13:25.998 D/NotificationService(  491): 0|com.raintigerstudio.yetisirmiyim|3|null|10167: granting content://settings/system/notification_sound
+12-25 12:13:26.000 D/InterruptionStateProvider(  694): No bubble up: not allowed to bubble: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 12:13:26.000 D/InterruptionStateProvider(  694): No heads up: unimportant notification: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 12:13:26.019 D/InterruptionStateProvider(  694): No bubble up: not allowed to bubble: 0|com.raintigerstudio.yetisirmiyim|3|null|10167
+12-25 12:13:26.019 D/InterruptionStateProvider(  694): No heads up: not in use: 0|com.raintigerstudio.yetisirmiyim|3|null|10167
+12-25 12:21:43.400 D/InterruptionStateProvider(  694): No bubble up: not allowed to bubble: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 12:21:43.400 D/InterruptionStateProvider(  694): No heads up: unimportant notification: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 12:21:53.403 D/InterruptionStateProvider(  694): No bubble up: not allowed to bubble: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 12:21:53.403 D/InterruptionStateProvider(  694): No heads up: unimportant notification: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 12:22:03.915 D/InterruptionStateProvider(  694): No bubble up: not allowed to bubble: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 12:22:03.915 D/InterruptionStateProvider(  694): No heads up: unimportant notification: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 12:22:13.923 D/InterruptionStateProvider(  694): No bubble up: not allowed to bubble: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 12:22:13.923 D/InterruptionStateProvider(  694): No heads up: unimportant notification: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 12:22:24.436 D/InterruptionStateProvider(  694): No bubble up: not allowed to bubble: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 12:22:24.436 D/InterruptionStateProvider(  694): No heads up: unimportant notification: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 12:22:34.443 D/NotificationService(  491): 0|com.raintigerstudio.yetisirmiyim|2|null|10167: granting content://settings/system/notification_sound
+12-25 12:22:34.443 D/NotificationService(  491): 0|com.raintigerstudio.yetisirmiyim|2|null|10167: granting content://settings/system/notification_sound
+12-25 12:22:34.445 D/AndroidRuntime( 6518): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-25 12:22:34.445 D/InterruptionStateProvider(  694): No bubble up: not allowed to bubble: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 12:22:34.445 D/InterruptionStateProvider(  694): No heads up: unimportant notification: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 12:22:34.448 I/AndroidRuntime( 6518): Using default boot image
+12-25 12:22:34.448 I/AndroidRuntime( 6518): Leaving lock profiling enabled
+12-25 12:22:34.465 D/InterruptionStateProvider(  694): No bubble up: not allowed to bubble: 0|com.raintigerstudio.yetisirmiyim|2|null|10167
+12-25 12:22:34.465 D/InterruptionStateProvider(  694): No heads up: not in use: 0|com.raintigerstudio.yetisirmiyim|2|null|10167
+12-25 12:22:34.488 D/AndroidRuntime( 6518): Calling main entry com.android.commands.input.Input
+12-25 12:22:34.490 D/AndroidRuntime( 6518): Shutting down VM
+12-25 12:22:34.495 W/BroadcastQueue(  491): Background execution not allowed: receiving Intent { act=android.intent.action.USER_PRESENT flg=0x24200010 } to com.android.chrome/org.chromium.chrome.browser.sharing.click_to_call.ClickToCallMessageHandler$PhoneUnlockedReceiver
+12-25 12:22:34.579 W/chromium( 5841): [WARNING:web_contents_impl.cc(4759)] https://appassets.androidplatform.net/ ran insecure content from http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868
+12-25 12:22:34.579 I/chromium( 5841): [INFO:CONSOLE(39)] "Mixed Content: The page at 'https://appassets.androidplatform.net/' was loaded over HTTPS, but requested an insecure resource 'http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868'. This content should also be served over HTTPS.", source: https://appassets.androidplatform.net/js/canli.js (39)
+12-25 12:22:36.466 W/chromium( 5841): [WARNING:web_contents_impl.cc(4759)] https://appassets.androidplatform.net/ ran insecure content from http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868
+12-25 12:22:36.466 I/chromium( 5841): [INFO:CONSOLE(39)] "Mixed Content: The page at 'https://appassets.androidplatform.net/' was loaded over HTTPS, but requested an insecure resource 'http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868'. This content should also be served over HTTPS.", source: https://appassets.androidplatform.net/js/canli.js (39)
+12-25 12:22:40.272 D/AndroidRuntime( 6564): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-25 12:22:40.274 I/AndroidRuntime( 6564): Using default boot image
+12-25 12:22:40.274 I/AndroidRuntime( 6564): Leaving lock profiling enabled
+12-25 12:22:40.369 D/AndroidRuntime( 6564): Calling main entry com.android.commands.input.Input
+12-25 12:22:40.380 D/AndroidRuntime( 6564): Shutting down VM
+12-25 12:32:28.092 W/JavaBinder(  491): BinderProxy is being destroyed but the application did not call unlinkToDeath to unlink all of its death recipients beforehand.  Releasing leaked death recipient: com.android.server.AlarmManagerService$2
+12-25 12:32:28.094 W/JavaBinder(  491): BinderProxy is being destroyed but the application did not call unlinkToDeath to unlink all of its death recipients beforehand.  Releasing leaked death recipient: com.android.server.AlarmManagerService$2
+12-25 12:32:32.136 D/InterruptionStateProvider(  694): No bubble up: not allowed to bubble: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 12:32:32.137 D/InterruptionStateProvider(  694): No heads up: unimportant notification: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 12:32:32.155 D/InterruptionStateProvider(  694): No bubble up: not allowed to bubble: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 12:32:32.155 D/InterruptionStateProvider(  694): No heads up: unimportant notification: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 12:32:42.643 D/InterruptionStateProvider(  694): No bubble up: not allowed to bubble: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 12:32:42.643 D/InterruptionStateProvider(  694): No heads up: unimportant notification: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 12:32:42.646 D/InterruptionStateProvider(  694): No bubble up: not allowed to bubble: 0|com.raintigerstudio.yetisirmiyim|2|null|10167
+12-25 12:32:42.646 D/InterruptionStateProvider(  694): No heads up: not in use: 0|com.raintigerstudio.yetisirmiyim|2|null|10167
+12-25 12:32:43.194 D/AndroidRuntime( 6612): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-25 12:32:43.195 I/AndroidRuntime( 6612): Using default boot image
+12-25 12:32:43.195 I/AndroidRuntime( 6612): Leaving lock profiling enabled
+12-25 12:32:43.229 D/AndroidRuntime( 6612): Calling main entry com.android.commands.input.Input
+12-25 12:32:43.237 D/AndroidRuntime( 6612): Shutting down VM
+12-25 12:32:43.249 W/BroadcastQueue(  491): Background execution not allowed: receiving Intent { act=android.intent.action.USER_PRESENT flg=0x24200010 } to com.android.chrome/org.chromium.chrome.browser.sharing.click_to_call.ClickToCallMessageHandler$PhoneUnlockedReceiver
+12-25 12:32:43.297 W/chromium( 5841): [WARNING:web_contents_impl.cc(4759)] https://appassets.androidplatform.net/ ran insecure content from http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868
+12-25 12:32:43.297 I/chromium( 5841): [INFO:CONSOLE(39)] "Mixed Content: The page at 'https://appassets.androidplatform.net/' was loaded over HTTPS, but requested an insecure resource 'http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868'. This content should also be served over HTTPS.", source: https://appassets.androidplatform.net/js/canli.js (39)
+12-25 12:32:43.925 W/chromium( 5841): [WARNING:web_contents_impl.cc(4759)] https://appassets.androidplatform.net/ ran insecure content from http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868
+12-25 12:32:43.925 I/chromium( 5841): [INFO:CONSOLE(39)] "Mixed Content: The page at 'https://appassets.androidplatform.net/' was loaded over HTTPS, but requested an insecure resource 'http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868'. This content should also be served over HTTPS.", source: https://appassets.androidplatform.net/js/canli.js (39)
+12-25 12:46:48.044 W/chromium( 5841): [WARNING:web_contents_impl.cc(4759)] https://appassets.androidplatform.net/ ran insecure content from http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868
+12-25 12:46:48.044 I/chromium( 5841): [INFO:CONSOLE(39)] "Mixed Content: The page at 'https://appassets.androidplatform.net/' was loaded over HTTPS, but requested an insecure resource 'http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868'. This content should also be served over HTTPS.", source: https://appassets.androidplatform.net/js/canli.js (39)
+12-25 12:46:48.215 W/chromium( 5841): [WARNING:web_contents_impl.cc(4759)] https://appassets.androidplatform.net/ ran insecure content from http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868
+12-25 12:46:48.215 I/chromium( 5841): [INFO:CONSOLE(39)] "Mixed Content: The page at 'https://appassets.androidplatform.net/' was loaded over HTTPS, but requested an insecure resource 'http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868'. This content should also be served over HTTPS.", source: https://appassets.androidplatform.net/js/canli.js (39)
+12-25 12:46:52.929 D/InterruptionStateProvider(  694): No bubble up: not allowed to bubble: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 12:46:52.929 D/InterruptionStateProvider(  694): No heads up: unimportant notification: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 12:46:53.300 I/ActivityManager(  491): Force stopping com.raintigerstudio.yetisirmiyim appid=10167 user=0: from pid 6672
+12-25 12:46:53.300 I/ActivityManager(  491): Killing 5841:com.raintigerstudio.yetisirmiyim/u0a167 (adj 0): stop com.raintigerstudio.yetisirmiyim due to from pid 6672
+12-25 12:46:53.301 W/ActivityTaskManager(  491): Force removing ActivityRecord{b73028b u0 com.raintigerstudio.yetisirmiyim/.AnaEkran t10 f}}: app died, no saved state
+12-25 12:46:53.304 I/ActivityManager(  491): Killing 5872:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a167i1 (adj 0): isolated not needed
+12-25 12:46:53.392 I/ActivityTaskManager(  491): START u0 {flg=0x10000000 cmp=com.raintigerstudio.yetisirmiyim/.AnaEkran (has extras)} from uid 0
+12-25 12:46:53.417 I/ActivityManager(  491): Start proc 6686:com.raintigerstudio.yetisirmiyim/u0a167 for pre-top-activity {com.raintigerstudio.yetisirmiyim/com.raintigerstudio.yetisirmiyim.AnaEkran}
+12-25 12:46:53.428 W/io.yetisirmiyi( 6686): Unexpected CPU variant for X86 using defaults: x86_64
+12-25 12:46:53.623 I/WebViewFactory( 6686): Loading com.google.android.webview version 83.0.4103.106 (code 410410686)
+12-25 12:46:53.628 I/io.yetisirmiyi( 6686): The ClassLoaderContext is a special shared library.
+12-25 12:46:53.628 D/nativeloader( 6686): classloader namespace configured for unbundled product apk. library_path=/product/app/WebViewGoogle/lib/x86_64:/product/app/WebViewGoogle/WebViewGoogle.apk!/lib/x86_64:/product/app/TrichromeLibrary/TrichromeLibrary.apk!/lib/x86_64:/product/lib64:/system/product/lib64
+12-25 12:46:53.629 I/io.yetisirmiyi( 6686): The ClassLoaderContext is a special shared library.
+12-25 12:46:53.629 D/nativeloader( 6686): classloader namespace configured for unbundled product apk. library_path=/product/app/WebViewGoogle/lib/x86_64:/product/app/WebViewGoogle/WebViewGoogle.apk!/lib/x86_64:/product/app/TrichromeLibrary/TrichromeLibrary.apk!/lib/x86_64:/product/lib64:/system/product/lib64
+12-25 12:46:53.685 I/ActivityManager(  491): Start proc 6719:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i2 for  {com.raintigerstudio.yetisirmiyim/org.chromium.content.app.SandboxedProcessService0:0}
+12-25 12:46:53.697 I/TetheringManager( 6686): registerTetheringEventCallback:com.raintigerstudio.yetisirmiyim
+12-25 12:46:53.700 W/chromium( 6686): [WARNING:dns_config_service_posix.cc(341)] Failed to read DnsConfig.
+12-25 12:46:53.882 E/chromium( 6719): [ERROR:tile_manager.cc(793)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 12:46:53.931 I/chatty  ( 6719): uid=99002(u0_i9002) webview_zygote identical 4 lines
+12-25 12:46:53.931 E/chromium( 6719): [ERROR:tile_manager.cc(793)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 12:46:54.365 D/ArtManagerInternalImpl(  491): /data/misc/iorapd/com.raintigerstudio.yetisirmiyim/8/com.raintigerstudio.yetisirmiyim.AnaEkran/compiled_traces/compiled_trace.pb doesn't exist
+12-25 12:46:54.418 I/ActivityTaskManager(  491): Displayed com.raintigerstudio.yetisirmiyim/.AnaEkran: +904ms
+12-25 12:46:55.016 W/chromium( 6686): [WARNING:web_contents_impl.cc(4759)] https://appassets.androidplatform.net/ ran insecure content from http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868
+12-25 12:46:55.017 I/chromium( 6686): [INFO:CONSOLE(39)] "Mixed Content: The page at 'https://appassets.androidplatform.net/' was loaded over HTTPS, but requested an insecure resource 'http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868'. This content should also be served over HTTPS.", source: https://appassets.androidplatform.net/js/canli.js (39)
+12-25 12:46:55.724 W/chromium( 6686): [WARNING:web_contents_impl.cc(4759)] https://appassets.androidplatform.net/ ran insecure content from http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868
+12-25 12:46:55.725 I/chromium( 6686): [INFO:CONSOLE(39)] "Mixed Content: The page at 'https://appassets.androidplatform.net/' was loaded over HTTPS, but requested an insecure resource 'http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868'. This content should also be served over HTTPS.", source: https://appassets.androidplatform.net/js/canli.js (39)
+12-25 12:46:55.820 W/chromium( 6686): [WARNING:web_contents_impl.cc(4759)] https://appassets.androidplatform.net/ ran insecure content from http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868
+12-25 12:46:55.820 I/chromium( 6686): [INFO:CONSOLE(39)] "Mixed Content: The page at 'https://appassets.androidplatform.net/' was loaded over HTTPS, but requested an insecure resource 'http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868'. This content should also be served over HTTPS.", source: https://appassets.androidplatform.net/js/canli.js (39)
+12-25 12:46:58.401 I/iorapd  (  433): Perfetto TraceBuffer saved to file: /data/misc/iorapd/com.raintigerstudio.yetisirmiyim/8/com.raintigerstudio.yetisirmiyim.AnaEkran/raw_traces/1798192018401184409.perfetto_trace.pb
+12-25 12:47:07.112 D/AndroidRuntime( 6780): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-25 12:47:07.113 I/AndroidRuntime( 6780): Using default boot image
+12-25 12:47:07.113 I/AndroidRuntime( 6780): Leaving lock profiling enabled
+12-25 12:47:07.148 D/AndroidRuntime( 6780): Calling main entry com.android.commands.input.Input
+12-25 12:47:07.154 D/AndroidRuntime( 6780): Shutting down VM
+12-25 12:47:09.312 D/AndroidRuntime( 6803): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-25 12:47:09.313 I/AndroidRuntime( 6803): Using default boot image
+12-25 12:47:09.313 I/AndroidRuntime( 6803): Leaving lock profiling enabled
+12-25 12:47:09.349 D/AndroidRuntime( 6803): Calling main entry com.android.commands.input.Input
+12-25 12:47:09.351 D/AndroidRuntime( 6803): Shutting down VM
+12-25 12:47:11.337 I/ActivityManager(  491): Killing 6686:com.raintigerstudio.yetisirmiyim/u0a167 (adj 700): kill background
+12-25 12:47:11.338 I/ActivityManager(  491): Killing 6719:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a167i2 (adj 0): isolated not needed
+12-25 12:47:11.345 I/WindowManager(  491): WIN DEATH: Window{b5b1f95 u0 com.raintigerstudio.yetisirmiyim/com.raintigerstudio.yetisirmiyim.AnaEkran}
+12-25 12:47:11.345 W/InputDispatcher(  491): Attempted to unregister already unregistered input channel 'b5b1f95 com.raintigerstudio.yetisirmiyim/com.raintigerstudio.yetisirmiyim.AnaEkran (server)'
+12-25 16:58:32.051 I/ActivityManager(  491): Start proc 6853:com.raintigerstudio.yetisirmiyim/u0a167 for broadcast {com.raintigerstudio.yetisirmiyim/com.raintigerstudio.yetisirmiyim.Calar}
+12-25 16:58:32.053 W/io.yetisirmiyi( 6853): Unexpected CPU variant for X86 using defaults: x86_64
+12-25 16:58:32.087 W/ActivityManager(  491): Foreground service started from background can not have location/camera/microphone access: service com.raintigerstudio.yetisirmiyim/.Takip
+12-25 16:58:32.288 D/NotificationService(  491): 0|com.raintigerstudio.yetisirmiyim|1|null|10167: granting content://settings/system/notification_sound
+12-25 16:58:32.288 D/NotificationService(  491): 0|com.raintigerstudio.yetisirmiyim|1|null|10167: granting content://settings/system/notification_sound
+12-25 16:58:32.292 D/InterruptionStateProvider(  694): No bubble up: not allowed to bubble: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 16:58:32.292 D/InterruptionStateProvider(  694): No heads up: unimportant notification: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 16:58:34.122 I/ActivityManager(  491): Process com.raintigerstudio.yetisirmiyim (pid 6853) has died: prcp FGS 
+12-25 17:34:32.051 I/ActivityManager(  491): Start proc 6908:com.raintigerstudio.yetisirmiyim/u0a167 for broadcast {com.raintigerstudio.yetisirmiyim/com.raintigerstudio.yetisirmiyim.Calar}
+12-25 17:34:32.053 W/io.yetisirmiyi( 6908): Unexpected CPU variant for X86 using defaults: x86_64
+12-25 17:34:32.073 W/ActivityManager(  491): Foreground service started from background can not have location/camera/microphone access: service com.raintigerstudio.yetisirmiyim/.Takip
+12-25 17:34:32.274 D/NotificationService(  491): 0|com.raintigerstudio.yetisirmiyim|1|null|10167: granting content://settings/system/notification_sound
+12-25 17:34:32.274 D/NotificationService(  491): 0|com.raintigerstudio.yetisirmiyim|1|null|10167: granting content://settings/system/notification_sound
+12-25 17:34:32.276 D/InterruptionStateProvider(  694): No bubble up: not allowed to bubble: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 17:34:32.276 D/InterruptionStateProvider(  694): No heads up: unimportant notification: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 17:37:23.270 D/InterruptionStateProvider(  694): No bubble up: not allowed to bubble: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 17:37:23.270 D/InterruptionStateProvider(  694): No heads up: unimportant notification: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 17:37:23.270 D/NotificationService(  491): 0|com.raintigerstudio.yetisirmiyim|3|null|10167: granting content://settings/system/notification_sound
+12-25 17:37:23.271 D/NotificationService(  491): 0|com.raintigerstudio.yetisirmiyim|3|null|10167: granting content://settings/system/notification_sound
+12-25 17:37:23.279 D/InterruptionStateProvider(  694): No bubble up: not allowed to bubble: 0|com.raintigerstudio.yetisirmiyim|3|null|10167
+12-25 17:37:23.279 W/NotifBindPipeline(  694): Row is not set so pipeline will not run. notif = 0|com.raintigerstudio.yetisirmiyim|3|null|10167
+12-25 17:37:33.590 D/InterruptionStateProvider(  694): No bubble up: not allowed to bubble: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 17:37:33.590 D/InterruptionStateProvider(  694): No heads up: unimportant notification: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 17:37:43.595 D/InterruptionStateProvider(  694): No bubble up: not allowed to bubble: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 17:37:43.595 D/InterruptionStateProvider(  694): No heads up: unimportant notification: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 17:37:53.916 D/InterruptionStateProvider(  694): No bubble up: not allowed to bubble: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 17:37:53.916 D/InterruptionStateProvider(  694): No heads up: unimportant notification: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 17:38:03.926 D/InterruptionStateProvider(  694): No bubble up: not allowed to bubble: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 17:38:03.926 D/InterruptionStateProvider(  694): No heads up: unimportant notification: 0|com.raintigerstudio.yetisirmiyim|1|null|10167
+12-25 17:38:03.926 D/NotificationService(  491): 0|com.raintigerstudio.yetisirmiyim|2|null|10167: granting content://settings/system/notification_sound
+12-25 17:38:03.926 D/NotificationService(  491): 0|com.raintigerstudio.yetisirmiyim|2|null|10167: granting content://settings/system/notification_sound
+12-25 17:38:03.945 D/InterruptionStateProvider(  694): No bubble up: not allowed to bubble: 0|com.raintigerstudio.yetisirmiyim|2|null|10167
+12-25 17:38:03.945 W/NotifBindPipeline(  694): Row is not set so pipeline will not run. notif = 0|com.raintigerstudio.yetisirmiyim|2|null|10167
+12-25 17:38:05.403 I/ActivityManager(  491): Force stopping com.raintigerstudio.yetisirmiyim appid=10167 user=0: from pid 7030
+12-25 17:38:05.403 I/ActivityManager(  491): Killing 6908:com.raintigerstudio.yetisirmiyim/u0a167 (adj 200): stop com.raintigerstudio.yetisirmiyim due to from pid 7030
+12-25 17:38:05.404 I/WindowManager(  491):   Force finishing activity ActivityRecord{38ff8f5 u0 com.raintigerstudio.yetisirmiyim/.AnaEkran t11}
+12-25 12:10:00.600 I/ActivityTaskManager(  491): START u0 {flg=0x10000000 cmp=com.raintigerstudio.yetisirmiyim/.AnaEkran (has extras)} from uid 0
+12-25 12:10:00.681 I/ActivityManager(  491): Start proc 7061:com.raintigerstudio.yetisirmiyim/u0a167 for pre-top-activity {com.raintigerstudio.yetisirmiyim/com.raintigerstudio.yetisirmiyim.AnaEkran}
+12-25 12:10:00.726 W/io.yetisirmiyi( 7061): Unexpected CPU variant for X86 using defaults: x86_64
+12-25 12:10:01.233 I/WebViewFactory( 7061): Loading com.google.android.webview version 83.0.4103.106 (code 410410686)
+12-25 12:10:01.238 I/io.yetisirmiyi( 7061): The ClassLoaderContext is a special shared library.
+12-25 12:10:01.251 D/nativeloader( 7061): classloader namespace configured for unbundled product apk. library_path=/product/app/WebViewGoogle/lib/x86_64:/product/app/WebViewGoogle/WebViewGoogle.apk!/lib/x86_64:/product/app/TrichromeLibrary/TrichromeLibrary.apk!/lib/x86_64:/product/lib64:/system/product/lib64
+12-25 12:10:01.252 I/io.yetisirmiyi( 7061): The ClassLoaderContext is a special shared library.
+12-25 12:10:01.252 D/nativeloader( 7061): classloader namespace configured for unbundled product apk. library_path=/product/app/WebViewGoogle/lib/x86_64:/product/app/WebViewGoogle/WebViewGoogle.apk!/lib/x86_64:/product/app/TrichromeLibrary/TrichromeLibrary.apk!/lib/x86_64:/product/lib64:/system/product/lib64
+12-25 12:10:01.583 I/ActivityManager(  491): Start proc 7095:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i3 for  {com.raintigerstudio.yetisirmiyim/org.chromium.content.app.SandboxedProcessService0:0}
+12-25 12:10:01.702 I/TetheringManager( 7061): registerTetheringEventCallback:com.raintigerstudio.yetisirmiyim
+12-25 12:10:01.710 W/chromium( 7061): [WARNING:dns_config_service_posix.cc(341)] Failed to read DnsConfig.
+12-25 12:10:02.791 E/chromium( 7095): [ERROR:tile_manager.cc(793)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 12:10:02.871 I/chatty  ( 7095): uid=99003(u0_i9003) webview_zygote identical 2 lines
+12-25 12:10:02.871 E/chromium( 7095): [ERROR:tile_manager.cc(793)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 12:10:03.032 D/ArtManagerInternalImpl(  491): /data/misc/iorapd/com.raintigerstudio.yetisirmiyim/8/com.raintigerstudio.yetisirmiyim.AnaEkran/compiled_traces/compiled_trace.pb doesn't exist
+12-25 12:10:03.035 I/ActivityTaskManager(  491): Displayed com.raintigerstudio.yetisirmiyim/.AnaEkran: +2s404ms
+12-25 12:10:03.036 I/WindowManager(  491): Screen frozen for +2s784ms due to Window{495612e u0 com.raintigerstudio.yetisirmiyim/com.raintigerstudio.yetisirmiyim.AnaEkran}
+12-25 12:10:05.264 W/JavaBinder(  491): BinderProxy is being destroyed but the application did not call unlinkToDeath to unlink all of its death recipients beforehand.  Releasing leaked death recipient: com.android.server.AlarmManagerService$2
+12-25 12:10:09.967 W/chromium( 7061): [WARNING:web_contents_impl.cc(4759)] https://appassets.androidplatform.net/ ran insecure content from http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868
+12-25 12:10:09.968 I/chromium( 7061): [INFO:CONSOLE(39)] "Mixed Content: The page at 'https://appassets.androidplatform.net/' was loaded over HTTPS, but requested an insecure resource 'http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868'. This content should also be served over HTTPS.", source: https://appassets.androidplatform.net/js/canli.js (39)
+12-25 12:10:10.472 W/chromium( 7061): [WARNING:web_contents_impl.cc(4759)] https://appassets.androidplatform.net/ ran insecure content from http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868
+12-25 12:10:10.472 I/chromium( 7061): [INFO:CONSOLE(39)] "Mixed Content: The page at 'https://appassets.androidplatform.net/' was loaded over HTTPS, but requested an insecure resource 'http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868'. This content should also be served over HTTPS.", source: https://appassets.androidplatform.net/js/canli.js (39)
+12-25 12:10:11.726 W/chromium( 7061): [WARNING:web_contents_impl.cc(4759)] https://appassets.androidplatform.net/ ran insecure content from http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868
+12-25 12:10:11.726 I/chromium( 7061): [INFO:CONSOLE(39)] "Mixed Content: The page at 'https://appassets.androidplatform.net/' was loaded over HTTPS, but requested an insecure resource 'http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868'. This content should also be served over HTTPS.", source: https://appassets.androidplatform.net/js/canli.js (39)
+12-25 12:10:16.460 V/WindowManager(  491): Orientation start waiting for draw, mDrawState=DRAW_PENDING in Window{495612e u0 com.raintigerstudio.yetisirmiyim/com.raintigerstudio.yetisirmiyim.AnaEkran}, surfaceController Surface(name=com.raintigerstudio.yetisirmiyim/com.raintigerstudio.yetisirmiyim.AnaEkran)/@0x57e8ca4
+12-25 12:10:16.463 V/WindowManager(  491): Orientation start waiting for draw, mDrawState=DRAW_PENDING in Window{495612e u0 com.raintigerstudio.yetisirmiyim/com.raintigerstudio.yetisirmiyim.AnaEkran}, surfaceController Surface(name=com.raintigerstudio.yetisirmiyim/com.raintigerstudio.yetisirmiyim.AnaEkran)/@0x57e8ca4
+12-25 12:10:16.567 V/WindowManager(  491): Orientation start waiting for draw, mDrawState=DRAW_PENDING in Window{495612e u0 com.raintigerstudio.yetisirmiyim/com.raintigerstudio.yetisirmiyim.AnaEkran}, surfaceController Surface(name=com.raintigerstudio.yetisirmiyim/com.raintigerstudio.yetisirmiyim.AnaEkran)/@0x57e8ca4
+12-25 12:10:16.652 W/cr_AwContents( 7061): WebView.destroy() called while WebView is still attached to window.
+12-25 12:10:16.655 I/ActivityManager(  491): Force stopping com.raintigerstudio.yetisirmiyim appid=10167 user=0: from pid 7181
+12-25 12:10:16.656 I/ActivityManager(  491): Killing 7061:com.raintigerstudio.yetisirmiyim/u0a167 (adj 0): stop com.raintigerstudio.yetisirmiyim due to from pid 7181
+12-25 12:10:16.659 W/ActivityTaskManager(  491): Force removing ActivityRecord{b53e1b2 u0 com.raintigerstudio.yetisirmiyim/.AnaEkran t12 f}}: app died, no saved state
+12-25 12:10:16.671 I/ActivityManager(  491): Killing 7095:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a167i3 (adj 0): isolated not needed
+12-25 12:10:16.960 I/ActivityTaskManager(  491): START u0 {flg=0x10000000 cmp=com.raintigerstudio.yetisirmiyim/.AnaEkran (has extras)} from uid 0
+12-25 12:10:17.057 I/ActivityManager(  491): Start proc 7200:com.raintigerstudio.yetisirmiyim/u0a167 for pre-top-activity {com.raintigerstudio.yetisirmiyim/com.raintigerstudio.yetisirmiyim.AnaEkran}
+12-25 12:10:17.101 W/io.yetisirmiyi( 7200): Unexpected CPU variant for X86 using defaults: x86_64
+12-25 12:10:17.380 I/WebViewFactory( 7200): Loading com.google.android.webview version 83.0.4103.106 (code 410410686)
+12-25 12:10:17.381 I/io.yetisirmiyi( 7200): The ClassLoaderContext is a special shared library.
+12-25 12:10:17.381 D/nativeloader( 7200): classloader namespace configured for unbundled product apk. library_path=/product/app/WebViewGoogle/lib/x86_64:/product/app/WebViewGoogle/WebViewGoogle.apk!/lib/x86_64:/product/app/TrichromeLibrary/TrichromeLibrary.apk!/lib/x86_64:/product/lib64:/system/product/lib64
+12-25 12:10:17.382 I/io.yetisirmiyi( 7200): The ClassLoaderContext is a special shared library.
+12-25 12:10:17.382 D/nativeloader( 7200): classloader namespace configured for unbundled product apk. library_path=/product/app/WebViewGoogle/lib/x86_64:/product/app/WebViewGoogle/WebViewGoogle.apk!/lib/x86_64:/product/app/TrichromeLibrary/TrichromeLibrary.apk!/lib/x86_64:/product/lib64:/system/product/lib64
+12-25 12:10:17.559 I/ActivityManager(  491): Start proc 7232:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i4 for  {com.raintigerstudio.yetisirmiyim/org.chromium.content.app.SandboxedProcessService0:0}
+12-25 12:10:17.665 I/TetheringManager( 7200): registerTetheringEventCallback:com.raintigerstudio.yetisirmiyim
+12-25 12:10:17.672 W/chromium( 7200): [WARNING:dns_config_service_posix.cc(341)] Failed to read DnsConfig.
+12-25 12:10:18.084 E/chromium( 7232): [ERROR:tile_manager.cc(793)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 12:10:18.084 E/chromium( 7232): [ERROR:tile_manager.cc(793)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 12:10:18.486 D/ArtManagerInternalImpl(  491): /data/misc/iorapd/com.raintigerstudio.yetisirmiyim/8/com.raintigerstudio.yetisirmiyim.AnaEkran/compiled_traces/compiled_trace.pb doesn't exist
+12-25 12:10:18.492 I/WindowManager(  491): Screen frozen for +2s92ms due to Window{e506234 u0 com.raintigerstudio.yetisirmiyim/com.raintigerstudio.yetisirmiyim.AnaEkran}
+12-25 12:10:18.593 I/ActivityTaskManager(  491): Displayed com.raintigerstudio.yetisirmiyim/.AnaEkran: +1s517ms
+12-25 12:10:19.189 W/chromium( 7200): [WARNING:web_contents_impl.cc(4759)] https://appassets.androidplatform.net/ ran insecure content from http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868
+12-25 12:10:19.193 I/chromium( 7200): [INFO:CONSOLE(39)] "Mixed Content: The page at 'https://appassets.androidplatform.net/' was loaded over HTTPS, but requested an insecure resource 'http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868'. This content should also be served over HTTPS.", source: https://appassets.androidplatform.net/js/canli.js (39)
+12-25 12:10:19.684 W/chromium( 7200): [WARNING:web_contents_impl.cc(4759)] https://appassets.androidplatform.net/ ran insecure content from http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868
+12-25 12:10:19.684 I/chromium( 7200): [INFO:CONSOLE(39)] "Mixed Content: The page at 'https://appassets.androidplatform.net/' was loaded over HTTPS, but requested an insecure resource 'http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868'. This content should also be served over HTTPS.", source: https://appassets.androidplatform.net/js/canli.js (39)
+12-25 12:10:19.954 W/chromium( 7200): [WARNING:web_contents_impl.cc(4759)] https://appassets.androidplatform.net/ ran insecure content from http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868
+12-25 12:10:19.956 I/chromium( 7200): [INFO:CONSOLE(39)] "Mixed Content: The page at 'https://appassets.androidplatform.net/' was loaded over HTTPS, but requested an insecure resource 'http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868'. This content should also be served over HTTPS.", source: https://appassets.androidplatform.net/js/canli.js (39)
+12-25 12:10:25.736 V/WindowManager(  491): Orientation start waiting for draw, mDrawState=DRAW_PENDING in Window{e506234 u0 com.raintigerstudio.yetisirmiyim/com.raintigerstudio.yetisirmiyim.AnaEkran}, surfaceController Surface(name=com.raintigerstudio.yetisirmiyim/com.raintigerstudio.yetisirmiyim.AnaEkran)/@0x7fac451
+12-25 12:10:25.740 W/cr_AwContents( 7200): WebView.destroy() called while WebView is still attached to window.
+12-25 12:10:25.751 V/WindowManager(  491): Orientation start waiting for draw, mDrawState=DRAW_PENDING in Window{e506234 u0 com.raintigerstudio.yetisirmiyim/com.raintigerstudio.yetisirmiyim.AnaEkran}, surfaceController Surface(name=com.raintigerstudio.yetisirmiyim/com.raintigerstudio.yetisirmiyim.AnaEkran)/@0x7fac451
+12-25 12:10:25.777 V/WindowManager(  491): Orientation start waiting for draw, mDrawState=DRAW_PENDING in Window{e506234 u0 com.raintigerstudio.yetisirmiyim/com.raintigerstudio.yetisirmiyim.AnaEkran}, surfaceController Surface(name=com.raintigerstudio.yetisirmiyim/com.raintigerstudio.yetisirmiyim.AnaEkran)/@0x7fac451
+12-25 12:10:25.979 E/chromium( 7232): [ERROR:tile_manager.cc(793)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 12:10:25.979 E/chromium( 7232): [ERROR:tile_manager.cc(793)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 12:10:26.325 E/chromium( 7232): [ERROR:tile_manager.cc(793)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 12:10:26.327 E/chromium( 7232): [ERROR:tile_manager.cc(793)] WARNING: tile memory limits exceeded, some content may not draw
+12-25 12:10:27.208 W/chromium( 7200): [WARNING:web_contents_impl.cc(4759)] https://appassets.androidplatform.net/ ran insecure content from http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868
+12-25 12:10:27.208 I/chromium( 7200): [INFO:CONSOLE(39)] "Mixed Content: The page at 'https://appassets.androidplatform.net/' was loaded over HTTPS, but requested an insecure resource 'http://10.0.2.2:8787/api/iztek/hatotobuskonumlari/868'. This content should also be served over HTTPS.", source: https://appassets.androidplatform.net/js/canli.js (39)

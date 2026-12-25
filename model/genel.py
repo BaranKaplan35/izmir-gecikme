@@ -54,15 +54,9 @@ def ag_yollari():
 
 
 def ek_kayitlar(kok):
-    """kayit2 dalındaki sıkıştırılmış dosyalar"""
-    T = collections.defaultdict(list)
-    for f in sorted(glob.glob(os.path.join(kok, '*', 'konum-*.csv.gz'))):
-        gun = os.path.basename(os.path.dirname(f))
-        with gzip.open(f, 'rt', encoding='utf-8') as d:
-            for r in csv.DictReader(d):
-                if r['cok'] != '1':
-                    T[gun, int(r['hat']), int(r['otobus'])].append((dt.datetime.strptime(r['saat'], '%Y-%m-%d %H:%M:%S'), 1 if r['yon'] == '1' else 2, float(r['enlem']), float(r['boylam'])))
-    return T
+    """kayit2 ve kayit3 dallarındaki sıkıştırılmış dosyalar"""
+    from sefer import kayitlar
+    return kayitlar(kok)
 
 
 class Cizgi:

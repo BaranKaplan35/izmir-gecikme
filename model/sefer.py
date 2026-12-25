@@ -3,7 +3,7 @@
 Bir sefer: bir otobüsün bir yönde ilk duraktan son durağa gidişi, (saat, yol boyunca metre) noktaları olarak.
 Uygulamadaki js/hesap.js ile aynı kuralları kullanır; güzergâh ve durak bilgisi uygulama/veri.json dosyasından gelir.
 """
-import csv, glob, json, math, os, collections
+import csv, glob, gzip, json, math, os, collections
 import datetime as dt
 
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -65,17 +65,51 @@ def yollar():
     return {(int(h), int(y)): Yol(h, y, z) for h, o in v['hat'].items() for y, z in o['yon'].items()}
 
 
+def tek_yer(K):
+    """Servis bazı otobüsler için aynı anda birden çok yer verir: biri otobüsün kendisi, öbürleri garajda ya da önceki görevde donup kalmış eski yerler.
+    Donuk yerler hiç kıpırdamaz ve kayda yalnızca kayıt başlarken bir kez girer. Bu yüzden aynı anda gelen satırlardan, otobüsün sonraki yerine
+    makul bir hızla bağlanan alınır; hiçbiri bağlanmıyorsa o an atlanır.
+    K: saat sırasında [(saat, yön, enlem, boylam, cok)] -> [(saat, yön, enlem, boylam)]"""
+    if not any(k[4] for k in K):
+        return [k[:4] for k in K]
+    O, i, son = [], 0, None
+    while i < len(K):
+        j = i
+        while j < len(K) and K[j][0] == K[i][0]:
+            j += 1
+        A, G = K[i:j], None
+        if len(A) > 1:                                   # sonraki tek satır, otobüsün gerçekten gittiği yerdir
+            z = j
+            while z < len(K) and (z + 1 < len(K) and K[z + 1][0] == K[z][0] or K[z - 1][0] == K[z][0]):
+                z += 1
+            hedef = K[z] if z < len(K) else son
+            if hedef is not None:
+                sn = abs((hedef[0] - A[0][0]).total_seconds())
+                d, k = min((math.dist(xy(a[2], a[3]), xy(hedef[2], hedef[3])), n) for n, a in enumerate(A))
+                if d < max(600.0, sn * 33):
+                    G = A[k]
+        else:
+            G = A[0]
+        if G is not None:
+            O.append(G[:4])
+            son = G
+        i = j
+    return O
+
+
+def oku_satir(T, gun, r):
+    T[gun, int(r['hat']), int(r['otobus'])].append((dt.datetime.strptime(r['saat'], '%Y-%m-%d %H:%M:%S'), 1 if r['yon'] == '1' else 2, float(r['enlem']), float(r['boylam']), r['cok'] == '1'))
+
+
 def kayitlar(kok=None):
     """Bütün konum dosyaları: {(gün, hat, otobüs): [(saat, yön, enlem, boylam)]}"""
     T = collections.defaultdict(list)
-    for f in sorted(glob.glob(os.path.join(kok or os.path.join(KOK, 'veri'), '*', 'konum-*.csv'))):
+    for f in sorted(glob.glob(os.path.join(kok or os.path.join(KOK, 'veri'), '*', 'konum-*.csv*'))):
         gun = os.path.basename(os.path.dirname(f))
-        for r in csv.DictReader(open(f, encoding='utf-8')):
-            if r['cok'] == '1':
-                continue
-            t = dt.datetime.strptime(r['saat'], '%Y-%m-%d %H:%M:%S')
-            T[gun, int(r['hat']), int(r['otobus'])].append((t, 1 if r['yon'] == '1' else 2, float(r['enlem']), float(r['boylam'])))
-    return T
+        with (gzip.open(f, 'rt', encoding='utf-8') if f.endswith('.gz') else open(f, encoding='utf-8')) as d:
+            for r in csv.DictReader(d):
+                oku_satir(T, gun, r)
+    return {k: tek_yer(sorted(v)) for k, v in T.items()}
 
 
 def seferler(kok=None, Y=None, T=None):

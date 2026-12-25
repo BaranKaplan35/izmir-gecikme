@@ -22,6 +22,8 @@ export class Yerler {
     }
     return O.sort((a, b) => a[0] - b[0]).slice(0, en).map(([puan, i]) => ({ puan, i }));
   }
+  /** Kapanmış ya da taşınmış bir yer mi aranıyor? Öyleyse kişiye söylenecek cümle */
+  uyari(yazi) { const P = sade(yazi).split(' '); return this.j.not?.find(n => n.soz.every(s => P.some(p => p.startsWith(s))))?.yazi || ''; }
   tur(i) { return this.j.tur[this.j.t[i]]; }
   ilce(i) { return this.A.ham.ilce.ad[this.j.il[i]] || ''; }
   /** Yolculukta kullanılacak ve telefonda saklanacak hâli */
@@ -37,7 +39,9 @@ function fark(a, b) {
   for (let i = 1; i <= a.length; i++) { const s = [i]; for (let j = 1; j <= b.length; j++) { s[j] = Math.min(o[j] + 1, s[j - 1] + 1, o[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) s[j] = Math.min(s[j], o2[j - 2] + 1); } o2 = o; o = s; }
   return o[b.length];
 }
-/** Hiç sonuç çıkmayınca: yazım yanlışını en yakın sözle düzeltir, olmazsa sözlerden birini bırakır. Dönen: {q, R} ya da null */
+/** Tek başına bir yeri anlatmayan sözler: aranan asıl söz bulunamadıysa bunlarla kalan sonuçlar işe yaramaz */
+const GENEL = /^(devlet|egitim|arastirma|hastane\w*|poliklini\w*|merkez\w*|mudurlu\w*|ilce|okulu?|ilkokul\w*|ortaokul\w*|lise\w*|anadolu|mesleki|teknik|universite\w*|fakulte\w*|park\w*|cami\w*|sokak|sokagi|cadde\w*|mahalle\w*|mah|avm|magaza\w*|market|kurs\w*|yurdu?|bina\w*|hizmet|semt|saglik|aile|spor|salonu?|kultur|sanayi|sitesi)$/;
+/** Hiç sonuç çıkmayınca: yazım yanlışını en yakın sözle düzeltir, olmazsa sözlerden birini bırakır. Dönen: {q, R, atilan} ya da null */
 export function benzer(A, Y, yazi, en, merkez) {
   if (!Y) return null; if (!Y.soz) { Y.soz = new Map(); for (const ad of [...A.ad, ...Y.j.ad]) for (const w of ad.split(/[\s\-/.,()]+/)) { const s = sade(w); if (s.length > 2 && !s.includes(' ')) { const e = Y.soz.get(s); if (e) e[1]++; else Y.soz.set(s, [w.toLocaleLowerCase('tr'), 1]); } } }
   const P = yazi.trim().split(/\s+/), S = P.map(sade), var_ = s => { for (const k of Y.soz.keys()) if (k.startsWith(s)) return true; return false; }, D = P.map((p, i) => {
@@ -45,7 +49,7 @@ export function benzer(A, Y, yazi, en, merkez) {
     for (const [k, [ad, n]] of Y.soz) { if (Math.abs(k.length - s.length) > 9 || k.length < s.length - u) continue; const f = Math.min(fark(s, k.slice(0, s.length)), fark(s, k.slice(0, s.length + 1)), fark(s, k)); if (f <= u && (!en_ || f < en_[0] || (f === en_[0] && (k[0] === s[0]) - (en_[3][0] === s[0]) + (n > en_[1] ? 0.5 : 0) > 0))) en_ = [f, n, ad, k]; } return en_ ? en_[2] : p;
   });
   const dene = q => { const R = q ? hepsi(A, Y, q, en, merkez) : []; return R.length ? { q, R } : null; }, d = D.join(' '); if (d !== P.join(' ')) { const r = dene(d); if (r) return r; }
-  return D.length > 1 ? D.map((_, i) => dene(D.filter((_, j) => j !== i).join(' '))).filter(Boolean).sort((a, b) => a.R[0].puan - b.R[0].puan)[0] || null : null;
+  return D.length > 1 ? D.map((w, i) => { const K = D.filter((_, j) => j !== i), r = K.every(q => GENEL.test(sade(q))) ? null : dene(K.join(' ')); return r && { ...r, atilan: w }; }).filter(Boolean).sort((a, b) => a.R[0].puan - b.R[0].puan)[0] || null : null;
 }
 
 /** Bir yerin çevresinden geçenler. ray: her raylı hattın ve vapurun en yakın istasyonu; durak: birbirine yeni hat ekleyen otobüs durakları, yakından uzağa.

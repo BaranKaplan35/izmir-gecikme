@@ -18,7 +18,7 @@ export function durakAc(y) { acik = y; im = ''; bellek.yaz({ sonDurak: y }); if 
 export function kurEkran() {
   const k = $('#duraklar'); im = '';
   if (acik) { pano(k); return; } if (yerA || rayA) { if (!O.A) { O.agHazir.then(kurEkran); return; } (yerA ? yerKart : rayKart)(k); return; }
-  const giris = el('input', { type: 'search', placeholder: 'Durak, hastane, okul, hat numarası', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'search', 'aria-label': 'Durak, yer ya da hat ara' }), liste = el('ul', { class: 'satirlar arama' }), durum = el('p', { class: 'soluk', role: 'status' });
+  const giris = el('input', { type: 'search', placeholder: 'Durak, yer ya da hat numarası', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'search', 'aria-label': 'Durak, yer ya da hat ara' }), liste = el('ul', { class: 'satirlar arama' }), durum = el('p', { class: 'soluk', role: 'status' });
   const satir = (s, ad, alt, f, sag) => el('li', {}, el('button', { type: 'button', onclick: f }, el('span', { class: 'simge' }, typeof s === 'string' ? simge(s) : s), el('span', { class: 'ad' }, ad, alt ? el('small', {}, alt) : null), sag ? el('span', { class: 'sag' }, sag) : null));
   const tur = t => (t === TUR.durak ? 'durak' : t === TUR.vapur ? 'vapur' : 'ray');
   const bos = () => { const F = favlar(); liste.replaceChildren(...F.map(y => satir('saat', y.ad, null, () => durakAc(y)))); yazi(durum, ''); rayli.hidden = false; };

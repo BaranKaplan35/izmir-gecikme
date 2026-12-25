@@ -236,7 +236,7 @@ async function haritaKur() {
   document.querySelectorAll('[data-y]').forEach(b => (b.onclick = () => H.yakinlas(+b.dataset.y))); haritaOdak(); haritaYaz();
 }
 function haritaHatlar() { if (haritaPlan) return []; const L = yol() ? [D.hat] : [748, 749, 602, 800]; return L.flatMap(h => [1, 2].map(y => yolBul(h, y)).filter(Boolean)); }
-function haritaOdak() { if (!H) return; const pay = genis() ? [60, 60, 60] : [80, 46, 180]; if (haritaPlan) { H.sigdir(H.planNokta(), pay); return; } const y = yol(); H.sigdir(y ? y.P : [...Y['748-1'].P, ...Y['800-1'].P], genis() ? pay : [30, 44, 130]); }
+function haritaOdak() { if (!H) return; const pay = genis() ? [60, 60, 150] : [80, 46, 180]; if (haritaPlan) { H.sigdir(H.planNokta(), pay); return; } const y = yol(); H.sigdir(y ? y.P : [...Y['748-1'].P, ...Y['800-1'].P], genis() ? [60, 60, 60] : [30, 44, 130]); }
 /** Yolculuğu haritada gösterir */
 /** Tablette harita yanda açık durur: yolculuk değişince kendiliğinden çizilir */
 function genisPlan(y, a, b) { if (!genis() || !A || !y) return; haritaPlan = { y, a, b }; haritaSec = null; const ac = () => { H.planKoy(planCizgi(y, a, b)); haritaOdak(); haritaYaz(); }; H ? ac() : haritaKur().then(ac); }

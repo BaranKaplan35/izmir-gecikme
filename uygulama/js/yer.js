@@ -16,7 +16,7 @@ export class Yerler {
     for (let i = 0; i < this.n; i++) {
       const m = this.metin[i], ayr = m.indexOf('|'); let puan = 0, adda = 0;
       for (const p of P) { const y = m.indexOf(' ' + p); if (y < 0) { puan = -1; break; } puan += y === 0 ? 0 : y < ayr ? 0.6 : 1.1; if (y < ayr) adda++; const s = m[y + 1 + p.length]; if (s !== ' ') puan += 0.4; }
-      if (puan < 0) continue; if (!adda) puan += P.length > 1 ? 0.6 : 1.6; else if (ayr === q.length + 2) puan -= 1.2;      // adın hiçbir sözü tutmadı / ad tam olarak yazıldı
+      if (puan < 0) continue; if (!adda) puan += P.length > 1 ? 0.6 : 1.6; else if (ayr === q.length + 2) puan -= w[i] >= 70 ? 1.2 : 0.5;      // adın hiçbir sözü tutmadı / ad tam olarak yazıldı
       const buyuk = w[i] >= 70, u = merkez ? Math.hypot(this.x[i] - merkez[0], this.y[i] - merkez[1]) : 0;
       O.push([puan + (55 - w[i]) / 18 + ayr / 160 + (merkez ? Math.min(buyuk ? 1.2 : 2.5, u / (buyuk ? 20000 : 9000)) : 0), i]);
     }

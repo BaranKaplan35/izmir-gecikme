@@ -150,6 +150,11 @@ function pano(G) {
   k.replaceChildren(...S.map((y, i) => { const c = el('canvas'); ledKapi(c, { cik: st(y.cik), yol: panoYol(y), var: st(y.var), hal: halAd(y.p) }, en); return el('button', { type: 'button', class: i === sec ? 'secili' : '', 'aria-pressed': i === sec, 'aria-label': `${st(y.cik)} çıkış, ${y.bacak.map(b => (b.tip === 'otobus' ? b.hat : b.tip)).join(', ')}, ${st(y.var)} varış, yetişme ihtimali yüzde ${Math.round(y.p * 100)}`, onclick: () => { sec = i; son = 'elle'; ciz(); O.C.bir = true; } }, c); }));
 }
 const DURAK = b => (b.tip === 'otobus' ? 'durak' : 'istasyon');
+/** Aynı adlı durak yolun iki yanında da olur; tabelasındaki numara doğru kaldırımı gösterir */
+const durakNo = b => (b.tip === 'otobus' ? `Durak no ${O.A.kod[b.binN]}.` : '');
+const OZEL_YER = new Set(['Ev', 'İş', 'Okul']);
+/** Yürüme yolunu telefonun harita uygulamasında açar: durağa ya da duraktan gidilecek yere */
+function yolBag(i, y = null) { const n = q => q.toFixed(5), d = `${n(O.A.E[i])},${n(O.A.B[i])}`; return el('a', { class: 'yol-bag', target: '_blank', rel: 'noopener', href: `https://www.google.com/maps/dir/?api=1&travelmode=walking&${y ? `origin=${d}&destination=${n(y.e)},${n(y.b)}` : `destination=${d}`}` }, 'Yürüme yolunu aç'); }
 let seritIm = '';
 function serit(y, G) {
   const A = O.A, L = [], dug = (sn, ad, alt, tur = '') => L.push(el('li', { class: `dugum ${tur}` }, el('span', { class: 'saat' }, sn === null ? '' : st(sn)), el('i'), el('div', {}, el('strong', {}, ad), alt ? el('span', {}, alt) : null))), par = (tur, ...ic) => L.push(el('li', { class: `parca ${tur}` }, el('span', { class: 'saat' }), el('i', { html: '' }), el('div', {}, ...ic)));
@@ -157,17 +162,17 @@ function serit(y, G) {
   dug(y.cik, `${buyuk(adEk(K.nereden, 'den'))} çık`, null, 'uc');
   y.bacak.forEach((b, i) => {
     const yu = Math.round(b.yuru / 60), onc = y.bacak[i - 1], bin = A.adi(b.binN), inn = A.adi(b.inN);
-    if (i === 0) { par('yuru', b.yuru > 45 ? `${dakika(b.yuru / 60)} yürü` : 'Durak yanında'); dug(b.siklik ? null : b.kalk, bin, b.siklik ? null : b.tip === 'otobus' && b.kalk - b.erken > 60 ? `Erken gelebilir, ${saatEk(st(b.erken))} durakta ol` : null, b.tip); }
+    if (i === 0) { par('yuru', b.yuru > 45 ? `${dakika(b.yuru / 60)} yürü` : 'Durak yanında', b.yuru > 90 && K.nereden.tur === 'konum' && !OZEL_YER.has(K.nereden.ad) ? yolBag(b.binN) : null); dug(b.siklik ? null : b.kalk, bin, [durakNo(b), b.siklik ? '' : b.tip === 'otobus' && b.kalk - b.erken > 60 ? `Erken gelebilir, ${saatEk(st(b.erken))} durakta ol.` : ''].filter(Boolean).join(' '), b.tip); }
     else {
       const bek = (b.kalk - onc.var - b.yuru) / 60, hal = halAd(b.ih), ayni = onc.inN === b.binN || A.ad[onc.inN] === A.ad[b.binN] && b.yuru < 90;
       dug(onc.var, `${ekli(A.adi(onc.inN), 'de')} in`, null, 'inis');
       par('yuru', el('p', {}, ayni ? 'Aynı yerden bineceksin' : `${dakika(b.yuru / 60)} yürü`), b.siklik ? el('p', { class: 'soluk' }, 'Kaçırma derdi yok, sık geliyor') : el('p', { class: 'yetis' }, el('span', { class: 'lamba', 'data-hal': hal }), el('b', {}, { yesil: 'Yetişirsin', sari: 'Ucu ucuna', kirmizi: 'Zor' }[hal]), ` ${bek >= 1 ? `${dakika(bek)} payın var` : 'payın yok'}`), b.ih < 0.97 && b.sonraki ? el('p', { class: 'soluk' }, `Kaçarsa sonraki ${st(b.sonraki.kalk)}`) : null);
-      dug(b.siklik ? null : b.kalk, bin, null, b.tip);
+      dug(b.siklik ? null : b.kalk, bin, durakNo(b), b.tip);
     }
     const ad = b.tip === 'otobus' ? el('canvas', { class: 'no', 'data-no': b.hat }) : el('span', { class: `ray-ad ${b.tip}` }, b.hatAd);
     par(b.tip, el('p', { class: 'arac' }, ad, el('span', {}, b.yonAd)), canliYazi(b, G), el('p', { class: 'soluk' }, `${b.tip === 'vapur' ? '' : `${b.durakSay} ${DURAK(b)}, `}${dakika((b.var - b.kalk) / 60)}${b.siklik ? `, ${String(Math.round(b.siklik * 10) / 10).replace('.', ',')} dakikada bir` : b.sonraki && i === 0 ? `. Sonraki ${st(b.sonraki.kalk)}` : ''}`), b.esler?.length ? el('p', { class: 'soluk' }, `${b.esler.join(', ')} de aynı durağa gider`) : null, b.tip === 'otobus' && !b.canli && b.gorulme < 0.85 ? el('p', { class: 'soluk' }, `Bu saatlerde 10 seferin ${SI[Math.round(b.gorulme * 10)]} canlıda görünüyor. Otobüs yola çıkınca buradan göreceksin.`) : null);
   });
-  const z = y.bacak[y.bacak.length - 1], gec = y.gec > y.var + 90 ? `Kötü ihtimalle ${saatEk(st(y.gec), 'de')}` : null, inAd = `${ekli(A.adi(z.inN), 'de')} in`; if (y.sonYuru > 45) { dug(z.var, inAd, null, 'inis'); par('yuru', `${dakika(y.sonYuru / 60)} yürü`); dug(y.var, buyuk(K.nereye.ad), gec, 'uc son'); } else dug(z.var, inAd, gec, 'uc son');
+  const z = y.bacak[y.bacak.length - 1], gec = y.gec > y.var + 90 ? `Kötü ihtimalle ${saatEk(st(y.gec), 'de')}` : null, inAd = `${ekli(A.adi(z.inN), 'de')} in`; if (y.sonYuru > 45) { dug(z.var, inAd, null, 'inis'); par('yuru', `${dakika(y.sonYuru / 60)} yürü`, K.nereye.tur === 'konum' && !OZEL_YER.has(K.nereye.ad) ? yolBag(z.inN, K.nereye) : null); dug(y.var, buyuk(K.nereye.ad), gec, 'uc son'); } else dug(z.var, inAd, gec, 'uc son');
   O.genisPlan?.(y, yerAc(K.nereden), yerAc(K.nereye)); $('#y-serit').replaceChildren(...L); $('#y-serit').querySelectorAll('canvas.no').forEach(c => ledCiz(c, c.dataset.no, '', String(c.dataset.no).length > 2 ? 50 : 36));
 }
 /** Otobüs şimdi nerede */
@@ -193,7 +198,7 @@ export function tarifYaz(y) {
   const L = [`${buyuk(adEk(K.nereden, 'den'))} ${adEk(K.nereye, 'e')}, ${saatEk(st(y.cik))} çıkış:`]; let n = 0; const s = t => L.push(`${++n}. ${buyuk(t)}`);
   y.bacak.forEach((b, i) => {
     const onc = y.bacak[i - 1], yu = i && onc.inN === b.binN ? 0 : Math.round(b.yuru / 60), dur = b.tip === 'otobus' || b.tip === 'tramvay' ? 'durak' : 'istasyon';
-    s(`${yu ? `${dakika(yu)} yürü. ` : ''}${b.siklik ? '' : `${saatEk(st(b.kalk))} `}${durakAd(b.binN, 'den')} ${b.tip === 'otobus' ? `${b.hat} numaralı otobüse` : ekli(b.hatAd, 'e')} bin, ${b.yonAd}.`);
+    s(`${yu ? `${dakika(yu)} yürü. ` : ''}${b.siklik ? '' : `${saatEk(st(b.kalk))} `}${durakAd(b.binN, 'den')}${b.tip === 'otobus' ? ` (durak no ${O.A.kod[b.binN]}) ${b.hat} numaralı otobüse` : ` ${ekli(b.hatAd, 'e')}`} bin, ${b.yonAd}.`);
     s(`${b.tip === 'vapur' ? '' : `${b.durakSay} ${dur} sonra `}${durakAd(b.inN, 'de')} in.`);
   });
   if (y.sonYuru > 45) s(`${dakika(y.sonYuru / 60)} yürü.`); L.push(`${st(y.var)} gibi oradasın. Kartında en az ${tl(ucretYol(O.A, O.V.ucret, y, O.D.kart || 0).kartta)} TL olsun.`); return L.join('\n');

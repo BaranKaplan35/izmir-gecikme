@@ -1,0 +1,38 @@
+02:49:52 tamam telefonun saati ayarlandı 12.05.00
+02:49:57 kurulum Performing Streamed Install
+Success
+02:50:03 açılış TotalTime: 5421
+02:50:10 sürüm 8 0.4.3 boşluk 24,24,0 servis http://10.0.2.2:8787 ekran 412x915 ua Mozilla/5.0 (Linux; Android 16; sdk_gphone64_x86_64 Build/BE2A.250530.026.F3; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/133.0.6943.137 Mobile Safari/537.36
+02:50:10 ağ yüklenme 9364 ms, düğüm 12039
+02:50:18 klavye boşluğu 24,24,312 sonuç 6 Kubilay Semt, Konak. Durağa 2 dk
+02:50:20 tamam aramadan geri dönüyor 
+02:50:27 plan 17 dk sonra çık | Yani 12.22’de. 868 12.33’te Mustafa Fehmi Kubilay durağında. 13.12’de Aliağa İZBAN’dasın, 48 dakika erken. Böyle 10 seferin 8’inde yetişilir.
+02:50:28 hesap süresi, ilk cevap/tamamı (ms) 0/245 35/165 125/329
+02:50:37 tamam haritadan geri dönüyor 
+02:50:45 durak panosu 747, Menemen Aktarma yönü, 0 dakika, canlı / 749, Ulukent yönü, 1 dakika, canlı / 748, Ulukent yönü, 8 dakika, canlı / 748, Menemen yönü, 11 dakika, canlı / 749, Menemen yönü, 13 dakika, canlı
+02:50:52 868 Yetişirsin | 12.09 gibi perondasın, 12.25 Aliağa trenine 15 dakika var.
+02:51:08 durum {"mod":"cik","ad":"868","cikDk":742.9666666666667,"bildirim":true} | ekranda 12.22’de çıkış için kurulu. Otobüs erken ya da geç gelirse saati ben kaydırırım, binince de ineceğin durağı haber veririm.
+02:51:09 tamam çıkma takibi ön planda 
+02:51:09 bildirim 12.22 çıkış, 17 dk kaldı | Aliağa İZBAN varışın 13.12.
+02:51:09 ekran kapandı mWakefulness=Dozing
+02:51:09 saat 12.13.22
+02:51:20 tamam on dakika kala haber geldi 9 dakika sonra çık | 12.22 çıkışına hazırlan. || 12.22 çıkış, 9 dk kaldı | Aliağa İZBAN varışın 13.12.
+02:51:20 saat 12.21.34
+02:52:21 tamam "Şimdi çık" ekran kapalıyken geldi 12.22.34  |  || Şimdi çık | 868 ilk durakta bekliyor. Mustafa Fehmi Kubilay durağında 12.33 gibi. || 9 dakika sonra çık | 12.22 çıkışına hazırlan. || 868 10 dk sonra durakta | Mustafa Fehmi Kubilay durağına yürü. 868 ilk durakta bekliyor.
+02:52:27 saat 12.32.28
+02:52:40 tamam otobüse binince iniş takibine geçti 12.32.41  |  || İnmeye hazırlan: Menemen Stadı | 12.51 Aliağa trenine 13 dk payın var. || 9 dakika sonra çık | 12.22 çıkışına hazırlan. || Yetişirsin | Menemen Stadı durağındasın. 12.51 Aliağa trenine 13 dk payın var.
+02:52:40 tamam "İnmeye hazırlan" geldi 12.32.41  |  || İnmeye hazırlan: Menemen Stadı | 12.51 Aliağa trenine 13 dk payın var. || 9 dakika sonra çık | 12.22 çıkışına hazırlan. || Yetişirsin | Menemen Stadı durağındasın. 12.51 Aliağa trenine 13 dk payın var.
+02:52:55 tamam takip kendiliğinden kapandı 
+02:53:09 19.00 planı 17.38’de çık | 868 17.48’de Mustafa Fehmi Kubilay durağında. 18.50’de Aliağa İZBAN’dasın, 10 dakika erken. Böyle 10 seferin 8’inde yetişilir.
+02:53:11 kurulu {"mod":"cik","cikDk":1058.5333333333333,"bekliyor":true}
+02:53:11 tamam alarm kuruldu, servis henüz çalışmıyor 
+02:53:14 uygulama kapalı true
+02:53:14 saat 16.58.24
+02:53:24 tamam alarm uygulama kapalıyken takibi başlattı 17.38 çıkış | 868, Mustafa Fehmi Kubilay
+02:53:26 tamam süreç öldürüldü 
+02:53:26 saat 17.34.29
+02:53:30 tamam öldürülen izleme kendiliğinden sürdü 17.38 çıkış | 868, Mustafa Fehmi Kubilay
+02:53:31 saat 17.37.20
+02:54:14 tamam sonra "Şimdi çık" geldi  |  || Şimdi çık | Mustafa Fehmi Kubilay durağında 17.48 gibi. || 1 dakika sonra çık | 17.38 çıkışına hazırlan. || 868 11 dk sonra durakta | Mustafa Fehmi Kubilay durağına yürü.
+02:54:39 tamam çökme yok 
+02:54:39 hepsi tamam

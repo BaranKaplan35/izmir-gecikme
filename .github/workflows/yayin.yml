@@ -22,12 +22,19 @@ jobs:
     timeout-minutes: 10
     environment:
       name: github-pages
-      url: ${{ steps.y.outputs.page_url }}
+      url: ${{ steps.ilk.outputs.page_url || steps.iki.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
           path: uygulama
-      - id: y
+      - id: ilk
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      # Yüklenen paket bazen birkaç saniye geç görünüyor; bir kez daha denenir
+      - if: steps.ilk.outcome == 'failure'
+        run: sleep 25
+      - id: iki
+        if: steps.ilk.outcome == 'failure'
         uses: actions/deploy-pages@v4

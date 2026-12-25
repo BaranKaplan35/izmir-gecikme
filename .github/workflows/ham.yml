@@ -1,0 +1,27 @@
+# Servisin ham cevaplarından örnek alır (sınama verisi). Yalnızca elle ya da betik değişince; sonuç "ham" dalında.
+name: Ham örnek
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [gelistir]
+    paths: ['bot/ham.mjs']
+
+permissions:
+  contents: write
+
+jobs:
+  al:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DURAK: 21789,23536,22143,20022,30001,10252,30255,10460,10415,10255
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node bot/ham.mjs
+      - run: |
+          cd cikti; gzip -9 -f ham.json; git init -q -b ham; git config user.name konum-botu; git config user.email BaranKaplan35@users.noreply.github.com
+          git add -A; git commit -qm "Ham örnek"; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ham

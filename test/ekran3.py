@@ -1,8 +1,15 @@
+import os
 """0.3 ekranları, sahte canlı servisle.  python3 test/ekran3.py <klasör> [--koyu] [--gen 390] [--boy 844] [--saat "2026-12-25 12:00:00"] [sahne ...]
 Sahneler: ilk plan simdi ara durak pano otobus harita hepsi"""
 import sys, os, json, time, threading, http.server, functools, datetime as dt, subprocess, urllib.request
 from playwright.sync_api import sync_playwright
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); A = sys.argv[1:]; cik = A.pop(0)
+def ham(r):
+    """Depodan okunan dosyalar (sonuc.json, karne.json, ozet.json) yanımızdaki kopyadan verilir"""
+    f = os.path.join(KOK, r.request.url.split('?')[0].split('/main/')[-1])
+    r.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, path=f) if '/main/' in r.request.url and os.path.exists(f) and not f.endswith('model.json') else r.abort()
+
+
 def al(ad, v):
     if ad in A: i = A.index(ad); A.pop(i); return A.pop(i)
     return v
@@ -23,7 +30,7 @@ with sync_playwright() as p:
         if bel: s.add_init_script(f"if(!localStorage.getItem('yetisir'))localStorage.setItem('yetisir',{json.dumps(json.dumps(bel))})")
         s.on('pageerror', lambda e: HATA.append(str(e)[:300])); s.on('console', lambda m: HATA.append('konsol: ' + m.text[:200]) if m.type == 'error' and 'Failed to load' not in m.text else None)
         def serv(r): u = r.request.url.split('/api/iztek/')[1]; r.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=urllib.request.urlopen(f'http://127.0.0.1:{KAPI}/api/iztek/{u}').read())
-        s.route('**/openapi.izmir.bel.tr/**', serv); s.route('**/raw.githubusercontent.com/**', lambda r: r.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, path=f'{KOK}/model/sonuc.json') if r.request.url.split('?')[0].endswith('model/sonuc.json') else r.abort()); s.route('**/barankaplan35.github.io/**', lambda r: r.abort()); s.goto(url); s.wait_for_function('window.__uyg&&window.__uyg.A', timeout=20000); s.wait_for_timeout(900); return s
+        s.route('**/openapi.izmir.bel.tr/**', serv); s.route('**/raw.githubusercontent.com/**', ham); s.route('**/barankaplan35.github.io/**', lambda r: r.abort()); s.goto(url); s.wait_for_function('window.__uyg&&window.__uyg.A', timeout=20000); s.wait_for_timeout(900); return s
     def cek(s, ad, tam=False):
         s.screenshot(path=f'{cik}/{ad}{ek}.png', full_page=tam)
         if s.evaluate('document.documentElement.scrollWidth>document.documentElement.clientWidth'): print('TAŞMA', ad, s.evaluate("[...document.querySelectorAll('.ekran:not([hidden]) *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,5).map(e=>e.tagName+'.'+e.className+'#'+e.id)"))

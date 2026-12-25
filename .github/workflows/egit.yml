@@ -22,6 +22,9 @@ jobs:
       TZ: Europe/Istanbul
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0                  # karne, modellerin ne zaman konduğunu git geçmişinden okur
+          filter: blob:none
       - id: bak
         name: Bu gece eğitildi mi
         run: |
@@ -36,6 +39,9 @@ jobs:
       - name: Öbür hatların kayıtları
         if: steps.bak.outputs.atla != '1'
         run: for d in kayit2 kayit3; do git clone -q --depth 1 -b $d "https://github.com/${{ github.repository }}.git" $d || echo "$d yok"; done
+      - name: Dünkü modellerin karnesi
+        if: steps.bak.outputs.atla != '1'
+        run: python3 model/karne.py || echo "karne çıkmadı, eğitim sürüyor"
       - if: steps.bak.outputs.atla != '1'
         run: python3 model/egit.py && node test/denk.mjs
       - name: Depoya yaz ve uygulamayı yenile
@@ -44,7 +50,7 @@ jobs:
         run: |
           git config user.name "model-botu"
           git config user.email "BaranKaplan35@users.noreply.github.com"
-          git add uygulama/model.json model/sonuc.json
+          git add uygulama/model.json model/sonuc.json model/karne.json
           git diff --cached --quiet && exit 0
           git commit -qm "Model yeniden eğitildi, $(date '+%d.%m.%Y')"
           for i in 1 2 3 4; do git pull -q --rebase -X theirs origin main && git push -q origin HEAD:main && break; sleep 7; done

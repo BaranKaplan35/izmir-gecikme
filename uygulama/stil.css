@@ -226,7 +226,7 @@ input[type=search]::placeholder{color:var(--soluk);font-weight:400}
 .olcu{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .olcu th,.olcu td{padding:11px 0;border-bottom:1px solid var(--cizgi);text-align:left;font-weight:400;vertical-align:baseline}
 .olcu td{text-align:right;padding-left:14px;font-weight:600;white-space:nowrap}
-.olcu thead th{color:var(--soluk);font-size:15px}.olcu thead th:last-child{text-align:right}
+.olcu thead th{color:var(--soluk);font-size:15px}.olcu thead th:last-child{text-align:right}.karne thead th:nth-child(2){text-align:right;padding-left:14px}.karne thead th:last-child{padding-left:14px}.karne td:last-child{white-space:normal;min-width:7.5em}
 .dugme{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;border:0;border-radius:8px;background:var(--vurgu);color:var(--peron);font-weight:700;font-size:18px;text-decoration:none}
 .dugme.ikinci{background:none;color:var(--yazi);box-shadow:inset 0 0 0 1.5px var(--vurgu)}
 .soluk{color:var(--soluk)}

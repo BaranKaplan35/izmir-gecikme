@@ -144,13 +144,13 @@ export class Plan {
   }
 
   /* ---------- Yolculuğu kur ---------- */
-  /** Bir otobüsün i. durağa varışını denemek için: {o: ortanca, d(z1, z2)} */
+  /** Bir otobüsün i. durağa varışını denemek için. Yanılma payı eğitimdeki gibi boş yol süresine (t / f) göre okunur, sonra o saatin süresiyle çarpılır. */
   otoDene(p, K, tar) {
     const A = this.a, d = A.desen[p], c = this.canli.get(p), o = c?.oto.find(q => Math.abs(q.K - K) < 1), km = A.model.kalkis || [0.6, 1.2, 2.3];
-    if (o && o.s > 150) { const a = A.sure(d.k, o.s); const f = A.carpan(d.k, o.t, tar); return { canli: o, z: (i, z1, z2) => { const t = Math.max(0, A.sure(d.k, d.S[i]) - a) * f; return o.t + t * Math.exp(cek(A.pay(d.k, Math.max(20, t)), z2)); } }; }
+    if (o && o.s > 150) { const a = A.sure(d.k, o.s); const f = A.carpan(d.k, o.t, tar); return { canli: o, z: (i, z1, z2) => { const t = Math.max(0, A.sure(d.k, d.S[i]) - a) * f; return o.t + t * Math.exp(cek(A.pay(d.k, Math.max(20, t / f)), z2)); } }; }
     // Kalkış yakınsa ilk durağa bakılır. Duran otobüs, sıradaki seferlere sırayla sayılır; hiç duran yoksa sefer yapılmayabilir
     const dk = c && c.tar === tar ? (K - c.t) / 60 : 99, bek = c?.bekleyen || 0, yakin = !c?.eski && dk > -3 && dk < 10, sira = yakin && bek ? Array.from(d.K[tar]).filter(k => k > c.t - 180).indexOf(K) : -1, bekliyor = !yakin ? undefined : sira >= 0 && sira < bek ? true : bek || !(c.sayi || A.model.kayitli?.[d.k]) ? undefined : false;
-    const f = A.carpan(d.k, K, tar); return { canli: null, bekliyor, r: bekliyor === undefined ? A.oran(d.k, K) : A.kalkma(d.k, K, dk, bekliyor), z: (i, z1, z2) => { const t = A.sure(d.k, d.S[i]) * f; return K + Math.max(i ? -30 : 0, cek(km, z1) * 60 * f) + t * Math.exp(cek(A.pay(d.k, Math.max(20, t)), z2)); } };
+    const f = A.carpan(d.k, K, tar); return { canli: null, bekliyor, r: bekliyor === undefined ? A.oran(d.k, K) : A.kalkma(d.k, K, dk, bekliyor), z: (i, z1, z2) => { const t = A.sure(d.k, d.S[i]) * f; return K + Math.max(i ? -30 : 0, cek(km, z1) * 60 * f) + t * Math.exp(cek(A.pay(d.k, Math.max(20, t / f)), z2)); } };
   }
   /** Aynı iki durak arasında binilebilecek bütün araçlar, kalkış sırasıyla: [{p, bin, in, K|no, kalk, var}] */
   araclar(binN, inN, tar, bas, son) {

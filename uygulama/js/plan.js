@@ -36,14 +36,14 @@ export class Plan {
   gorunum(tar, ters, guven) {
     const k = `${tar}${ters}${guven}`; if (this.gor[k]) return this.gor[k]; const w = guven ? 0.9 : 0.5, cev = a => Float32Array.from(a, (_, i) => -a[a.length - 1 - i]);
     const D = this.a.desen.map(d => {
-      if (d.tip === 'oto') { const b = guven ? d.E : d.M, v = guven ? d.G : d.M, K = d.K[tar], F = this.carpanlar(d.k, K, tar); return ters ? { tip: 'oto', S: cev(d.S), N: d.N.slice().reverse(), K: Float64Array.from(K, (_, i) => -K[K.length - 1 - i]), F: F.slice().reverse(), bin: cev(v), var: cev(b) } : { tip: 'oto', S: d.S, N: d.N, K, F, bin: b, var: v }; }
+      if (d.tip === 'oto') { const b = guven ? d.E : d.M, v = guven ? d.G : d.M, K = d.K[tar], F = this.carpanlar(d.k, K, tar, v[v.length - 1]); return ters ? { tip: 'oto', S: cev(d.S), N: d.N.slice().reverse(), K: Float64Array.from(K, (_, i) => -K[K.length - 1 - i]), F: F.slice().reverse(), bin: cev(v), var: cev(b) } : { tip: 'oto', S: d.S, N: d.N, K, F, bin: b, var: v }; }
       if (d.tip === 'tren') { const T = d.T[tar], c = a => Float64Array.from(a, (_, i) => -a[a.length - 1 - i]); return ters ? { tip: 'tren', N: d.N.slice().reverse(), T: T.map((_, i) => { const q = T[T.length - 1 - i]; return { v: c(q.k), k: c(q.v) }; }) } : { tip: 'tren', N: d.N, T }; }
       const P = d.P[tar]; return ters ? { tip: 'sik', N: d.N.slice().reverse(), R: cev(d.R), taban: b => -tabanGeri(P, -b, w), P } : { tip: 'sik', N: d.N, R: d.R, taban: b => tabanIleri(P, b, w), P };
     });
     return (this.gor[k] = { ters, desen: D, tar, guven, pb: ters ? 0 : PAY, pv: ters ? PAY : 0 });
   }
-  /** Her kalkışın saat çarpanı: otobüs i. durağa K + F * M[i] anında gelir */
-  carpanlar(k, K, tar) { const F = new Float32Array(K.length); for (let i = 0; i < K.length; i++) F[i] = this.a.carpan(k, K[i], tar); return F; }
+  /** Her kalkışın saat çarpanı: otobüs i. durağa K + F * M[i] anında gelir. Trafik açılırken arkadaki otobüs öndekini geçmiş görünmesin: çarpan, sefer aralığının izin verdiğinden hızlı düşmez (yol: hattın toplam süresi). */
+  carpanlar(k, K, tar, yol) { const F = new Float32Array(K.length); for (let i = 0; i < K.length; i++) { const f = this.a.carpan(k, K[i], tar); F[i] = i ? Math.max(f, F[i - 1] - (K[i] - K[i - 1]) / yol) : f; } return F; }
   /** Canlı otobüsler: düzen -> [{K, id, ...}]; K, o otobüsün tarifede olsaydı kalkış saniyesi. okuma: servisin son cevabı */
   canliKoy(M, simdi) { this.canli = M; this.simdi = simdi; }
   seferler(p, tar) {
@@ -65,12 +65,13 @@ export class Plan {
       for (const p of S) {
         const d = G.desen[p], N = d.N, L = N.length, y0 = ilk[p] - 1; ilk[p] = 0;
         if (d.tip === 'oto') {
-          let K = d.K, F = d.F; if (this.canli.size && this.canli.has(p)) { K = this.seferler(p, G.tar); F = this.carpanlar(A.desen[p].k, K, G.tar); if (ters) { K = Float64Array.from(K, (_, i) => -K[K.length - 1 - i]); F.reverse(); } } if (!K.length) continue;
-          let s = -1, b = 0;
+          let K = d.K, F = d.F; if (this.canli.size && this.canli.has(p)) { K = this.seferler(p, G.tar); F = this.carpanlar(A.desen[p].k, K, G.tar, A.desen[p].G[A.desen[p].G.length - 1]); if (ters) { K = Float64Array.from(K, (_, i) => -K[K.length - 1 - i]); F.reverse(); } } if (!K.length) continue;
+          // Binilen yerden en az EN_AZ metre gidilir. Bu yüzden daha iyi bir sefer bulununca eskisi hemen bırakılmaz: yenisi o mesafeyi doldurana kadar eskisiyle inilebilir (cs, cb: sırasını bekleyen adaylar).
+          let s = -1, b = 0, ca = 0, cn = 0; const cs = this.cs || (this.cs = new Int32Array(512)), cb = this.cb || (this.cb = new Int32Array(512));
           for (let i = y0; i < L; i++) {
-            const q = N[i]; if (s >= 0 && d.S[i] - d.S[b] >= EN_AZ) koy(q, K[s] + F[s] * d.var[i] + G.pv, p, K[s], b, i);
-            const h = on[q]; if (h === Infinity) continue; const lim = h + G.pb - 1, m = d.bin[i];
-            if (s < 0 || (s > 0 && K[s - 1] + F[s - 1] * m >= lim)) { let a = 0, z = s < 0 ? K.length : s; while (a < z) { const o = (a + z) >> 1; if (K[o] + F[o] * m >= lim) z = o; else a = o + 1; } if (a < K.length) { s = a; b = i; } }
+            const q = N[i]; while (ca < cn && d.S[i] - d.S[cb[ca]] >= EN_AZ) { s = cs[ca]; b = cb[ca++]; } if (s >= 0) koy(q, K[s] + F[s] * d.var[i] + G.pv, p, K[s], b, i);
+            const h = on[q]; if (h === Infinity) continue; const lim = h + G.pb - 1, m = d.bin[i], e = cn ? cs[cn - 1] : -1;
+            if (e < 0 || (e > 0 && K[e - 1] + F[e - 1] * m >= lim)) { let a = 0, z = e < 0 ? K.length : e; while (a < z) { const o = (a + z) >> 1; if (K[o] + F[o] * m >= lim) z = o; else a = o + 1; } if (a < K.length) { cs[cn] = a; cb[cn++] = i; } }
           }
         } else if (d.tip === 'tren') {
           const T = d.T; let s = -1, b = 0; if (!T.length) continue;

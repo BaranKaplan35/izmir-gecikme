@@ -82,7 +82,7 @@ class Cikici(private val istek: CikIstek, model0: Model, private val basla: Long
         var nerede = ""
         if (n != null && n.s < istek.s + 60) {
             val v = model.varis(k, n.t, n.s, istek.s, model.sonHiz(k, iz))
-            val gecen = min(360.0, (t - n.t) / 1000.0)
+            val gecen = min(480.0, (t - n.t) / 1000.0)        // servis bazı saatlerde yedi dakika susuyor
             durakta = t + (max(0.0, v.orta - gecen) * 1000).toLong()
             cik = t + (max(0.0, v.en - gecen) * 1000).toLong() - ((istek.yuru + 1) * 60_000).toLong()
             val kay = ((durakta - istek.kalk) / 60_000.0).roundToInt()

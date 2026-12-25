@@ -22,6 +22,7 @@ Son ölçümler `model/sonuc.json` dosyasında ve uygulamanın Model sayfasında
 
 - Trenlerin canlı yeri yayınlanmıyor. Tren, metro, tramvay ve vapur saatleri tarifeden gelir; gecikirlerse uygulama bunu göremez.
 - Belediyenin konum servisi yaklaşık dakikada bir yenilenir.
+- Servis bazı saatlerde 17 geçe başlayıp beş ile yedi dakika hiç cevap vermiyor; 24 Aralık akşamı ve 25 Aralık sabahı kayıtlarında her saat böyle. Uygulama o sürede son bilinen yerden devam eder ve bunu söyler.
 - Servis çoğu otobüs için aynı anda birden çok yer verir: biri otobüsün kendisi, öbürleri garajda ya da önceki görevde donup kalmış eski yerler. Kıpırdayan yer alınır (`TekYer`, `uygulama/js/hesap.js`; kayıtlar için `tek_yer`, `model/sefer.py`). 25 Aralık sabahı 20 hatta 1.093 otobüsün 843'ü böyleydi, 827'sinin gerçek yeri bulundu; durak servisiyle 60 karşılaştırmanın 58'i tuttu (`test/canli.mjs`).
 - Durağa yaklaşanları veren servis bir otobüsü içindeki üç cihazın numarasıyla üç kez yazabilir. 22500 ile 22999 arasındaki numaralar ikinci ve üçüncü cihazdır, sayılmaz.
 - Yer adları (hastane, okul, AVM, kurum, mahalle) OpenStreetMap'ten gelir; orada olmayan yer aramada çıkmaz.

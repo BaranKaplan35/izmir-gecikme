@@ -92,5 +92,8 @@ export class Canli {
     }
     this.durak[no] = { t, L };
   }
+  /** Servis bazı saatlerde 17 geçe başlayıp beş ile yedi dakika hiç cevap vermiyor (24 Aralık akşamı ve 25 Aralık sabahı kayıtlarında her saat). O sırada son bilinen yerler geçerli sayılır, süre modelle ilerletilir. */
+  get kesik() { return this.hata > 1; }
+  gecerli(son, ms, t = Date.now()) { return t - son < (this.kesik ? 540e3 : ms); }
   hattaki(hat, yon) { return [...this.oto.values()].filter(o => o.hat === hat && (!yon || o.yon === yon)); }
 }

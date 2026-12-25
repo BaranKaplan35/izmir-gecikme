@@ -49,7 +49,7 @@ const tarafAd = (h, t) => (h.tur !== 'izban' ? '' : t === 'k' ? (h.ad === 'Menem
 /* ---------- Otobüslerin varışı ---------- */
 /** Konum yaklaşık dakikada bir yenileniyor; arada otobüsün tablodaki hızla yürüdüğünü varsay (en çok 80 saniye) */
 function tahminiYer(o, t = Date.now()) {
-  const y = yolBul(o.hat, o.yon), k = `${o.hat}-${o.yon}`; if (o.s < 150 || !M || !y) return o.s; const p = mod(k).tablo[k], g = Math.min(o.yok ? 360 : 80, (t - o.t) / 1000);
+  const y = yolBul(o.hat, o.yon), k = `${o.hat}-${o.yon}`; if (o.s < 150 || !M || !y) return o.s; const p = mod(k).tablo[k], g = Math.min(C.kesik ? 480 : o.yok ? 360 : 80, (t - o.t) / 1000);
   return Math.min(y.uz, o.s + g / p[Math.min(p.length - 1, Math.floor(o.s / M.parca))]);
 }
 function gelisler(h, t = Date.now()) {

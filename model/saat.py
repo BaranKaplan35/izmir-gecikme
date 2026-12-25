@@ -6,7 +6,7 @@ geçen süresi trafikle uzamadığından otobüs çarpanı arabanınkinden küç
 
 Modelin bütün tabloları "boş yol" süresidir: kayıtlar eğitimden önce o saatin çarpanına bölünür (duzle), telefon tahminde yeniden çarpar.
 """
-import datetime as dt, math
+import datetime as dt, functools, math
 import numpy as np
 from sefer import xy
 
@@ -19,6 +19,7 @@ SAAT = {g: dict(dk=[a for a, _ in L], m=[f for _, f in L], c=[round(1 + (f - 1) 
 TR = dt.timezone(dt.timedelta(hours=3))
 
 
+@functools.lru_cache(maxsize=None)
 def merkez(y):
     """Yolun ne kadarı şehir içinde, 0-1"""
     return float(np.mean([math.hypot(p[0] - ORTA[0], p[1] - ORTA[1]) < YARI for p in y.P]))

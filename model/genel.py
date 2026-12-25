@@ -163,14 +163,16 @@ def ek_klasorler():
 
 def hat_disarida(S, Z, Y):
     """Her hattı sırayla eğitimden çıkarıp yalnızca öbür hatlardan öğrenilenle tahmin eder. Döner: tahmin, gerçek (boş yol saniyesi), hat, yön, an,
-    {(hat, yön): (toplam süre dakika, öbür hatlardan bilinen yol payı)}"""
-    P, G, H, Q, A, B = [], [], [], [], [], {}
+    {(hat, yön): (toplam süre dakika, öbür hatlardan bilinen yol payı)}, bir de kıyas için öbür hatların ortalama hızıyla tahmin (şehir içi ve dışı ayrı)"""
+    P, G, H, Q, A, B, D = [], [], [], [], [], {}, []
     for h in sorted({s[1] for s in S}):
         ic = [s for s in S if s[1] != h]
         if len({s[1] for s in ic}) < 2:
             continue
         g = ogren(ic, Z)
-        T = {}
+        # Kıyas: hattın şehir içindeki payına göre ortalama hız (saniye/metre), öbür hatların seferlerinden doğru uydurularak
+        T, u = {}, np.array([s[4][-1][1] - s[4][0][1] for s in ic])
+        egim, sabit = np.polyfit([saat.merkez(Y[s[1], s[2]]) for s in ic], np.array([s[4][-1][0] - s[4][0][0] for s in ic]) / u, 1, w=np.sqrt(u))
         for _, hh, y, _, n in S:
             if hh != h:
                 continue
@@ -179,8 +181,8 @@ def hat_disarida(S, Z, Y):
                 B[h, y] = (sure(T[y], 0, Y[h, y].uz) / 60, float(np.mean([q in g['kare'] for q in Z[h, y].kare])))
             for i in range(0, len(n) - 2, 2):
                 if n[-1][1] - n[i][1] > 1500:
-                    P.append(sure(T[y], n[i][1], n[-1][1])), G.append(n[-1][0] - n[i][0]), H.append(h), Q.append(y), A.append(n[i][0])
-    return np.array(P), np.array(G), np.array(H), np.array(Q), np.array(A), B
+                    P.append(sure(T[y], n[i][1], n[-1][1])), G.append(n[-1][0] - n[i][0]), H.append(h), Q.append(y), A.append(n[i][0]), D.append((n[-1][1] - n[i][1]) * max(0.05, sabit + egim * saat.merkez(Y[h, y])))
+    return np.array(P), np.array(G), np.array(H), np.array(Q), np.array(A), B, np.array(D)
 
 
 def kendi_tablo(S, a, on, uz, k=5.0):
@@ -253,7 +255,7 @@ def butun_hatlar(S, atla=(), K=None):
     S = S + saat.duzle(E, M, K)
     Z = {a: Cizgi(y) for a, y in Y.items()}
     G = ogren(S, Z)
-    P, V, H, Q, A, B = hat_disarida(S, Z, Y)
+    P, V, H, Q, A, B, duz = hat_disarida(S, Z, Y)
     ham = {a: tablo(G, Z[a], y.uz) for a, y in Y.items()}
     sureler = {a: sure(ham[a], 0, y.uz) / 60 for a, y in Y.items()}
     C = duzeltme(P, V, H, Q, Y, M, sureler)
@@ -283,12 +285,48 @@ def butun_hatlar(S, atla=(), K=None):
         ek = 0.15 if len({s[0] for s in S}) < 4 else 0.0
         pay.append([round(v, 4) for v in (o - math.hypot(o - a, ek * 0.8), o, o + math.hypot(z - o, ek))])
     hata = {int(h): round(float(np.mean(np.abs(P[H == h] - V[H == h]) * kat[H == h]) / 60), 2) for h in sorted(set(H.tolist()))}
+    duzHata = float(np.mean([np.mean(np.abs(duz[H == h] - V[H == h]) * kat[H == h]) / 60 for h in sorted(set(H.tolist()))]))
     from sefer import kayitlar
     kay = [(kayitlar(), os.path.join(KOK, 'veri'))] + [(ek_kayitlar(k), k) for k in ek_klasorler()]
     oran, yok = sefer_orani(kay, Y)
     ilk = ilk_durak(kay, Y, yok)
-    bilgi = dict(ek_sefer=len(E), hat=len({s[1] for s in S}), kare=len(G['kare']), kapsam=round(float(np.mean([q in G['kare'] for a in Y for q in Z[a].kare])), 3), hic_gorulmemis_hat_hata_dk=round(float(np.mean(list(hata.values()))), 2), hat_hata_dk=hata, tarifedeki_sefer=[g[0] for g in oran['genel']], canlida_gorulen=[g[1] for g in oran['genel']], ilk_durakta_bekleyen_varsa=ilk['var'], ilk_durakta_bekleyen_yoksa=ilk['yok'])
+    bilgi = dict(ek_sefer=len(E), hat=len({s[1] for s in S}), kare=len(G['kare']), kapsam=round(float(np.mean([q in G['kare'] for a in Y for q in Z[a].kare])), 3), hic_gorulmemis_hat_hata_dk=round(float(np.mean(list(hata.values()))), 2), ortalama_hizla_hata_dk=round(duzHata, 2), hat_hata_dk=hata, tutarlilik=tutarlilik(P, V, H, kat), tarifedeki_sefer=[g[0] for g in oran['genel']], canlida_gorulen=[g[1] for g in oran['genel']], ilk_durakta_bekleyen_varsa=ilk['var'], ilk_durakta_bekleyen_yoksa=ilk['yok'])
     return dict(genel=O, mer={f'{h}-{y}': int(round(v * 9)) for (h, y), v in M.items() if v >= 0.06}, genelYay=pay, yapilan=oran, ilkDurak=ilk, kayitli={f'{h}-{y}': n for (h, y), n in sorted(kendi.items()) if n >= 2}), bilgi
+
+
+def tutarlilik(P, V, H, kat, tohum=5):
+    """Söylenen ihtimal tutuyor mu? Gerçek seferlerin gerçek süresi, tahmini varıştan 8 dakika önce ile 16 dakika sonra arasında rastgele kalkan varsayılan bir trenle karşılaştırılır.
+    Hatlar beş kümeye bölünür: bir kümedeki hatların ihtimali yalnızca öbür kümelerden öğrenilen yanılma payıyla hesaplanır, hattın kendi kaydı hiç kullanılmaz.
+    Döner: aralik [[söylenen %, gerçekleşen %, deneme], ...], Brier puanı ve hep aynı ihtimal söylenseydi çıkacak Brier puanı. Her hattın ağırlığı eşittir."""
+    r, hl, rng = np.log(np.maximum(15, V) / np.maximum(20, P)), sorted(set(H.tolist())), np.random.default_rng(tohum)
+    if len(hl) < 10:
+        return None
+    rng.shuffle(hl)
+    kume, ag = np.array([hl.index(h) % 5 for h in H]), np.array([1.0 / np.sum(H == h) for h in H])
+    p, g = np.zeros(len(P)), np.zeros(len(P))
+    for f in range(5):
+        for lo, hi in ((0, 300), (300, 900), (900, 1e9)):
+            a, b = (kume != f) & (P >= lo) & (P < hi), (kume == f) & (P >= lo) & (P < hi)
+            if a.sum() < 60 or not b.sum():
+                g[b] = np.nan
+                continue
+            i = np.argsort(r[a])
+            c = np.cumsum(ag[a][i]) / ag[a].sum()
+            q1, q5, q9 = (r[a][i][np.searchsorted(c, x)] for x in (0.1, 0.5, 0.9))
+            tah, ger = P[b] * kat[b] / 60, V[b] * kat[b] / 60
+            tren = tah * np.exp(q5) + rng.uniform(-8, 16, b.sum())
+            x = np.log(np.maximum(0.1, tren) / tah) - q5
+            z = np.where(x < 0, x / ((q5 - q1) / 1.2816), x / ((q9 - q5) / 1.2816))
+            p[b], g[b] = [0.5 * (1 + math.erf(v / 2 ** 0.5)) for v in z], ger <= tren
+    k = ~np.isnan(g)
+    p, g, ag = p[k], g[k], ag[k] / ag[k].sum()
+    O = []
+    for lo, hi in ((0, 0.2), (0.2, 0.4), (0.4, 0.6), (0.6, 0.8), (0.8, 0.9), (0.9, 1.01)):
+        b = (p >= lo) & (p < hi)
+        if b.sum() > 50:
+            O.append([round(100 * float(np.average(p[b], weights=ag[b]))), round(100 * float(np.average(g[b], weights=ag[b]))), int(b.sum())])
+    o = float((ag * g).sum())
+    return dict(aralik=O, brier=round(float((ag * (p - g) ** 2).sum()), 3), brier_sabit=round(o * (1 - o), 3))
 
 
 DONEM = [(300, 540), (540, 960), (960, 1200), (1200, 1620)]       # sabah, gündüz, akşam trafiği, gece (dakika)

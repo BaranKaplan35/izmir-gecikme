@@ -25,15 +25,16 @@ export function yerAlt(O, i) {
   return `${Y.tur(i)[0]}${il && il !== Y.j.ad[i] ? `, ${il}` : ''}.${z ? z.dk < 1 ? ` ${h ? `${h} istasyonu` : 'Durak'} yanında` : ` ${h ? ekli(h, 'e') : 'Durağa'} ${Math.round(z.dk)} dk` : ''}`;
 }
 /** Aramanın satırları: duraklar ve yerler birlikte. satir(simge, ad, alt, tıklanınca); dur(y), yer(i) seçilenler. Dönen: {L: satırlar, not: üstteki yazı} */
-export function aramaSatirlari(O, q, satir, dur, yer) {
+export function aramaSatirlari(O, q, satir, dur, yer, yalnizOto = false) {
   let R = hepsi(O.A, O.YR, q, 24, merkez(O)), not = O.YR?.uyari?.(q) || ''; if (!R.length) { const b = benzer(O.A, O.YR, q, 24, merkez(O)); if (b) { R = b.R; not = not || (b.atilan ? `“${b.atilan}” bulunamadı, “${b.q}” için sonuçlar:` : `“${b.q}” için sonuçlar:`); } }
+  if (yalnizOto) R = R.filter(({ y }) => y && y.tur === TUR.durak);
   return { L: R.map(({ y, i }) => (y ? satir(turSim(y.tur), O.A.adi(y.dugum[0]), altYazi(O.A, y), () => dur(y)) : satir(O.YR.tur(i)[1], O.YR.j.ad[i], yerAlt(O, i), () => yer(i)))), not };
 }
 /** Kişinin çevresi: aynı adlı duraklardan yakındakini öne almak için */
 export function merkez(O) { const s = bellek.oku().konum; if (s) return xy(...s); const y = yerler().Ev; if (y?.tur === 'konum') return xy(y.e, y.b); const k = [y, ...sonlar()].find(z => z?.kod); if (k && O.A) { const i = typeof k.kod[0] === 'number' ? O.A.sira.get(k.kod[0]) : O.A.ist[k.kod[0]]; if (i !== undefined) return [O.A.X[i], O.A.Y[i]]; } return null; }
 export function konumSakla(p) { bellek.yaz({ konum: [Math.round(p.coords.latitude * 1e3) / 1e3, Math.round(p.coords.longitude * 1e3) / 1e3] }); }
 
-/** Seçim ekranını açar; seçilen yeri ya da vazgeçilince null verir. obur: yolculuğun öbür ucu, listede yinelenmez; durak: yalnız durak ve istasyonlar aranır */
+/** Seçim ekranını açar; seçilen yeri ya da vazgeçilince null verir. obur: yolculuğun öbür ucu, listede yinelenmez; durak: yalnız otobüs durakları aranır, yakındakiler listelenir */
 export function yerSec(O, { hangi = 'nereye', baslik, simdi = null, ozel = null, obur = null, durak = false }) {
   return new Promise(bitti => {
     const k = $('#ara'), A = O.A, bit = y => { O.araBitti = null; bitti(y); }; O.araBitti = () => bit(null);
@@ -53,6 +54,7 @@ export function yerSec(O, { hangi = 'nereye', baslik, simdi = null, ozel = null,
     }
     function bos() {
       const Y = yerler(), L = [];
+      if (durak) { liste.replaceChildren(satir('konum', 'Yakınımdaki duraklar', 'En yakından başlayarak listeler', yakindakiler)); yazi(durum, ''); return; }
       if (ozel) L.push(satir('konum', 'Şu an oradayım', 'Bulunduğun noktayı kaydeder', () => buradayim(ozel)));
       else {
         if (hangi === 'nereden') L.push(satir('konum', 'Bulunduğum yer', 'Konumun telefonundan çıkmaz', () => buradayim('Bulunduğum yer')));
@@ -61,9 +63,14 @@ export function yerSec(O, { hangi = 'nereye', baslik, simdi = null, ozel = null,
       }
       liste.replaceChildren(...L); yazi(durum, '');
     }
+    async function yakindakiler() {
+      yazi(durum, 'Konumun alınıyor.'); const p = await konumAl(); if (!p) { yazi(durum, 'Konum alınamadı. Konum iznini aç ya da durağını ara.'); return; } konumSakla(p); await O.agHazir; const A = O.A, [x, z] = xy(p.coords.latitude, p.coords.longitude), Y = [];
+      for (const [i, m] of A.cevre(x, z, 900).filter(([i]) => !A.tur[i]).sort((a, b) => a[1] - b[1])) { const e = Y.find(q => q.ad === A.ad[i]); if (e) e.dugum.push(i); else if (Y.length < 10) Y.push({ ad: A.ad[i], tur: 0, dugum: [i], m }); }
+      yazi(durum, Y.length ? '' : 'Bir kilometre içinde otobüs durağı yok.'); liste.replaceChildren(...Y.map(y => { y.hat = A.gecenHat(y.dugum); return satir('durak', y.ad, `${Math.round(y.m / 10) * 10} metre. ${altYazi(A, y)}`, () => sec(yerYap(A, y))); }));
+    }
     let zs; const ara = () => {
       const q = giris.value.trim(); if (q.length < 2) { bos(); return; } if (!O.A) { yazi(durum, 'Duraklar yükleniyor.'); O.agHazir.then(ara); return; }
-      const { L, not } = aramaSatirlari(durak ? { ...O, YR: null } : O, q, satir, y => { const z = yerYap(O.A, y); if (ozel) { z.duragi = z.ad; yuruSor(z); } else sec(z); }, i => { const z = O.YR.yer(i); if (ozel) kaydet({ ...z, duragi: z.ad }); else sec(z); });
+      const { L, not } = aramaSatirlari(durak ? { ...O, YR: null } : O, q, satir, y => { const z = yerYap(O.A, y); if (ozel) { z.duragi = z.ad; yuruSor(z); } else sec(z); }, i => { const z = O.YR.yer(i); if (ozel) kaydet({ ...z, duragi: z.ad }); else sec(z); }, durak);
       yazi(durum, not || (L.length ? '' : durak ? 'Bu adla bir durak bulamadım. Adın bir parçasını yazmak yeter.' : O.YR ? 'Bu adla bir yer ya da durak bulamadım. Adın bir parçasını yazmak yeter.' : 'Yerler yükleniyor.')); liste.replaceChildren(...L); if (!O.YR && !durak) O.yerHazir?.then(() => { if (giris.value.trim() === q && giris.isConnected) ara(); });
     };
     giris.oninput = () => { clearTimeout(zs); zs = setTimeout(ara, 90); }; giris.onkeydown = e => { if (e.key === 'Enter') { giris.blur(); ara(); } };

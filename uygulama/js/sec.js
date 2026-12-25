@@ -26,7 +26,7 @@ export function yerAlt(O, i) {
 }
 /** Aramanın satırları: duraklar ve yerler birlikte. satir(simge, ad, alt, tıklanınca); dur(y), yer(i) seçilenler. Dönen: {L: satırlar, not: üstteki yazı} */
 export function aramaSatirlari(O, q, satir, dur, yer) {
-  let R = hepsi(O.A, O.YR, q, 24, merkez(O)), not = O.YR?.uyari(q) || ''; if (!R.length) { const b = benzer(O.A, O.YR, q, 24, merkez(O)); if (b) { R = b.R; not = not || (b.atilan ? `“${b.atilan}” bulunamadı, “${b.q}” için sonuçlar:` : `“${b.q}” için sonuçlar:`); } }
+  let R = hepsi(O.A, O.YR, q, 24, merkez(O)), not = O.YR?.uyari?.(q) || ''; if (!R.length) { const b = benzer(O.A, O.YR, q, 24, merkez(O)); if (b) { R = b.R; not = not || (b.atilan ? `“${b.atilan}” bulunamadı, “${b.q}” için sonuçlar:` : `“${b.q}” için sonuçlar:`); } }
   return { L: R.map(({ y, i }) => (y ? satir(turSim(y.tur), O.A.adi(y.dugum[0]), altYazi(O.A, y), () => dur(y)) : satir(O.YR.tur(i)[1], O.YR.j.ad[i], yerAlt(O, i), () => yer(i)))), not };
 }
 /** Kişinin çevresi: aynı adlı duraklardan yakındakini öne almak için */

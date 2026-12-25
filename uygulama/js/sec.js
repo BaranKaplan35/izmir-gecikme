@@ -33,12 +33,12 @@ export function aramaSatirlari(O, q, satir, dur, yer) {
 export function merkez(O) { const s = bellek.oku().konum; if (s) return xy(...s); const y = yerler().Ev; if (y?.tur === 'konum') return xy(y.e, y.b); const k = [y, ...sonlar()].find(z => z?.kod); if (k && O.A) { const i = typeof k.kod[0] === 'number' ? O.A.sira.get(k.kod[0]) : O.A.ist[k.kod[0]]; if (i !== undefined) return [O.A.X[i], O.A.Y[i]]; } return null; }
 export function konumSakla(p) { bellek.yaz({ konum: [Math.round(p.coords.latitude * 1e3) / 1e3, Math.round(p.coords.longitude * 1e3) / 1e3] }); }
 
-/** Seçim ekranını açar; seçilen yeri ya da vazgeçilince null verir. obur: yolculuğun öbür ucu, listede yinelenmez */
-export function yerSec(O, { hangi = 'nereye', baslik, simdi = null, ozel = null, obur = null }) {
+/** Seçim ekranını açar; seçilen yeri ya da vazgeçilince null verir. obur: yolculuğun öbür ucu, listede yinelenmez; durak: yalnız durak ve istasyonlar aranır */
+export function yerSec(O, { hangi = 'nereye', baslik, simdi = null, ozel = null, obur = null, durak = false }) {
   return new Promise(bitti => {
     const k = $('#ara'), A = O.A, bit = y => { O.araBitti = null; bitti(y); }; O.araBitti = () => bit(null);
     const sec = y => { if (!ozel && (y.tur === 'dugum' || y.cins) && !KAYIT.some(([a]) => a === y.ad)) bellek.yaz({ sonlar: [y, ...sonlar().filter(z => z.ad !== y.ad || String(z.kod) !== String(y.kod))].slice(0, 6) }); bit(y); };
-    const giris = el('input', { type: 'search', id: 'ara-giris', placeholder: ozel ? 'Yerin ya da yakınındaki durağın adı' : 'Hastane, okul, mağaza, durak…', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'search', 'aria-label': 'Yer, durak ya da istasyon ara' }), liste = el('ul', { class: 'satirlar arama' }), durum = el('p', { class: 'soluk', role: 'status' });
+    const giris = el('input', { type: 'search', id: 'ara-giris', placeholder: durak ? 'Durağın adı ya da numarası' : ozel ? 'Yerin ya da yakınındaki durağın adı' : 'Hastane, okul, mağaza, durak…', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'search', 'aria-label': 'Yer, durak ya da istasyon ara' }), liste = el('ul', { class: 'satirlar arama' }), durum = el('p', { class: 'soluk', role: 'status' });
     const satir = (s, ad, alt, f, ...ek) => el('li', {}, el('button', { type: 'button', onclick: f }, el('span', { class: 'simge' }, simge(s)), el('span', { class: 'ad' }, ad, alt ? el('small', {}, alt) : null), ...ek));
     async function buradayim(ad) {
       yazi(durum, 'Konumun alınıyor.'); const p = await konumAl(); if (!p) { yazi(durum, 'Konum alınamadı. Konum iznini aç ya da durağını ara.'); return; } konumSakla(p);
@@ -63,8 +63,8 @@ export function yerSec(O, { hangi = 'nereye', baslik, simdi = null, ozel = null,
     }
     let zs; const ara = () => {
       const q = giris.value.trim(); if (q.length < 2) { bos(); return; } if (!O.A) { yazi(durum, 'Duraklar yükleniyor.'); O.agHazir.then(ara); return; }
-      const { L, not } = aramaSatirlari(O, q, satir, y => { const z = yerYap(O.A, y); if (ozel) { z.duragi = z.ad; yuruSor(z); } else sec(z); }, i => { const z = O.YR.yer(i); if (ozel) kaydet({ ...z, duragi: z.ad }); else sec(z); });
-      yazi(durum, not || (L.length ? '' : O.YR ? 'Bu adla bir yer ya da durak bulamadım. Adın bir parçasını yazmak yeter.' : 'Yerler yükleniyor.')); liste.replaceChildren(...L); if (!O.YR) O.yerHazir?.then(() => { if (giris.value.trim() === q && giris.isConnected) ara(); });
+      const { L, not } = aramaSatirlari(durak ? { ...O, YR: null } : O, q, satir, y => { const z = yerYap(O.A, y); if (ozel) { z.duragi = z.ad; yuruSor(z); } else sec(z); }, i => { const z = O.YR.yer(i); if (ozel) kaydet({ ...z, duragi: z.ad }); else sec(z); });
+      yazi(durum, not || (L.length ? '' : durak ? 'Bu adla bir durak bulamadım. Adın bir parçasını yazmak yeter.' : O.YR ? 'Bu adla bir yer ya da durak bulamadım. Adın bir parçasını yazmak yeter.' : 'Yerler yükleniyor.')); liste.replaceChildren(...L); if (!O.YR && !durak) O.yerHazir?.then(() => { if (giris.value.trim() === q && giris.isConnected) ara(); });
     };
     giris.oninput = () => { clearTimeout(zs); zs = setTimeout(ara, 90); }; giris.onkeydown = e => { if (e.key === 'Enter') { giris.blur(); ara(); } };
     k.replaceChildren(el('div', { class: 'ara-ust' }, el('h1', { class: 'baslik' }, baslik || 'Nereye?'), el('button', { type: 'button', class: 'yazi-dugme', onclick: () => bit(simdi && null) }, 'Vazgeç')), giris, durum, liste);

@@ -237,6 +237,8 @@ async function haritaKur() {
 function haritaHatlar() { if (haritaPlan) return []; const L = yol() ? [D.hat] : [748, 749, 602, 800]; return L.flatMap(h => [1, 2].map(y => yolBul(h, y)).filter(Boolean)); }
 function haritaOdak() { if (!H) return; const pay = genis() ? [60, 60, 60] : [80, 46, 180]; if (haritaPlan) { H.sigdir(H.planNokta(), pay); return; } const y = yol(); H.sigdir(y ? y.P : [...Y['748-1'].P, ...Y['800-1'].P], genis() ? pay : [30, 44, 130]); }
 /** Yolculuğu haritada gösterir */
+/** Tablette harita yanda açık durur: yolculuk değişince kendiliğinden çizilir */
+function genisPlan(y, a, b) { if (!genis() || !A || !y) return; haritaPlan = { y, a, b }; haritaSec = null; const ac = () => { H.planKoy(planCizgi(y, a, b)); haritaOdak(); haritaYaz(); }; H ? ac() : haritaKur().then(ac); }
 function haritadaGoster(y, a, b) { if (!y || !A) return; haritaPlan = { y, a, b }; haritaSec = null; const ac = () => { H.planKoy(planCizgi(y, a, b)); haritaOdak(); haritaYaz(); }; git('harita').then(ac); }
 function planCizgi(y, a, b) {
   const par = [], nok = [], N = i => [A.X[i], A.Y[i]]; let son = P.konum(a); nok.push([...son, a.ad, 'uc']);
@@ -250,7 +252,7 @@ function haritaYaz() {
   if (!H || (!genis() && document.body.dataset.ekran !== 'harita')) return; const iz = planHat(), g = [...C.oto.values()].filter(o => !iz || iz.includes(o.hat)).map(o => ({ id: o.id, hat: o.hat, yon: o.yon, s: tahminiYer(o), sec: o.id === haritaSec || (haritaSec === null && !iz && o.id === D.oto) }));
   H.guncelle(g, zaman().dk, haritaPlan ? null : yol(), haritaHatlar()); const o = g.find(x => x.id === haritaSec), k = $('#harita-bilgi'); if (haritaSec && !o) haritaSec = null;
   if (o) { const y = yolBul(o.hat, o.yon), n = y.neresi(o.s), im = `${o.id}|${n.ad}|${n.var}`; if (k.dataset.im !== im) { k.dataset.im = im; k.replaceChildren(el('strong', {}, `${o.hat}, ${y.son} yönü`), `${n.ad} ${n.var ? 'durağında' : 'yakınında'}. `, el('button', { type: 'button', class: 'yazi-dugme', onclick: () => { haritaPlan = null; H.planKoy(null); hatSec(o.hat, o.yon); D.oto = o.id; ciz(); } }, 'Bu otobüsteyim')); } }
-  else if (haritaPlan) { const y = haritaPlan.y, im = `plan${y.cik}`; if (k.dataset.im !== im) { k.dataset.im = im; k.replaceChildren(el('strong', {}, `${saatEk(saatYaz(y.cik / 60))} çık, ${saatEk(saatYaz(y.var / 60))} ${haritaPlan.b.ad}`), el('button', { type: 'button', class: 'yazi-dugme', onclick: () => { haritaPlan = null; H.planKoy(null); git('yol'); } }, 'Yolculuğa dön')); } }
+  else if (haritaPlan) { const y = haritaPlan.y, im = `plan${y.cik}`; if (k.dataset.im !== im) { k.dataset.im = im; k.replaceChildren(el('strong', {}, `${saatEk(saatYaz(y.cik / 60))} çık, ${saatEk(saatYaz(y.var / 60))} ${haritaPlan.b.ad}`), genis() ? '' : el('button', { type: 'button', class: 'yazi-dugme', onclick: () => { haritaPlan = null; H.planKoy(null); git('yol'); } }, 'Yolculuğa dön')); } }
   else {
     const son = Math.max(0, ...Object.values(C.okundu)), hal = C.hata && son < Date.now() - 120e3 ? 'kesik' : g.length ? 'var' : Object.keys(C.okundu).length ? 'yok' : 'bekle';
     if (k.dataset.im !== hal) { k.dataset.im = hal; k.replaceChildren(hal === 'var' ? el('div', { class: 'aciklama' }, el('span', {}, el('i', { class: 'o' }), 'Otobüs, canlı'), el('span', {}, el('i', { class: 't' }), 'Tren, tarifeye göre'), el('span', {}, 'Bir otobüse dokun.')) : { kesik: 'Canlı konum gelmiyor. Trenler tarifeye göre çiziliyor.', yok: 'Şu an yolda otobüs yok.', bekle: 'Otobüsler yükleniyor.' }[hal]); }
@@ -265,7 +267,8 @@ async function git(ek, it = true) {
   for (const e of document.querySelectorAll('.ekran')) e.hidden = e.id !== ek; document.body.dataset.ekran = ek;
   for (const a of document.querySelectorAll('#alt a')) a.dataset.git === SEKME[ek] ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   if (location.hash !== KOK[ek]) history[it ? 'pushState' : 'replaceState'](null, '', KOK[ek] || location.pathname + location.search); if (ek !== 'harita') scrollTo(0, 0);
-  if (ek === 'yol') { YOL.ciz(); oturt($('#y-karar')); YOL.canliGeldi(); } if (ek === 'ana') { kur(); ciz(); oturt($('#karar')); } if (ek === 'sec') secimKur(); if (ek === 'duraklar') DUR.kurEkran();
+  if (genis() && (ek === 'ana' || ek === 'sec' || ek === 'duraklar') && haritaPlan) { haritaPlan = null; H?.planKoy(null); }
+  if (ek === 'yol') { YOL.ciz(); oturt($('#y-karar')); YOL.canliGeldi(); if (genis()) YOL.genisCiz(); } if (ek === 'ana') { kur(); ciz(); oturt($('#karar')); } if (ek === 'sec') secimKur(); if (ek === 'duraklar') DUR.kurEkran();
   if (ek === 'harita' || genis()) { await haritaKur(); H?.boyut(); if (ek === 'harita' || ek === 'ana') haritaOdak(); haritaYaz(); }
   if (ek === 'kayit') (await import('./kayit.js')).kayitKur($('#kayit'), { HAM, M }); if (ek === 'defter') (await import('./defter.js')).defterKur($('#defter')); if (ek === 'sayim') { SAY = SAY || await import('./sayim.js'); SAY.sayimOrtam(O); SAY.sayimKur($('#sayim')); } else SAY?.birak();
   if (C) C.bir = true; cubuk();
@@ -279,7 +282,7 @@ async function basla() {
   const agIste = fetch('ag.json').then(r => r.json()); const [v, m] = await Promise.all([fetch('veri.json').then(r => r.json()), fetch('model.json').then(r => r.json())]); V = v; M = m;
   for (const h in V.hat) for (const y in V.hat[h].yon) Y[`${h}-${y}`] = new Yol(h, y, V.hat[h].yon[y]);
   C = new Canli(yolBul, () => { ciz(); haritaYaz(); YOL.canliGeldi(); DUR.durakCiz(); });
-  Object.assign(O, { V, C, git, cubuk, oturt, tahminiYer, hatAc, yolVeri, yolaCik: YOL.yolaCik, haritadaGoster }); let hazirOl; O.agHazir = new Promise(r => { hazirOl = r; }); O.P = { ayar() {} };
+  Object.assign(O, { V, C, git, cubuk, oturt, tahminiYer, hatAc, yolVeri, yolaCik: YOL.yolaCik, haritadaGoster, genisPlan }); let hazirOl; O.agHazir = new Promise(r => { hazirOl = r; }); O.P = { ayar() {} };
   window.__uyg = { C, D, O, get V() { return V; }, get M() { return M; }, get A() { return A; }, get P() { return P; }, Y, ciz, yolBul };
   await document.fonts?.ready; YOL.yolculukKur(O); DUR.durakKur(O);
   document.querySelectorAll('#alt a').forEach(a => (a.onclick = e => { e.preventDefault(); const s = a.dataset.git; if (s === SEKME[document.body.dataset.ekran]) { if (s === 'duraklar') DUR.kurEkran(); else if (s === 'ana') git('sec'); scrollTo({ top: 0, behavior: 'smooth' }); } else { if (s !== 'harita' && haritaPlan) { haritaPlan = null; H?.planKoy(null); } git(s); } }));

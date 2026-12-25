@@ -95,6 +95,8 @@ export function izlenecek() { const y = S[sec]; if (!y || !O.A) return []; const
 export const plan = () => (S[sec] ? { y: S[sec], G: gun(), nereden: yerAc(K.nereden), nereye: yerAc(K.nereye) } : null);
 /** Yeni canlı konum geldi ya da vakit geçti: gerekiyorsa yeniden hesapla */
 /** Bir hattın canlı verisi ilk kez gelince hemen, sonra yarım dakikada bir yeniden hesaplanır */
+/** Tablette yandaki haritaya seçili yolculuğu çizer */
+export function genisCiz() { if (S[sec]) O.genisPlan(S[sec], yerAc(K.nereden), yerAc(K.nereye)); }
 let canliSira = 0;
 export function canliGeldi() {
   if (document.body.dataset.ekran !== 'yol' || $('#saat-kutu')) return; const g = Date.now() - hesapT, yeni = Object.keys(O.C.okundu).some(h => !hesapHat.has(h));
@@ -157,7 +159,7 @@ function serit(y, G) {
     par(b.tip, el('p', { class: 'arac' }, ad, el('span', {}, `${b.son} yönü`)), canliYazi(b, G), el('p', { class: 'soluk' }, `${b.tip === 'vapur' ? '' : `${b.durakSay} ${DURAK(b)}, `}${dakika((b.var - b.kalk) / 60)}${b.siklik ? `, ${String(Math.round(b.siklik * 10) / 10).replace('.', ',')} dakikada bir` : b.sonraki && i === 0 ? `. Sonraki ${st(b.sonraki.kalk)}` : ''}`), b.esler?.length ? el('p', { class: 'soluk' }, `${b.esler.join(', ')} de aynı durağa gider`) : null, b.tip === 'otobus' && !b.canli && b.gorulme < 0.85 ? el('p', { class: 'soluk' }, `Bu saatlerde 10 seferin ${SI[Math.round(b.gorulme * 10)]} canlıda görünüyor. Otobüs yola çıkınca buradan göreceksin.`) : null);
   });
   const z = y.bacak[y.bacak.length - 1], gec = y.gec > y.var + 90 ? `Kötü ihtimalle ${saatEk(st(y.gec), 'de')}` : null, inAd = `${ekli(A.adi(z.inN), 'de')} in`; if (y.sonYuru > 45) { dug(z.var, inAd, null, 'inis'); par('yuru', `${dakika(y.sonYuru / 60)} yürü`); dug(y.var, buyuk(K.nereye.ad), gec, 'uc son'); } else dug(z.var, inAd, gec, 'uc son');
-  $('#y-serit').replaceChildren(...L); $('#y-serit').querySelectorAll('canvas.no').forEach(c => ledCiz(c, c.dataset.no, '', String(c.dataset.no).length > 2 ? 50 : 36));
+  O.genisPlan?.(y, yerAc(K.nereden), yerAc(K.nereye)); $('#y-serit').replaceChildren(...L); $('#y-serit').querySelectorAll('canvas.no').forEach(c => ledCiz(c, c.dataset.no, '', String(c.dataset.no).length > 2 ? 50 : 36));
 }
 /** Otobüs şimdi nerede */
 function canliYazi(b, G) {

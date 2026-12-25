@@ -48,6 +48,6 @@ with sync_playwright() as p:
         s = yeni({'yolculuk': {'nereden': {'ad': os.environ.get('KIMDENAD', 'Ev'), 'tur': 'dugum', 'kod': kd(os.environ['KIMDEN']), 'ek': 5}, 'nereye': {'ad': os.environ.get('KIMEAD', 'Hedef'), 'tur': 'dugum', 'kod': kd(os.environ['KIME'])}, 'mod': os.environ.get('MOD', 'var'), 'saat': int(os.environ.get('KAC', '840')), 'gun': int(os.environ.get('GUN', '0'))}}); s.wait_for_timeout(3000); cek(s, 'ozel'); cek(s, 'ozel-tam', True); print('ÖZEL:', s.inner_text('#y-karar'), '|', s.inner_text('#y-cumle'))
         if s.is_visible('#y-harita'): s.click('#y-harita'); s.wait_for_timeout(1500); cek(s, 'ozel-harita')
     if V('tablet'):
-        for ad, w, h in (('t1', 800, 1280), ('t2', 1280, 800)): s = yeni(PL, w, h); s.wait_for_timeout(2500); cek(s, ad)
+        for ad, w, h in (('t1', 800, 1280), ('t2', 1280, 800)): s = yeni(PL, w, h); s.wait_for_timeout(2500); cek(s, ad); s.click('[data-git=duraklar]'); s.wait_for_timeout(900); print(ad, 'duraklarda plan', s.evaluate('!!document.querySelector("#harita-bilgi")?.textContent.includes("çık,")')); s.click('[data-git=yol]'); s.wait_for_timeout(1200); print(ad, 'yolculukta plan', s.evaluate('!!document.querySelector("#harita-bilgi")?.textContent.includes("çık,")'))
     b.close()
 sahte.kill(); print('hatalar:', HATA or 'yok')

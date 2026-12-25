@@ -1,4 +1,3 @@
-import os
 """0.3 ekranları, sahte canlı servisle.  python3 test/ekran3.py <klasör> [--koyu] [--gen 390] [--boy 844] [--saat "2026-12-25 12:00:00"] [sahne ...]
 Sahneler: ilk plan simdi ara durak pano otobus harita hepsi"""
 import sys, os, json, time, threading, http.server, functools, datetime as dt, subprocess, urllib.request
@@ -6,6 +5,8 @@ from playwright.sync_api import sync_playwright
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); A = sys.argv[1:]; cik = A.pop(0)
 def ham(r):
     """Depodan okunan dosyalar (sonuc.json, karne.json, ozet.json) yanımızdaki kopyadan verilir"""
+    if r.request.url.split('?')[0].endswith('/anlik.json') and os.environ.get('TRAFIK'):      # TRAFIK=0.15: şehirde yollar yüzde 15 yavaş
+        w = 200; r.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=json.dumps({'t': int(dt.datetime.fromisoformat(saat + '+03:00').timestamp()), 'b': [[float(os.environ['TRAFIK']) * w, w]] * 4})); return
     f = os.path.join(KOK, r.request.url.split('?')[0].split('/main/')[-1])
     r.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, path=f) if '/main/' in r.request.url and os.path.exists(f) and not f.endswith('model.json') else r.abort()
 
@@ -46,6 +47,9 @@ with sync_playwright() as p:
     if V('pano'): s = yeni({'konum': [38.601, 27.069]}); s.click('[data-git=duraklar]'); s.fill('#duraklar input', 'menemen aktarma'); s.wait_for_timeout(500); s.click('.arama li:nth-child(1) button'); s.wait_for_timeout(5500); cek(s, 'pano'); cek(s, 'pano-tam', True)
     if V('otobus'): s = yeni(); s.click('[data-git=ana]'); s.wait_for_timeout(400); cek(s, 'sec1'); s.fill('#hat-ara', '868'); s.wait_for_timeout(400); cek(s, 'sec2'); s.click('#sec-pano button'); s.wait_for_timeout(2500); cek(s, 'otobus'); cek(s, 'otobus-tam', True); print('OTOBÜS:', s.inner_text('#karar'), '|', s.inner_text('#cumle'))
     if V('harita'): s = yeni(PL); s.wait_for_timeout(1800); s.click('#y-harita'); s.wait_for_timeout(1500); cek(s, 'harita')
+    if V('uzunsayim'):   # beş dakika gerçek hızla sayım: on ve beş dakika kala söylenenler yazılıyor mu
+        s = yeni({'konum': [38.601, 27.069]}); s.evaluate("location.hash='#sayim'"); s.wait_for_timeout(600); s.click('text=Sayıma başla'); s.wait_for_timeout(500); s.fill('#ara-giris', 'menemen izban'); s.wait_for_timeout(500); s.click('#ara li:has-text("Menemen İzban") button'); s.wait_for_timeout(int(os.environ.get('SURE', '330')) * 1000); cek(s, 'uzunsayim', True)
+        for q in json.loads(s.evaluate("localStorage.getItem('sayim')"))[-1]['L'][:14]: print(q['h'], q['ad'], {k: (dt.datetime.utcfromtimestamp(q[k] / 1000 + 10800).strftime('%H:%M:%S') if k in ('v', 'k', 'gor', 'tah', 't10', 't5', 'yeni') else q[k]) for k in ('k', 'v', 'gor', 'tah', 't10', 't5', 'yeni', 'b5', 'b1') if k in q})
     if V('sayim'):
         s = yeni({'konum': [38.601, 27.069]}); s.evaluate("location.hash='#sayim'"); s.wait_for_timeout(600); cek(s, 'sayim0'); s.click('text=Sayıma başla'); s.wait_for_timeout(500); s.fill('#ara-giris', 'kubilay'); s.wait_for_timeout(500); s.click('#ara li:has-text("Mustafa Fehmi Kubilay") button'); s.wait_for_timeout(5500); cek(s, 'sayim1'); print('SAYIM:', s.inner_text('#s-ozet'), '|', s.inner_text('#s-liste').replace('\n', ' / ')[:500])
         s.click('#s-liste li:nth-child(1) button'); s.wait_for_timeout(400); cek(s, 'sayim2'); print(s.inner_text('#s-ozet'), '|', s.inner_text('#s-liste li:last-child').replace('\n', ' / ')); s.click('text=Sayımı bitir'); s.wait_for_timeout(500); cek(s, 'sayim3'); s.evaluate("window.Telefon.paylas=(a,m)=>{window.__p=m}"); s.click('text=Dosyayı paylaş'); print(s.evaluate('window.__p'))

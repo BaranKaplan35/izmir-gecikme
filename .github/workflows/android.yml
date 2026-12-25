@@ -39,6 +39,7 @@ jobs:
           node test/ekler.mjs
           node test/yer.mjs
           node test/canli.mjs
+          node test/trafik.mjs
           node test/denk-android.mjs
           cd android; mkdir -p "$RUNNER_TEMP/cikti"
           gradle --no-daemon testReleaseUnitTest assembleRelease 2>&1 | tee "$RUNNER_TEMP/cikti/derleme.txt"

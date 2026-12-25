@@ -52,3 +52,4 @@ jobs:
             fi
             [ -n "$hata" ] && { echo "Servis cevap vermedi."; exit 1; }
           done
+          true

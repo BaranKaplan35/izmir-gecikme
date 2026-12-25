@@ -33,7 +33,7 @@ jobs:
           U="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
           git clone -q --depth 1 -b kayit3 "$U" kayit3 2>/dev/null || { mkdir -p kayit3; git -C kayit3 init -q -b kayit3; git -C kayit3 remote add origin "$U"; }
           dk() { echo $(( 10#$(date +%H) * 60 + 10#$(date +%M) )); }
-          basla=$(date +%s); s=$(dk)
+          basla=$(date +%s); s=$(dk); pip install -q numpy 2>/dev/null || pip install -q --break-system-packages numpy || true
           if [ $s -ge 90 ] && [ $s -lt 300 ]; then
             if [ $s -ge 265 ]; then sleep $(( (300 - s) * 60 )); else echo "Gece, otobüs yok."; exit 0; fi
           fi
@@ -41,8 +41,10 @@ jobs:
             s=$(dk); if [ $s -ge 90 ] && [ $s -lt 300 ]; then echo "Gece oldu."; break; fi
             BAS=$(date +%H%M) DAKIKA=${sure:-4} node bot/kaydet.mjs || hata=1; sure=30
             find kayit3 -name '*.csv' -exec gzip -9 -f {} +
+            python3 model/anlik.py kayit3 || true          # canlı trafik: uygulama kayit3/anlik.json dosyasını okur
             cd kayit3; git add -A
             if ! git diff --cached --quiet; then git commit -qm "Kayıt $(date '+%d.%m.%Y %H.%M')"; for i in 1 2 3; do git push -q origin HEAD:kayit3 && break; git pull -q --rebase origin kayit3; sleep 8; done; fi
             cd ..
             [ -n "$hata" ] && { echo "Servis cevap vermedi."; exit 1; }
           done
+          true

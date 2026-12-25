@@ -22,7 +22,7 @@ const yol = () => (D.hat ? yolBul(D.hat, D.yon) : null);
 const modBellek = {};
 /** Hattın süre modeli: kendi tablosu varsa o, yoksa bütün ağ için öğrenilen tablo */
 function mod(k) {
-  const z = simdiZ(), f = Math.round(saatCarpan(M, k, z.dk, z.tarife) * 50) / 50, a = `${k}|${f}`; if (modBellek[a]) return modBellek[a];     // tablo boş yol süresi; şu anki saatin çarpanıyla
+  const z = simdiZ(), f = Math.round(saatCarpan(M, k, z.dk, z.tarife) * (A?.anlikKat?.(k, z.dk * 60) || 1) * 50) / 50, a = `${k}|${f}`; if (modBellek[a]) return modBellek[a];     // tablo boş yol süresi; şu anki saatin çarpanıyla
   const T = M.tablo[k] || (M.genel?.[k] ? Array.from(tabloAc(M.genel[k])) : [0.16]); return (modBellek[a] = { ...M, ag: M.tablo[k] ? M.ag : null, tablo: { [k]: f === 1 ? T : T.map(v => v * f) }, yayilim: M.tablo[k] ? M.yayilim : M.genelYay || M.yayilim });
 }
 const kalkis = (h, y, tar) => (V.hat[h] ? V.hat[h].kalkis[tar][y] : A ? A.kalkis(h, y, tar) : []);
@@ -299,7 +299,10 @@ async function basla() {
     fetch('yer.json').then(r => r.json()).then(y => { O.YR = new Yerler(y, A); yerOl(); }).catch(() => {});
   }).catch(e => { console.log('ağ yüklenemedi', e); });
   // Modelin gece eğitilen son hâli
-  fetch(HAM + 'uygulama/model.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).then(async j => { if (!j?.tablo || j.surum === M.surum) return; if (!j.genel) j = { ...j, genel: M.genel, genelYay: M.genelYay, kalkis: M.kalkis, kayitli: M.kayitli, yapilan: M.yapilan, ilkDurak: M.ilkDurak, saat: M.saat, mer: M.mer }; await O.agHazir; M = j; for (const k in modBellek) delete modBellek[k]; A = new Ag(A.ham, V, M); P = new Plan(A); O.A = A; O.P = P; if (O.YR) O.YR.A = A; P.ayar({ enCok: bellek.oku().yolculuk?.yuru || 12, ozel: bellek.oku().ozel || {} }); YOL.hesapla(); }).catch(() => {});
+  fetch(HAM + 'uygulama/model.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).then(async j => { if (!j?.tablo || j.surum === M.surum) return; if (!j.genel) j = { ...j, genel: M.genel, genelYay: M.genelYay, kalkis: M.kalkis, kayitli: M.kayitli, yapilan: M.yapilan, ilkDurak: M.ilkDurak, saat: M.saat, mer: M.mer }; await O.agHazir; M = j; for (const k in modBellek) delete modBellek[k]; A = new Ag(A.ham, V, M); P = new Plan(A); A.anlikKoy?.(O.trafik); O.A = A; O.P = P; if (O.YR) O.YR.A = A; P.ayar({ enCok: bellek.oku().yolculuk?.yuru || 12, ozel: bellek.oku().ozel || {} }); YOL.hesapla(); }).catch(() => {});
+  // Canlı trafik: iki kayıt botu yarım saatte bir yazar (model/anlik.py). Uygulama açıkken on dakikada bir bakılır.
+  const trafikOku = async () => { if (document.hidden) return; const L = await Promise.all(['kayit2', 'kayit3'].map(d => fetch(HAM.replace('/main/', `/${d}/`) + 'anlik.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null))); if (!L.some(Boolean)) return; O.trafik = L; await O.agHazir; A.anlikKoy?.(L); for (const k in modBellek) delete modBellek[k]; YOL.hesapla(); };
+  setTimeout(trafikOku, 1500); setInterval(trafikOku, 600e3); document.addEventListener('visibilitychange', () => { if (!document.hidden && A?.anlik && Date.now() / 1000 - A.anlik.t > 1200) trafikOku(); });
   if (!TEL) { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); if (/Android/.test(navigator.userAgent)) fetch('surum.json').then(r => { $('#indir').hidden = !r.ok; }).catch(() => {}); return; }
   // Uygulamanın yeni sürümü çıktıysa ilk ekranda söyle
   fetch(SITE + 'surum.json', { cache: 'no-cache' }).then(r => r.json()).then(j => { if (j.kod > TEL.surum()) { const a = $('#yeni'); a.href = SITE + j.apk; a.replaceChildren(el('strong', {}, `Yeni sürüm hazır: ${j.surum}`), el('span', {}, `${j.yenilik} Dokun, indir ve üstüne kur.`)); a.hidden = false; } }).catch(() => {});

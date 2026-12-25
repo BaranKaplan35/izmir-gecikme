@@ -227,4 +227,11 @@ if __name__ == '__main__':
         print('bütün ağ:', son['butun_ag'])
     json.dump(m, open(os.path.join(KOK, 'uygulama', 'model.json'), 'w'), separators=(',', ':'))
     json.dump(son, open(os.path.join(KOK, 'model', 'sonuc.json'), 'w'), ensure_ascii=False, indent=1)
+    # Canlı trafik düzeltmesinin sıfır noktası: modelin kendi kayıtlarındaki olağan sapma (anlik.mjs)
+    if m.get('genel'):
+        import subprocess
+        os.makedirs(os.path.join(KOK, 'cikti'), exist_ok=True)
+        yol = os.path.join(KOK, 'cikti', 'seferler.json')
+        json.dump([[g, h, y, o, [[round(t), round(s)] for t, s in n]] for g, h, y, o, n in HAM + genel.ek_seferler(genel.ag_yollari())[0]], open(yol, 'w'), separators=(',', ':'))
+        subprocess.run(['node', os.path.join(KOK, 'model', 'anlik.mjs'), 'taban', yol, os.path.join(KOK, 'uygulama', 'model.json')], check=True)
     print('kullanılan:', son['kullanilan'], '| model.json', os.path.getsize(os.path.join(KOK, 'uygulama', 'model.json')), 'bayt')

@@ -1,6 +1,6 @@
 // Bütün ağ: İzmir'deki her durak, her otobüs hattı, İZBAN, metro, tramvay ve vapur.
 // ag.json'u açar, durak arar, yakındakini bulur, planlayıcının (plan.js) kullanacağı düzeni kurar. Arayüzden bağımsızdır, Node ile de çalışır.
-import { xy, Yol, saatCarpan } from './hesap.js';
+import { xy, Yol, saatCarpan, zaman } from './hesap.js';
 
 export const TUR = { durak: 0, izban: 1, metro: 2, tramvay: 3, vapur: 4 };
 const TURAD = ['', ' İZBAN', ' metro', ' tramvay', ' iskelesi'];
@@ -70,8 +70,16 @@ export class Ag {
   /** Kalkışa on dakikadan az kalınca ilk durağa bakılır: orada otobüs duruyorsa sefer çoğunlukla yapılıyor, durmuyorsa çoğunlukla görünmüyor (model/genel.py ilk_durak). dk: kalkışa kalan */
   kalkma(k, sn, dk, var_) { const i = dk < 2 ? 0 : dk < 4 ? 1 : dk < 6.5 ? 2 : 3, [n, g] = this.model.ilkDurak?.[var_ ? 'var' : 'yok']?.[i] || [0, 0], v = (g + 3 * (var_ ? 0.92 : this.gorulme(k, sn))) / (n + 3); return v + (1 - v) * 0.5; }
   gorulme(k, sn) { const Y = this.model.yapilan, dk = sn / 60, i = dk < 540 ? 0 : dk < 960 ? 1 : dk < 1200 ? 2 : 3, [n, g] = Y?.genel?.[i] || [0, 0], r0 = (g + 18.6) / (n + 20), h = Y?.hat?.[k]?.[i]; return h ? (h[1] + 8 * r0) / (h[0] + 8) : r0; }
-  /** sn'de yola çıkan otobüsün boş yola göre yavaşlaması */
-  carpan(k, sn, tar) { return saatCarpan(this.model, k, sn / 60, tar); }
+  /** sn'de yola çıkan otobüsün boş yola göre yavaşlaması. baskaGun: yarının planı, şu anki trafik karışmaz. sure: kalan yol (saniye); on beş dakikadan kısa yolda canlı trafiğin payı küçülür */
+  carpan(k, sn, tar, baskaGun = false, sure = 900) { const c = saatCarpan(this.model, k, sn / 60, tar); return baskaGun || !this.anlik ? c : c * this.anlikKat(k, sn) ** Math.min(1, sure / 900); }
+  /** Canlı trafik (model/anlik.mjs): kayıt botları son 45 dakikada bütün otobüslerin tahminden ne kadar saptığını yazar. L: [{t, b: [[ağırlıklı sapma, ağırlık] x 4 bölge]}]
+   *  Az ölçüm varsa etkisi küçülür, bir saatten eskisi kullanılmaz. */
+  anlikKoy(L) {
+    const t = Date.now() / 1000, B = [[0, 0], [0, 0], [0, 0], [0, 0]]; let son = 0; for (const a of L || []) if (a?.b && t - a.t < 3600) { son = Math.max(son, a.t); a.b.forEach(([r, w], i) => { B[i][0] += r; B[i][1] += w; }); }
+    this.anlik = son ? { t: son, dk: zaman().dk, r: Array.from({ length: 10 }, (_, m) => { let s = 0, w = 8; B.forEach(([r, v], i) => { const g = Math.exp(-((m / 9 - i / 3) ** 2) / 0.1); s += g * r; w += g * v; }); return Math.max(-0.4, Math.min(0.4, s / w)); }) } : null;
+  }
+  /** Etki şu ana yakın kalkışlarda tamdır, bir saatten sonra azalır, üç saat sonrası için kalmaz */
+  anlikKat(k, sn) { const a = this.anlik; return a ? Math.exp(a.r[this.model.mer?.[k] || 0] * Math.max(0, Math.min(1, 1 - (Math.abs(sn / 60 - a.dk) - 60) / 120))) : 1; }
   /** Kalkış yeri: otobüs çoğu hatta ilk durakta, bazılarında 200-900 metre ileride bekliyor (model/sefer.py kalkis_yeri). Bu metreye kadar olan otobüs yola çıkmamış sayılır */
   basla(k) { return this.model.basla?.[k] || 150; }
   /** Yolun başından s metreye tablo süresi (saniye), boş yolda */

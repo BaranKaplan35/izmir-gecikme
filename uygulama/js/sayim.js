@@ -26,17 +26,21 @@ function ekle() {
 }
 /** Uygulamanın o seferle ilgili gördükleri: ilk durakta bekleyen, yolda ilk görülüş, o andaki varış tahmini */
 function gozle() {
-  const A = O.A, t = Date.now(), z = zaman(t), tar = tarifeGun(t - z.dk * 60e3 + 12 * 3600e3), kat = k => A.carpan(k, z.dk * 60, tar); let oldu = false; const km = (A.model.kalkis || [0.6, 1.2, 2.3])[1] * 60e3;
+  const A = O.A, t = Date.now(), z = zaman(t), tar = tarifeGun(t - z.dk * 60e3 + 12 * 3600e3), kat = (k, sure) => A.carpan(k, z.dk * 60, tar, false, sure); let oldu = false; const km = (A.model.kalkis || [0.6, 1.2, 2.3])[1] * 60e3;
   for (const q of S.L) {
     if (q.son || q.k > t + 6 * 60e3) continue; const y = A.hatlar[q.h]?.yon[q.y], d = A.desen[y]; if (!d || !(O.C.okundu[q.h] > t - 100e3)) continue; const kal = (q.k - t) / 60e3;
     for (const [ad, a, b] of [['b5', 5.2, 2.5], ['b1', 1.2, -0.6]]) if (q[ad] === undefined && kal <= a && kal > b) { q[ad] = O.C.ilkDurakta(A, y); oldu = true; }
-    if (q.gor) continue; let en = null; for (const o of O.C.hattaki(q.h, q.y)) { if (o.s <= (A.basla?.(d.k) || 150) || o.s > q.s + 400) continue; const a = A.sure(d.k, o.s), r = A.pay(d.k, Math.max(20, a)), f = Math.abs(o.t - kat(d.k) * (km + a * Math.exp(r[1]) * 1000) - q.k) / 60e3; if (f < 12 && (!en || f < en.f)) en = { f, o }; }
+    if (q.gor) {                                          // yoldaki otobüsün tahmini yenilenir; gelmesine on ve beş dakika kala ne dediğimiz ayrıca saklanır
+      const o = O.C.oto.get(q.oto); if (!o || o.hat !== q.h || o.yon !== q.y || o.s >= q.s) continue; const a = A.sure(d.k, o.s), b = A.sure(d.k, q.s), r = A.pay(d.k, Math.max(20, b - a)), v = Math.round(o.t + (b - a) * Math.exp(r[1]) * kat(d.k, b - a) * 1000), kal = (v - t) / 60e3;
+      q.yeni = v; for (const [ad, m] of [['t10', 10], ['t5', 5]]) if (q[ad] === undefined && kal <= m && kal > m - 2.5) { q[ad] = v; oldu = true; } continue;
+    }
+    let en = null; for (const o of O.C.hattaki(q.h, q.y)) { if (o.s <= (A.basla?.(d.k) || 150) || o.s > q.s + 400) continue; const a = A.sure(d.k, o.s), r = A.pay(d.k, Math.max(20, a)), f = Math.abs(o.t - kat(d.k) * (km + a * Math.exp(r[1]) * 1000) - q.k) / 60e3; if (f < 12 && (!en || f < en.f)) en = { f, o }; }
     if (!en || S.L.some(x => x !== q && x.oto === en.o.id && Math.abs(x.k - q.k) < 60 * 60e3)) continue; const yakin = S.L.filter(x => x.h === q.h && x.y === q.y && !x.gor).every(x => Math.abs(x.k - q.k) < 1 || Math.abs(x.k - q.k) > en.f * 60e3); if (!yakin) continue;
-    const a = A.sure(d.k, en.o.s), b = A.sure(d.k, q.s), r = A.pay(d.k, Math.max(20, b - a)); Object.assign(q, { gor: t, oto: en.o.id, tah: Math.round(en.o.t + Math.max(0, b - a) * Math.exp(r[1]) * kat(d.k) * 1000) }); oldu = true;
+    const a = A.sure(d.k, en.o.s), b = A.sure(d.k, q.s), r = A.pay(d.k, Math.max(20, b - a)); Object.assign(q, { gor: t, oto: en.o.id, tah: Math.round(en.o.t + Math.max(0, b - a) * Math.exp(r[1]) * kat(d.k, b - a) * 1000) }); oldu = true;
   }
   if (oldu) sakla();
 }
-const durumu = (q, t) => q.son === 'geldi' ? `${saatEk(saatYaz(zaman(q.g).dk))} geldi${Math.abs(q.g - q.v) > 90e3 ? `, tarifeden ${dakika(Math.abs(q.g - q.v) / 60e3)} ${q.g > q.v ? 'geç' : 'erken'}` : ', vaktinde'}` : q.son === 'gelmedi' ? 'Gelmedi' : q.gor ? (q.tah - t > 45e3 ? `Yolda, ${dakika((q.tah - t) / 60e3)} sonra burada` : 'Yolda, gelmek üzere') : q.k > t + 30e3 ? (q.b5 ? 'İlk durakta bekliyor' : q.b5 === 0 ? 'İlk durakta otobüs görünmüyor' : `${saatEk(saatYaz(zaman(q.k).dk))} yola çıkacak`) : (q.b1 ?? q.b5) === 0 ? 'Ne yolda ne ilk durakta görünüyor' : 'Yolda görünmüyor';
+const durumu = (q, t) => q.son === 'geldi' ? `${saatEk(saatYaz(zaman(q.g).dk))} geldi${Math.abs(q.g - q.v) > 90e3 ? `, tarifeden ${dakika(Math.abs(q.g - q.v) / 60e3)} ${q.g > q.v ? 'geç' : 'erken'}` : ', vaktinde'}` : q.son === 'gelmedi' ? 'Gelmedi' : q.gor ? ((q.yeni || q.tah) - t > 45e3 ? `Yolda, ${dakika(((q.yeni || q.tah) - t) / 60e3)} sonra burada` : 'Yolda, gelmek üzere') : q.k > t + 30e3 ? (q.b5 ? 'İlk durakta bekliyor' : q.b5 === 0 ? 'İlk durakta otobüs görünmüyor' : `${saatEk(saatYaz(zaman(q.k).dk))} yola çıkacak`) : (q.b1 ?? q.b5) === 0 ? 'Ne yolda ne ilk durakta görünüyor' : 'Yolda görünmüyor';
 
 function isaretle(q, son) { q.son = son; if (son === 'geldi') q.g = Date.now(); else delete q.g; if (!son) delete q.son; sakla(); navigator.vibrate?.(30); im = ''; ciz(); }
 function ozet(L) { const g = L.filter(q => q.son === 'geldi').length, y = L.filter(q => q.son === 'gelmedi'), u = y.filter(q => (q.b5 ?? q.b1) === 0).length, b = L.length - g - y.length; return { g, y: y.length, u, b }; }
@@ -51,7 +55,7 @@ function ciz() {
   }));
 }
 const evh = v => (v === undefined ? '' : v ? 1 : 0), sa = t => (t ? new Date(t + 3 * 3600e3).toISOString().slice(11, 19) : '');
-const csv = () => 'gun,durak,hat,yon,tarife_kalkis,tarife_durak,sonuc,gelis,ilk_durakta_5dk,ilk_durakta_1dk,canlida_ilk,tahmin\n' + oku().flatMap(s => s.L.filter(q => q.son).map(q => [new Date(q.v + 3 * 3600e3).toISOString().slice(0, 10), `"${s.yer}"`, q.h, q.y, sa(q.k), sa(q.v), q.son, sa(q.g), evh(q.b5), evh(q.b1), sa(q.gor), sa(q.tah)].join())).join('\n') + '\n';
+const csv = () => 'gun,durak,hat,yon,tarife_kalkis,tarife_durak,sonuc,gelis,ilk_durakta_5dk,ilk_durakta_1dk,canlida_ilk,tahmin,tahmin_10dk,tahmin_5dk\n' + oku().flatMap(s => s.L.filter(q => q.son).map(q => [new Date(q.v + 3 * 3600e3).toISOString().slice(0, 10), `"${s.yer}"`, q.h, q.y, sa(q.k), sa(q.v), q.son, sa(q.g), evh(q.b5), evh(q.b1), sa(q.gor), sa(q.tah), sa(q.t10), sa(q.t5)].join())).join('\n') + '\n';
 async function paylas(durum) {
   const ad = 'sefer-sayimi.csv', m = csv(); if (TEL?.paylas) { TEL.paylas(ad, m); return; } const d = new File([m], ad, { type: 'text/csv' });
   try { if (navigator.canShare?.({ files: [d] })) { await navigator.share({ files: [d] }); return; } } catch (e) { if (e.name === 'AbortError') return; } const a = el('a', { href: URL.createObjectURL(d), download: ad }); a.click(); yazi(durum, 'Dosya indirildi.');

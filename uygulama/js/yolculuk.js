@@ -81,17 +81,17 @@ const nefes = () => new Promise(r => setTimeout(r, 0));
 function canliKoy(G) {
   const M = new Map(), A = O.A, km = (A.model.kalkis || [0.6, 1.2, 2.3])[1] * 60; if (G.g === 0) for (const [hat, t] of Object.entries(O.C.okundu)) {
     if (!O.C.gecerli(t, 150e3)) continue; const eski = Date.now() - t > 150e3; for (const y in A.hatlar[hat]?.yon || {}) {
-      const p = A.hatlar[hat].yon[y], d = A.desen[p], oto = O.C.hattaki(+hat, +y).filter(o => o.s > (A.basla?.(d.k) || 150) && Date.now() - o.t < 600e3).map(o => { const a = A.sure(d.k, o.s), r = A.pay(d.k, Math.max(20, a)), T = (o.t - G.bas) / 1000; return { K: T - A.carpan(d.k, T, G.tar) * (km + a * Math.exp(r[1])), s: o.s, t: T, id: o.id, yok: o.yok }; });
+      const p = A.hatlar[hat].yon[y], d = A.desen[p], oto = O.C.hattaki(+hat, +y).filter(o => o.s > (A.basla?.(d.k) || 150) && Date.now() - o.t < 600e3).map(o => { const a = A.sure(d.k, o.s), r = A.pay(d.k, Math.max(20, a)), T = (o.t - G.bas) / 1000; return { K: T - A.carpan(d.k, T, G.tar, false, a) * (km + a * Math.exp(r[1])), s: o.s, t: T, id: o.id, yok: o.yok }; });
       M.set(p, { tar: G.tar, eski, t: (t - G.bas) / 1000, oto, bekleyen: O.C.ilkDurakta(A, p) || 0, sayi: (O.C.ham[hat] || []).length });
     }
   }
-  O.P.canliKoy(M, G.simdi);
+  O.P.baskaGun = !!G.g; O.P.canliKoy(M, G.simdi);
 }
 export async function hesapla(sifirla = false) {
   const no = ++hesapNo; if (!O.A) { ciz(); return; } if (sifirla) { S = []; sec = null; donusT = null; son = ''; $('#saat-kutu')?.remove(); ciz(); } const a = yerAc(K.nereden), b = yerAc(K.nereye); if (!a || !b) { S = []; ciz(); return; }
   if (K.mod === 'var' && K.gunT) { const f = Math.round((Date.parse(K.gunT + 'T00:00:00+03:00') - gunBasi()) / GUNSN); K.gun = Math.max(0, f); if (!K.gun) K.gunT = null; }
   const G = gun(); canliKoy(G); hesapT = Date.now(); hesapHat = new Set(Object.keys(O.C.okundu)); const onceki = sec !== null && S[sec] ? S[sec].cik : null, elle = son === 'elle'; let L = [];
-  const it = K.mod === 'cik' ? O.P.cikisAdim(a, b, G.simdi, G.tar) : O.P.varisAdim(a, b, hedefSn(), G.tar, { enErken: G.simdi - 45 });
+  O.P.baskaGun = !!G.g; const it = K.mod === 'cik' ? O.P.cikisAdim(a, b, G.simdi, G.tar) : O.P.varisAdim(a, b, hedefSn(), G.tar, { enErken: G.simdi - 45 });
   for (;;) { const r = it.next(); if (r.done) break; L = r.value; if (no !== hesapNo) return; if (sifirla || !S.length) { S = L; secim(onceki, elle); ciz(); } await nefes(); if (no !== hesapNo) return; }
   if (!L.length && K.mod === 'var') { L = O.P.cikis(a, b, G.simdi, G.tar, 3); L.gec = true; }
   S = L; secim(onceki, elle); S.yuru = O.P.yalnizYuru(a, b); if (donusT === null) { const d = O.P.sonCikis(b, a, G.tar); donusT = d ? d.cik : 0; } ciz(); O.C.bir = true;
@@ -126,7 +126,8 @@ export function ciz() {
   if (ilk || !y) return; pano(G); serit(y, G); kart(y); haber(y, G);
   $('#y-son').hidden = !donusT || G.g > 0 && K.mod === 'cik'; if (donusT) yazi($('#y-son'), `Dönüş için son çıkış ${st(donusT)}. Ondan sonra ${adEk(b, 'den')} ${adEk(a, 'e')} toplu taşıma kalmıyor.`);
   yazi($('#y-yuru'), `${K.yuru || 12} dk`); const r = y.bacak.some(q => q.tip === 'otobus' && !O.A.model.tablo?.[`${q.hat}-${q.yon}`] && !(O.A.model.kayitli?.[`${q.hat}-${q.yon}`] >= 6));
-  yazi($('#y-dipnot'), `Kalkış saatleri tarifeden, yol süresi kendi modelimizden. Otobüs yola çıkınca canlı yeri kullanılır.${r ? ' Bu yolculuktaki bir hattı henüz az kaydettik, tahmin birkaç dakika oynayabilir.' : ''}${G.tatil ? ' Bugün resmî tatil, pazar tarifesine baktım.' : ''}${y.bacak.some(q => q.tip === 'vapur') && G.tar > 1 ? ' Vapur saatleri hafta sonu değişebilir.' : ''} Veri: İzmir Büyükşehir Belediyesi Açık Veri Portalı. Yer adları: © OpenStreetMap katkıcıları.`);
+  const tra = G.g || !O.A.anlik ? 0 : y.bacak.filter(q => q.tip === 'otobus').map(q => O.A.anlikKat(`${q.hat}-${q.yon}`, G.simdi) - 1).sort((p, q) => Math.abs(q) - Math.abs(p))[0] || 0;
+  yazi($('#y-dipnot'), `${Math.abs(tra) >= 0.06 ? `Yollar şu an olağandan yüzde ${Math.round(Math.abs(tra) * 100)} ${tra > 0 ? 'yavaş, süreyi uzattım' : 'açık, süreyi kısalttım'}. ` : ''}Kalkış saatleri tarifeden, yol süresi kendi modelimizden. Otobüs yola çıkınca canlı yeri kullanılır.${r ? ' Bu yolculuktaki bir hattı henüz az kaydettik, tahmin birkaç dakika oynayabilir.' : ''}${G.tatil ? ' Bugün resmî tatil, pazar tarifesine baktım.' : ''}${y.bacak.some(q => q.tip === 'vapur') && G.tar > 1 ? ' Vapur saatleri hafta sonu değişebilir.' : ''} Veri: İzmir Büyükşehir Belediyesi Açık Veri Portalı. Yer adları: © OpenStreetMap katkıcıları.`);
 }
 const buyuk = s => s[0].toLocaleUpperCase('tr') + s.slice(1);
 const gunAd = G => (G.g === 0 ? '' : G.g === 1 ? 'yarın ' : new Date(G.bas + 12 * 3600e3).toLocaleDateString('tr-TR', { weekday: 'long' }).toLocaleLowerCase('tr') + ' ');

@@ -42,6 +42,55 @@ fun saatYaz(dk: Double): String {
     return String.format(Locale.ROOT, "%02d.%02d", m / 60, m % 60)
 }
 
+internal fun sayi(o: Any?) = (o as? Number)?.toDouble() ?: o.toString().replace(',', '.').toDoubleOrNull() ?: 0.0
+
+/** Servisin bir otobüs için verdiği yer */
+class Yer(val no: Int, val yon: Int, val e: Double, val b: Double) { val yazi = "$yon,$e,$b" }
+
+/** Servisin cevabı, otobüs numarasına göre; İzmir'in dışına düşen boş yerler atılır */
+fun yerler(ham: JSONArray): Map<Int, List<Yer>> {
+    val g = LinkedHashMap<Int, ArrayList<Yer>>()
+    for (i in 0 until ham.length()) {
+        val o = ham.getJSONObject(i)
+        val y = Yer(o.getInt("OtobusId"), if (o.getInt("Yon") == 1) 1 else 2, sayi(o.opt("KoorX")), sayi(o.opt("KoorY")))
+        if (y.e > 37.8 && y.e < 39.5 && y.b > 26 && y.b < 28.7) g.getOrPut(y.no) { ArrayList() }.add(y)
+    }
+    return g
+}
+
+/** Otobüslerin yattığı yerler; hesap.js içindeki GARAJ ile aynı */
+private val GARAJ = listOf(38.3531 to 27.1447, 38.4848 to 27.0706, 38.3867 to 27.1886, 38.438 to 27.1677, 38.4047 to 27.0634, 38.4339 to 27.1717, 38.4607 to 27.2446, 38.1372 to 27.3779)
+fun garajda(e: Double, b: Double) = GARAJ.any { hypot((it.second - b) * KX, (it.first - e) * KY) < 300 }
+
+/**
+ * Servis bir otobüs için aynı anda birden çok yer verebilir: biri otobüsün kendisi, öbürleri garajda ya da önceki görevde donup kalmış eski yerler.
+ * Kıpırdayan yer gerçektir. İlk cevapta kıyaslayacak bir şey yoktur; yolun üstünde ve garaj dışında tek yer varsa o alınır. Ekrandaki TekYer (hesap.js) ile aynı kurallar.
+ */
+class TekYer {
+    private class On(val t: Long, val yer: List<String>, val sec: String?)
+    private val on = HashMap<Int, On>()
+
+    /** Gerçek yer; bilinmiyorsa null */
+    fun sec(k: List<Yer>, t: Long, yolda: (Yer) -> Boolean): Yer? {
+        val o = on[k[0].no]
+        var c: Yer? = null
+        if (k.size == 1) c = k[0]
+        else {
+            if (o != null && t - o.t < 600_000) {
+                val yeni = k.filter { it.yazi !in o.yer }
+                if (yeni.size == 1) c = yeni[0] else if (yeni.isEmpty() && o.sec != null) c = k.firstOrNull { it.yazi == o.sec }
+            }
+            if (c == null) {
+                val y = k.filter(yolda)
+                val d = y.filter { !garajda(it.e, it.b) }
+                c = if (d.size == 1) d[0] else if (d.isEmpty() && y.size == 1) y[0] else null
+            }
+        }
+        on[k[0].no] = On(t, k.map { it.yazi }, c?.yazi)
+        return c
+    }
+}
+
 /** Bir hattın bir yönü: yolun çizgisi ve durakların yol üzerindeki yeri (metre) */
 class Yol private constructor(val ad: String, private val x: DoubleArray, private val y: DoubleArray) {
     private val c = DoubleArray(x.size).also { for (i in 1 until x.size) it[i] = it[i - 1] + hypot(x[i] - x[i - 1], y[i] - y[i - 1]) }

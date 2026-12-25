@@ -18,6 +18,26 @@ export function zaman(t = Date.now()) {
 }
 export const saatYaz = dk => { const m = ((Math.floor(dk) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + '.' + String(m % 60).padStart(2, '0'); };
 
+/* ---------- Otobüsün gerçek yeri ---------- */
+/** Otobüslerin yattığı yerler: kayıtlarda onlarca otobüsün eski yerinin donup kaldığı kümeler. [enlem, boylam] */
+export const GARAJ = [[38.3531, 27.1447], [38.4848, 27.0706], [38.3867, 27.1886], [38.438, 27.1677], [38.4047, 27.0634], [38.4339, 27.1717], [38.4607, 27.2446], [38.1372, 27.3779]].map(([e, b]) => xy(e, b));
+export const garajda = (e, b) => { const [x, y] = xy(e, b); return GARAJ.some(g => Math.hypot(g[0] - x, g[1] - y) < 300); };
+/** Servis bir otobüs için aynı anda birden çok yer verebilir: biri otobüsün kendisi, öbürleri garajda ya da önceki görevde donup kalmış eski yerler. Hatların yarısında böyle.
+ *  Kıpırdayan yer gerçektir. İlk cevapta kıyaslayacak bir şey yoktur; yolun üstünde ve garaj dışında tek yer varsa o alınır (960 ilk cevabın 806'sında doğru, 12'sinde yanlış çıktı, kalanında karar beklendi). Android'de Hesap.kt içindeki TekYer aynıdır. */
+export class TekYer {
+  constructor() { this.on = new Map(); }
+  /** an: "hat/otobüs"; K: [[yön, enlem, boylam], ...]; yolda(yön, enlem, boylam): o yönün yolu üstünde mi; t: ms. Dönen: gerçek yerin K içindeki sırası, bilinmiyorsa -1 */
+  sec(an, K, yolda, t) {
+    const o = this.on.get(an), a = K.map(k => k.join()); let c = -1;
+    if (K.length === 1) c = 0;
+    else {
+      if (o && t - o.t < 600e3) { const y = a.map((_, i) => i).filter(i => !o.yer.includes(a[i])); if (y.length === 1) c = y[0]; else if (!y.length && o.sec !== null) c = a.indexOf(o.sec); }
+      if (c < 0) { const Y = K.map((_, i) => i).filter(i => yolda(...K[i])), D = Y.filter(i => !garajda(K[i][1], K[i][2])); c = D.length === 1 ? D[0] : !D.length && Y.length === 1 ? Y[0] : -1; }
+    }
+    this.on.set(an, { t, yer: a, sec: c < 0 ? null : a[c] }); return c;
+  }
+}
+
 /* ---------- Yol ---------- */
 export class Yol {
   constructor(hat, yon, z) {

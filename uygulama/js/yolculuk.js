@@ -22,13 +22,17 @@ const st = sn => saatYaz(sn / 60);
 /* ---------- Yerler ---------- */
 /** Kayıttaki yeri planlayıcının anlayacağı hâle getirir */
 export function yerAc(y) {
-  if (!y) return null; if (y.tur === 'konum') { const [x, z] = xy(y.e, y.b); return { ad: y.ad, x, y: z, ek: 0, konum: true }; }
+  if (!y) return null; if (y.tur === 'konum') { const [x, z] = xy(y.e, y.b); return { ad: y.ad, x, y: z, r: y.r || 0, ek: 0, konum: true }; }
   const A = O.A, d = (y.kod || []).map(k => (typeof k === 'number' ? A.sira.get(k) : A.ist[k])).filter(i => i !== undefined); return d.length ? { ad: y.ad, dugum: d, ek: y.ek || 0 } : null;
 }
 const kayitliAd = y => (y ? y.ad : '');
 /** "Ev" ve "İş" gibi adlar cümlede küçük ve kesmesiz: evden, işe */
 const OZEL = { Ev: 'ev', İş: 'iş', Okul: 'okul', 'Bulunduğum yer': 'buradan' };
 function adEk(y, tur) { if (!y) return ''; if (y.ad === 'Bulunduğum yer') return tur === 'den' ? 'buradan' : tur === 'e' ? 'buraya' : 'burada'; const k = OZEL[y.ad]; return k ? k + ek(k, tur) : ekli(y.ad, tur); }
+
+/** Durak adı türüyle ve ekiyle: Kubilay durağından, Menemen istasyonunda, Çiğli Bölge Hastanesi tramvay durağında, Konak iskelesinden */
+const TURYER = ['durağı', 'istasyonu', 'istasyonu', 'tramvay durağı', 'iskelesi'];
+function durakAd(i, tur) { const A = O.A, s = `${A.tur[i] === 4 ? A.ad[i].replace(/ ?iskele(si)?$/i, '') : A.ad[i]} ${TURYER[A.tur[i]]}`; return s + ek(s, tur); }
 
 /* ---------- Kurulum ---------- */
 export function yolculukKur(ortam) {
@@ -44,6 +48,7 @@ export function yolculukKur(ortam) {
         el('div', { id: 'y-haber', hidden: true }, el('button', { type: 'button', class: 'dugme', id: 'y-haber-dugme' }), el('p', { class: 'soluk', id: 'y-haber-yazi', role: 'status' })),
         el('ol', { id: 'y-serit', class: 'yol-serit' }),
         el('div', { class: 'iki-dugme' }, el('button', { type: 'button', class: 'dugme ikinci', id: 'y-harita', onclick: () => O.haritadaGoster(S[sec], yerAc(K.nereden), yerAc(K.nereye)) }, 'Haritada gör'), el('button', { type: 'button', class: 'dugme ikinci', id: 'y-paylas', onclick: paylas }, 'Varışı paylaş')),
+        el('p', { class: 'y-ek' }, el('button', { type: 'button', class: 'yazi-dugme', id: 'y-tarif', onclick: tarifGonder }, 'Yol tarifini gönder'), el('button', { type: 'button', class: 'yazi-dugme', id: 'y-gelen', onclick: () => O.yerGoster(K.nereye) }, 'Buraya başka ne geliyor?')),
         el('section', { class: 'kart', id: 'y-kart' }, el('div', { class: 'kart-ust' }, el('h2', {}, 'Kartında olsun'), el('select', { id: 'y-kart-tur', 'aria-label': 'Kartının türü' })), el('div', { class: 'kart-iki' }, el('p', {}, el('b', { id: 'y-kartta' }), el('span', {}, 'İlk binişte en az')), el('p', {}, el('b', { id: 'y-tutar' }), el('span', {}, 'Yolculuğun tutarı'))), el('p', { id: 'y-kart-not', class: 'kart-not' }), el('p', { id: 'y-kart-tarih', class: 'kart-tarih' })),
         el('p', { id: 'y-son', class: 'son-cikis', hidden: true }),
         el('div', { class: 'yuruyus' }, el('div', {}, el('strong', {}, 'En çok ne kadar yürürsün'), el('span', {}, 'Evden durağa, duraktan gideceğin yere')), el('div', { class: 'adim' }, el('button', { type: 'button', 'aria-label': 'Daha az yürü', onclick: () => yuruAyar(-4) }, '−'), el('output', { id: 'y-yuru' }), el('button', { type: 'button', 'aria-label': 'Daha çok yürü', onclick: () => yuruAyar(4) }, '+'))),
@@ -55,7 +60,11 @@ function yuruAyar(f) { K.yuru = Math.max(4, Math.min(28, (K.yuru || 12) + f)); s
 function don() { [K.nereden, K.nereye] = [K.nereye, K.nereden]; K.mod = 'cik'; sakla(); hesapla(true); }
 
 /* ---------- Seçimler ---------- */
-async function yer(hangi) { const y = await yerSec(O, { hangi, simdi: K[hangi], baslik: hangi === 'nereden' ? 'Nereden?' : 'Nereye?' }); O.git('yol', false); if (!y) return; K[hangi] = y; sakla(); hesapla(true); }
+async function yer(hangi) {
+  const y = await yerSec(O, { hangi, simdi: K[hangi], obur: K[hangi === 'nereden' ? 'nereye' : 'nereden'], baslik: hangi === 'nereden' ? 'Nereden?' : 'Nereye?' }); if (!y) { O.git('yol', false); return; } K[hangi] = y; sakla();
+  // İlk kullanışta öbür ucu da hemen sor
+  if (hangi === 'nereye' && !K.nereden) return yer('nereden'); O.git('yol', false); hesapla(true);
+}
 export async function yolaCik(hangi, y) { K[hangi] = y; sakla(); O.git('yol'); hesapla(true); }
 function saatAc() {
   const s = $('#y-ne'), t = zaman().dk, varsay = K.mod === 'var' ? K.saat : Math.ceil((t + 60) / 15) * 15 % 1440, g = [0, 1, 2, 3, 4, 5, 6].map(i => { const d = new Date(Date.now() + i * GUNSN); return [i, i === 0 ? 'Bugün' : i === 1 ? 'Yarın' : d.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' })]; });
@@ -117,20 +126,20 @@ export function ciz() {
   if (ilk || !y) return; pano(G); serit(y, G); kart(y); haber(y, G);
   $('#y-son').hidden = !donusT || G.g > 0 && K.mod === 'cik'; if (donusT) yazi($('#y-son'), `Dönüş için son çıkış ${st(donusT)}. Ondan sonra ${adEk(b, 'den')} ${adEk(a, 'e')} toplu taşıma kalmıyor.`);
   yazi($('#y-yuru'), `${K.yuru || 12} dk`); const r = y.bacak.some(q => q.tip === 'otobus' && !O.A.model.tablo?.[`${q.hat}-${q.yon}`] && !(O.A.model.kayitli?.[`${q.hat}-${q.yon}`] >= 6));
-  yazi($('#y-dipnot'), `Kalkış saatleri tarifeden, yol süresi kendi modelimizden. Otobüs yola çıkınca canlı yeri kullanılır.${r ? ' Bu yolculuktaki bir hattı henüz az kaydettik, tahmin birkaç dakika oynayabilir.' : ''}${G.tatil ? ' Bugün resmî tatil, pazar tarifesine baktım.' : ''}${y.bacak.some(q => q.tip === 'vapur') && G.tar > 1 ? ' Vapur saatleri hafta sonu değişebilir.' : ''} Veri: İzmir Büyükşehir Belediyesi Açık Veri Portalı.`);
+  yazi($('#y-dipnot'), `Kalkış saatleri tarifeden, yol süresi kendi modelimizden. Otobüs yola çıkınca canlı yeri kullanılır.${r ? ' Bu yolculuktaki bir hattı henüz az kaydettik, tahmin birkaç dakika oynayabilir.' : ''}${G.tatil ? ' Bugün resmî tatil, pazar tarifesine baktım.' : ''}${y.bacak.some(q => q.tip === 'vapur') && G.tar > 1 ? ' Vapur saatleri hafta sonu değişebilir.' : ''} Veri: İzmir Büyükşehir Belediyesi Açık Veri Portalı. Yer adları: © OpenStreetMap katkıcıları.`);
 }
 const buyuk = s => s[0].toLocaleUpperCase('tr') + s.slice(1);
 const gunAd = G => (G.g === 0 ? '' : G.g === 1 ? 'yarın ' : new Date(G.bas + 12 * 3600e3).toLocaleDateString('tr-TR', { weekday: 'long' }).toLocaleLowerCase('tr') + ' ');
 function karar(y, G, ilk, hazir) {
-  if (ilk) return ['Nereye?', K.nereden || K.nereye ? '' : 'Ne zaman çıkman gerektiğini söyleyelim. Bütün İzmir: otobüs, İZBAN, metro, tramvay, vapur.', 'bos'];
+  if (ilk) return ['Nereye?', K.nereden || K.nereye ? '' : 'Gideceğin yerin adını yaz. Hangi otobüse, hangi metroya bineceğini ve ne zaman çıkacağını söyleyelim.', 'bos'];
   if (!hazir || hesapT === 0) return ['Bakıyorum', 'Yollar hesaplanıyor.', 'bos'];
   if (!y) return S.yuru ? ['Yürü', `Araca binmeye değmez, ${dakika(S.yuru / 60)} yürüyüş.`, 'yesil'] : hesapNo && Date.now() - hesapT < 1500 ? ['Bakıyorum', 'Yollar hesaplanıyor.', 'bos'] : ['Yol yok', 'Bu saatte oraya giden toplu taşıma bulamadım. Daha çok yürümeyi göze alırsan ya da saati değiştirirsen yeniden bakarım.', 'kirmizi'];
-  const d = (y.cik - G.simdi) / 60, ilkB = y.bacak[0], bin = O.A.adi(ilkB.binN), arac = ilkB.tip === 'otobus' ? `${ilkB.hat}` : { izban: 'Tren', metro: 'Metro', tramvay: 'Tramvay', vapur: 'Vapur' }[ilkB.tip];
+  const d = (y.cik - G.simdi) / 60, ilkB = y.bacak[0], bin = O.A.adi(ilkB.binN), arac = G.g === 1 && /^(metro|vapur)$/.test(ilkB.tip) ? ilkB.tip : ilkB.hatAd;
   const bas = d > 60 ? `${saatEk(st(y.cik))} çık` : d >= 1.5 ? `${Math.floor(d)} dk sonra çık` : 'Şimdi çık', kal = K.mod === 'var' ? (hedefSn() - y.var) / 60 : null;
-  let c = G.g === 1 ? 'Yarın ' : ''; c += ilkB.siklik ? `${G.g === 1 ? arac.toLocaleLowerCase('tr') : arac} ${String(Math.round(ilkB.siklik * 10) / 10).replace('.', ',')} dakikada bir geliyor. ` : `${G.g === 1 ? arac.toLocaleLowerCase('tr') : arac} ${saatEk(st(ilkB.kalk))} ${bin} ${ilkB.tip === 'otobus' ? 'durağında' : ilkB.tip === 'vapur' ? 'önünde' : 'istasyonunda'}. `; if (d <= 60 && d >= 1.5) c = `Yani ${saatEk(st(y.cik))}. ` + c;
+  let c = G.g === 1 ? 'Yarın ' : ''; c += ilkB.siklik ? `${arac} ${String(Math.round(ilkB.siklik * 10) / 10).replace('.', ',')} dakikada bir geliyor. ` : `${arac} ${saatEk(st(ilkB.kalk))} ${durakAd(ilkB.binN, 'de')}. `; if (d <= 60 && d >= 1.5) c = `Yani ${saatEk(st(y.cik))}. ` + c;
   c += `${buyuk(saatEk(st(y.var)))} ${adEk(K.nereye, 'de')}sin`.replace(/([aıou])sin$/, '$1sın'); let hal = halAd(y.p);
   if (kal !== null) { if (S.gec || kal < -1) { hal = 'kirmizi'; return ['Yetişemezsin', `Şimdi çıksan bile ${saatEk(st(y.var))} oradasın, ${dakika(-kal)} geç.`, hal]; } c += kal >= 1 ? `, ${dakika(kal)} erken.` : ', tam vaktinde.'; } else c += '.';
-  if (ilkB.bekliyor === false) c += ' İlk durakta otobüs görünmüyor, sefer yapılmayabilir.';
+  if (ilkB.bekliyor === false) c += ' İlk durakta otobüs görünmüyor, sefer gecikebilir ya da gelmeyebilir.';
   const zayif = y.bacak.filter(b => !b.siklik && b.ih < 0.88)[0]; if (hal === 'sari') c += ` Böyle 10 seferin ${UNDE[Math.max(1, Math.min(9, Math.round(y.p * 10)))]} ${K.mod === 'var' ? 'yetişilir' : 'bu saatte varılır'}.`; else if (zayif && zayif.sonraki && K.mod === 'var') c += ` ${zayif.tip === 'izban' ? 'Treni' : zayif.tip === 'otobus' ? zayif.hat + ' numarayı' : 'Aracı'} kaçırsan da sonrakiyle yetişirsin.`;
   return [bas, c, hal];
 }
@@ -155,8 +164,8 @@ function serit(y, G) {
       par('yuru', el('p', {}, ayni ? 'Aynı yerden bineceksin' : `${dakika(b.yuru / 60)} yürü`), b.siklik ? el('p', { class: 'soluk' }, 'Kaçırma derdi yok, sık geliyor') : el('p', { class: 'yetis' }, el('span', { class: 'lamba', 'data-hal': hal }), el('b', {}, { yesil: 'Yetişirsin', sari: 'Ucu ucuna', kirmizi: 'Zor' }[hal]), ` ${bek >= 1 ? `${dakika(bek)} payın var` : 'payın yok'}`), b.ih < 0.97 && b.sonraki ? el('p', { class: 'soluk' }, `Kaçarsa sonraki ${st(b.sonraki.kalk)}`) : null);
       dug(b.siklik ? null : b.kalk, bin, null, b.tip);
     }
-    const ad = b.tip === 'otobus' ? el('canvas', { class: 'no', 'data-no': b.hat }) : el('span', { class: `ray-ad ${b.tip}` }, { izban: 'İZBAN', metro: 'Metro', tramvay: 'Tramvay', vapur: 'Vapur' }[b.tip]);
-    par(b.tip, el('p', { class: 'arac' }, ad, el('span', {}, `${b.son} yönü`)), canliYazi(b, G), el('p', { class: 'soluk' }, `${b.tip === 'vapur' ? '' : `${b.durakSay} ${DURAK(b)}, `}${dakika((b.var - b.kalk) / 60)}${b.siklik ? `, ${String(Math.round(b.siklik * 10) / 10).replace('.', ',')} dakikada bir` : b.sonraki && i === 0 ? `. Sonraki ${st(b.sonraki.kalk)}` : ''}`), b.esler?.length ? el('p', { class: 'soluk' }, `${b.esler.join(', ')} de aynı durağa gider`) : null, b.tip === 'otobus' && !b.canli && b.gorulme < 0.85 ? el('p', { class: 'soluk' }, `Bu saatlerde 10 seferin ${SI[Math.round(b.gorulme * 10)]} canlıda görünüyor. Otobüs yola çıkınca buradan göreceksin.`) : null);
+    const ad = b.tip === 'otobus' ? el('canvas', { class: 'no', 'data-no': b.hat }) : el('span', { class: `ray-ad ${b.tip}` }, b.hatAd);
+    par(b.tip, el('p', { class: 'arac' }, ad, el('span', {}, b.yonAd)), canliYazi(b, G), el('p', { class: 'soluk' }, `${b.tip === 'vapur' ? '' : `${b.durakSay} ${DURAK(b)}, `}${dakika((b.var - b.kalk) / 60)}${b.siklik ? `, ${String(Math.round(b.siklik * 10) / 10).replace('.', ',')} dakikada bir` : b.sonraki && i === 0 ? `. Sonraki ${st(b.sonraki.kalk)}` : ''}`), b.esler?.length ? el('p', { class: 'soluk' }, `${b.esler.join(', ')} de aynı durağa gider`) : null, b.tip === 'otobus' && !b.canli && b.gorulme < 0.85 ? el('p', { class: 'soluk' }, `Bu saatlerde 10 seferin ${SI[Math.round(b.gorulme * 10)]} canlıda görünüyor. Otobüs yola çıkınca buradan göreceksin.`) : null);
   });
   const z = y.bacak[y.bacak.length - 1], gec = y.gec > y.var + 90 ? `Kötü ihtimalle ${saatEk(st(y.gec), 'de')}` : null, inAd = `${ekli(A.adi(z.inN), 'de')} in`; if (y.sonYuru > 45) { dug(z.var, inAd, null, 'inis'); par('yuru', `${dakika(y.sonYuru / 60)} yürü`); dug(y.var, buyuk(K.nereye.ad), gec, 'uc son'); } else dug(z.var, inAd, gec, 'uc son');
   O.genisPlan?.(y, yerAc(K.nereden), yerAc(K.nereye)); $('#y-serit').replaceChildren(...L); $('#y-serit').querySelectorAll('canvas.no').forEach(c => ledCiz(c, c.dataset.no, '', String(c.dataset.no).length > 2 ? 50 : 36));
@@ -165,7 +174,7 @@ function serit(y, G) {
 function canliYazi(b, G) {
   if (b.tip !== 'otobus') return null; const d = (b.kalk - G.simdi) / 60;
   if (b.canli) { const o = O.C.oto.get(b.canli.id), Y = O.A.yol(b.hat, b.yon); if (!o || !Y) return null; const n = Y.neresi(O.tahminiYer(o)), kac = Y.durak.filter(q => q[2] > o.s + 60 && q[2] <= O.A.desen[b.p].S[b.bin] + 60).length; return el('p', { class: 'canli' }, `Otobüs şimdi ${n.ad} ${n.var ? 'durağında' : 'yakınında'}${kac > 0 ? `, ${kac} durak geride` : ''}`); }
-  if (b.bekliyor !== undefined && O.C.okundu[b.hat]) return el('p', { class: 'canli' }, b.bekliyor ? `Otobüs ilk durakta bekliyor, ${saatEk(st(b.kalkis))} kalkacak` : `İlk durakta otobüs görünmüyor, ${st(b.kalkis)} seferi yapılmayabilir`);
+  if (b.bekliyor !== undefined && O.C.okundu[b.hat]) return el('p', { class: 'canli' }, b.bekliyor ? `Otobüs ilk durakta bekliyor, ${saatEk(st(b.kalkis))} kalkacak` : `İlk durakta otobüs görünmüyor, ${st(b.kalkis)} seferi gecikebilir ya da gelmeyebilir`);
   if (d < 45 && d > -3 && O.C.okundu[b.hat]) return el('p', { class: 'canli' }, b.kalkis > G.simdi - 60 ? `${st(b.kalkis)} seferi, daha yola çıkmadı` : 'Yolda görünmüyor, tarifeye bakıyorum'); return null;
 }
 function kart(y) {
@@ -175,10 +184,22 @@ function kart(y) {
 }
 /** Bekleyene tek satır: 13.12 gibi Aliağa İZBAN’da olurum. */
 async function paylas() {
-  const y = S[sec]; if (!y) return; const ad = b => (b.tip === 'otobus' ? `${b.hat}` : { izban: 'İZBAN', metro: 'metro', tramvay: 'tramvay', vapur: 'vapur' }[b.tip]);
+  const y = S[sec]; if (!y) return; const ad = b => (/^(metro|vapur)$/.test(b.tip) ? b.tip : b.hatAd);
   const m = `${saatYaz(Math.round(y.var / 60))} gibi ${adEk(K.nereye, 'de')} olurum. ${saatEk(saatYaz(Math.round(y.cik / 60)))} ${adEk(K.nereden, 'den')} çıkıyorum: ${y.bacak.map(ad).join(', sonra ')}.`, b = $('#y-paylas');
-  if (TEL?.paylas) { TEL.paylas('Varışı paylaş', m); return; } try { if (navigator.share) await navigator.share({ text: m }); else { await navigator.clipboard.writeText(m); yazi(b, 'Kopyalandı'); setTimeout(() => yazi(b, 'Varışı paylaş'), 2200); } } catch { /* vazgeçti */ }
+  yolla('Varışı paylaş', m, b);
 }
+/** Yolu bilmeyene sırayla: nereden neye binilecek, nerede inilecek */
+export function tarifYaz(y) {
+  const L = [`${buyuk(adEk(K.nereden, 'den'))} ${adEk(K.nereye, 'e')}, ${saatEk(st(y.cik))} çıkış:`]; let n = 0; const s = t => L.push(`${++n}. ${buyuk(t)}`);
+  y.bacak.forEach((b, i) => {
+    const onc = y.bacak[i - 1], yu = i && onc.inN === b.binN ? 0 : Math.round(b.yuru / 60), dur = b.tip === 'otobus' || b.tip === 'tramvay' ? 'durak' : 'istasyon';
+    s(`${yu ? `${dakika(yu)} yürü. ` : ''}${b.siklik ? '' : `${saatEk(st(b.kalk))} `}${durakAd(b.binN, 'den')} ${b.tip === 'otobus' ? `${b.hat} numaralı otobüse` : ekli(b.hatAd, 'e')} bin, ${b.yonAd}.`);
+    s(`${b.tip === 'vapur' ? '' : `${b.durakSay} ${dur} sonra `}${durakAd(b.inN, 'de')} in.`);
+  });
+  if (y.sonYuru > 45) s(`${dakika(y.sonYuru / 60)} yürü.`); L.push(`${st(y.var)} gibi oradasın. Kartında en az ${tl(ucretYol(O.A, O.V.ucret, y, O.D.kart || 0).kartta)} TL olsun.`); return L.join('\n');
+}
+async function yolla(baslik, m, b) { const eski = b.textContent; if (TEL?.paylas) { TEL.paylas(baslik, m); return; } try { if (navigator.share) await navigator.share({ text: m }); else { await navigator.clipboard.writeText(m); yazi(b, 'Kopyalandı'); setTimeout(() => yazi(b, eski), 2200); } } catch { /* vazgeçti */ } }
+function tarifGonder() { const y = S[sec]; if (y) yolla('Yol tarifini gönder', tarifYaz(y), $('#y-tarif')); }
 /** Android: çıkma vaktini haber ver */
 function haber(y, G) {
   if (!TEL?.cikBaslat) return; const d = JSON.parse(TEL.takip() || 'null'), cik = d?.mod === 'cik', b = $('#y-haber-dugme'), ilk = y.bacak[0]; $('#y-haber').hidden = false;
@@ -188,7 +209,7 @@ function haber(y, G) {
 }
 /** Takip servisinin bilmesi gerekenler: otobüsün yolu, bineceğin durak, yürüme payı */
 function cikVeri(y, G) {
-  const b = y.bacak[0], r = { mod: 'cik', cik: Math.round(G.bas + y.cik * 1000), ad: b.tip === 'otobus' ? `${b.hat}` : { izban: 'İZBAN', metro: 'Metro', tramvay: 'Tramvay', vapur: 'Vapur' }[b.tip], durak: O.A.adi(b.binN), kalk: Math.round(G.bas + b.kalk * 1000), yuru: Math.round(b.yuru / 60 * 1.13 * 10) / 10, var: st(y.var), nereye: K.nereye.ad };
+  const b = y.bacak[0], r = { mod: 'cik', cik: Math.round(G.bas + y.cik * 1000), ad: b.hatAd, durak: O.A.adi(b.binN), kalk: Math.round(G.bas + b.kalk * 1000), yuru: Math.round(b.yuru / 60 * 1.13 * 10) / 10, var: st(y.var), nereye: K.nereye.ad };
   if (b.tip === 'otobus') Object.assign(r, { sonraki: b.sonraki ? st(b.sonraki.kalk) : '', hat: b.hat, yon: b.yon, s: Math.round(O.A.desen[b.p].S[b.bin]), kalkis: Math.round(G.bas + b.kalkis * 1000), yol: O.yolVeri(b.hat, b.yon) }); if (b.tip === 'otobus') {
     // Otobüse binince iniş takibine geçilir: nerede inecek, sonra neye yetişecek
     const n = y.bacak[1], d = O.A.desen[b.p]; r.devam = { hat: b.hat, yon: b.yon, s: Math.round(d.S[b.in]), durak: O.A.adi(b.inN), tur: n?.tip === 'izban' || n?.tip === 'metro' ? n.tip : 'durak', ist: n ? +String(O.A.kod[n.binN]) || 0 : 0, taraf: n?.tip === 'izban' ? O.A.desen[n.p].yon : 'k', yuru: n ? Math.max(1, Math.round(n.yuru / 60)) : 0, tren: n?.tip === 'izban' ? Math.round(n.kalk / 60) : null, yol: r.yol };
@@ -200,5 +221,5 @@ let ilkIm = '';
 function ilkEkran() {
   const im = `${!!K.nereden}${!!K.nereye}`; if (im === ilkIm) return; ilkIm = im; const k = $('#y-ilk');
   const satir = (hangi, ad, alt) => el('button', { type: 'button', class: 'buyuk-satir', onclick: () => yer(hangi) }, el('strong', {}, K[hangi] ? K[hangi].ad : ad), el('span', {}, K[hangi] ? 'Değiştirmek için dokun' : alt));
-  k.replaceChildren(satir('nereden', 'Nereden çıkıyorsun?', 'Evin, bulunduğun yer ya da bir durak'), satir('nereye', 'Nereye gidiyorsun?', 'İşin, okulun ya da bir durak, istasyon, iskele'), el('p', { class: 'soluk' }, 'Yerlerin yalnızca bu telefonda durur.'));
+  k.replaceChildren(satir('nereden', 'Nereden çıkıyorsun?', 'Evin, bulunduğun yer ya da bir durak'), satir('nereye', 'Nereye gidiyorsun?', 'Hastane, okul, mağaza, mahalle ya da bir durak'), el('p', { class: 'soluk' }, 'Yerlerin yalnızca bu telefonda durur.'));
 }

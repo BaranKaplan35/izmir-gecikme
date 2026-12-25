@@ -8,6 +8,7 @@ import { Harita } from './harita.js';
 import * as YOL from './yolculuk.js';
 import * as DUR from './duraklar.js';
 import { konumSakla } from './sec.js';
+import { Yerler } from './yer.js';
 
 const SITE = 'https://barankaplan35.github.io/izmir-gecikme/';
 const HAM = 'https://raw.githubusercontent.com/BaranKaplan35/izmir-gecikme/main/';
@@ -282,7 +283,7 @@ async function basla() {
   const agIste = fetch('ag.json').then(r => r.json()); const [v, m] = await Promise.all([fetch('veri.json').then(r => r.json()), fetch('model.json').then(r => r.json())]); V = v; M = m;
   for (const h in V.hat) for (const y in V.hat[h].yon) Y[`${h}-${y}`] = new Yol(h, y, V.hat[h].yon[y]);
   C = new Canli(yolBul, () => { ciz(); haritaYaz(); YOL.canliGeldi(); DUR.durakCiz(); });
-  Object.assign(O, { V, C, git, cubuk, oturt, tahminiYer, hatAc, yolVeri, yolaCik: YOL.yolaCik, haritadaGoster, genisPlan }); let hazirOl; O.agHazir = new Promise(r => { hazirOl = r; }); O.P = { ayar() {} };
+  Object.assign(O, { V, C, git, cubuk, oturt, tahminiYer, hatAc, yolVeri, yolaCik: YOL.yolaCik, haritadaGoster, genisPlan }); let hazirOl, yerOl; O.agHazir = new Promise(r => { hazirOl = r; }); O.yerHazir = new Promise(r => { yerOl = r; }); O.yerGoster = DUR.yerGoster; O.P = { ayar() {} };
   window.__uyg = { C, D, O, get V() { return V; }, get M() { return M; }, get A() { return A; }, get P() { return P; }, Y, ciz, yolBul };
   await document.fonts?.ready; YOL.yolculukKur(O); DUR.durakKur(O);
   document.querySelectorAll('#alt a').forEach(a => (a.onclick = e => { e.preventDefault(); const s = a.dataset.git; if (s === SEKME[document.body.dataset.ekran]) { if (s === 'duraklar') DUR.kurEkran(); else if (s === 'ana') git('sec'); scrollTo({ top: 0, behavior: 'smooth' }); } else { if (s !== 'harita' && haritaPlan) { haritaPlan = null; H?.planKoy(null); } git(s); } }));
@@ -293,9 +294,12 @@ async function basla() {
   if (TEL) { const b = () => { const [u, a, k] = TEL.bosluk().split(','), s = document.documentElement.style; s.setProperty('--ust', u + 'px'); s.setProperty('--altb', a + 'px'); s.setProperty('--klavye', (k || 0) + 'px'); }; b(); window.telefonOlay = n => ({ bosluk: b, takip: () => { ciz(); YOL.ciz(); } })[n]?.(); }
   await git(adres(), false); TEL?.hazir();
   // Bütün ağ arkadan gelir; ekran onu beklemez
-  agIste.then(async j => { await new Promise(r => setTimeout(r, 0)); A = new Ag(j, V, M); P = new Plan(A); O.A = A; O.P = P; P.ayar({ enCok: bellek.oku().yolculuk?.yuru || 12, ozel: bellek.oku().ozel || {} }); hazirOl(); YOL.hesapla(true); if (['ana', 'sec'].includes(document.body.dataset.ekran)) git(document.body.dataset.ekran === 'sec' && adres() === 'ana' ? 'ana' : document.body.dataset.ekran, false); DUR.durakCiz(); C.bir = true; }).catch(e => { console.log('ağ yüklenemedi', e); });
+  agIste.then(async j => { await new Promise(r => setTimeout(r, 0)); A = new Ag(j, V, M); P = new Plan(A); O.A = A; O.P = P; P.ayar({ enCok: bellek.oku().yolculuk?.yuru || 12, ozel: bellek.oku().ozel || {} }); hazirOl(); YOL.hesapla(true); if (['ana', 'sec'].includes(document.body.dataset.ekran)) git(document.body.dataset.ekran === 'sec' && adres() === 'ana' ? 'ana' : document.body.dataset.ekran, false); DUR.durakCiz(); C.bir = true;
+    // Şehirdeki yerlerin adları en son gelir; yalnızca aramada kullanılır
+    fetch('yer.json').then(r => r.json()).then(y => { O.YR = new Yerler(y, A); yerOl(); }).catch(() => {});
+  }).catch(e => { console.log('ağ yüklenemedi', e); });
   // Modelin gece eğitilen son hâli
-  fetch(HAM + 'uygulama/model.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).then(async j => { if (!j?.tablo || j.surum === M.surum) return; if (!j.genel) j = { ...j, genel: M.genel, genelYay: M.genelYay, kalkis: M.kalkis, kayitli: M.kayitli, yapilan: M.yapilan, ilkDurak: M.ilkDurak, saat: M.saat, mer: M.mer }; await O.agHazir; M = j; for (const k in modBellek) delete modBellek[k]; A = new Ag(A.ham, V, M); P = new Plan(A); O.A = A; O.P = P; P.ayar({ enCok: bellek.oku().yolculuk?.yuru || 12, ozel: bellek.oku().ozel || {} }); YOL.hesapla(); }).catch(() => {});
+  fetch(HAM + 'uygulama/model.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).then(async j => { if (!j?.tablo || j.surum === M.surum) return; if (!j.genel) j = { ...j, genel: M.genel, genelYay: M.genelYay, kalkis: M.kalkis, kayitli: M.kayitli, yapilan: M.yapilan, ilkDurak: M.ilkDurak, saat: M.saat, mer: M.mer }; await O.agHazir; M = j; for (const k in modBellek) delete modBellek[k]; A = new Ag(A.ham, V, M); P = new Plan(A); O.A = A; O.P = P; if (O.YR) O.YR.A = A; P.ayar({ enCok: bellek.oku().yolculuk?.yuru || 12, ozel: bellek.oku().ozel || {} }); YOL.hesapla(); }).catch(() => {});
   if (!TEL) { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); if (/Android/.test(navigator.userAgent)) fetch('surum.json').then(r => { $('#indir').hidden = !r.ok; }).catch(() => {}); return; }
   // Uygulamanın yeni sürümü çıktıysa ilk ekranda söyle
   fetch(SITE + 'surum.json', { cache: 'no-cache' }).then(r => r.json()).then(j => { if (j.kod > TEL.surum()) { const a = $('#yeni'); a.href = SITE + j.apk; a.replaceChildren(el('strong', {}, `Yeni sürüm hazır: ${j.surum}`), el('span', {}, `${j.yenilik} Dokun, indir ve üstüne kur.`)); a.hidden = false; } }).catch(() => {});

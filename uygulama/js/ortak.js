@@ -12,12 +12,14 @@ export const bellek = { oku: () => { try { return JSON.parse(localStorage.getIte
 const SAYI = { 0: 'sıfır', 1: 'bir', 2: 'iki', 3: 'üç', 4: 'dört', 5: 'beş', 6: 'altı', 7: 'yedi', 8: 'sekiz', 9: 'dokuz' }, ON = { 1: 'on', 2: 'yirmi', 3: 'otuz', 4: 'kırk', 5: 'elli', 6: 'altmış', 7: 'yetmiş', 8: 'seksen', 9: 'doksan' };
 const okunus = n => (n % 10 || n < 10 ? SAYI[n % 10] : n % 100 ? ON[Math.floor(n / 10) % 10] : 'yüz');
 /** Tamlama mı: Menemen Stadı’nda, Terminal İçi’nden, Konak iskelesi’ne; ama Yeni Köprü’de, Elmalı’da */
-const HEP = /(önü|başı|yeri|evler?i|dibi|limanı|çiçeği|kızı|oğlu|ağacı|altı|içi|arası|yolu|yolları|üstü|boyu|burnu|gediği|değirmen(ler)?i|okulu|ağı?zı|patı|hanımeli|zeytineli|gölü|santrali|lokali|terminali|heykeli|karakolu|cezaevi|cemevi|öğretmenevi|huzurevi|kuşağı|alanı|denizatı|yeli|(^|\s)hali)$/;
-const CIPLAK = /((^|\s)(iki|altı|yeni|batı|pepsi|yılkı|servi|ali|sıtkı|nuri|gazi|mavi|sevgi|vadi|mevki|cami|galeri|esinti|toki|asku|su|izsu|efendi|çelebi|yesevi|güneri|takı|örgü|aldı|bacı|yalı|teknoloji|endüstri)|köprü|kuyu|kapı|çarşı|karşı|sanayi|inönü|onbaşı|binbaşı|yüzbaşı|gündoğdu|akarsu|göksu|karasu|aksu|özensu|selvi|(?<!ko|yo)[lcç][ıiuü])$/;
-const tamlama = s => !/(^|\s)(altı|inönü|onbaşı|binbaşı|yüzbaşı)$/.test(s) && (HEP.test(s) || (/\s\S+[ıiuü]$/.test(s) && !CIPLAK.test(s)) || /(s[iı]|merkezi|parkı|kavşağı|durağı|garajı|meydanı|sokağı|pazarı|mezarlığı|müdürlüğü|konağı|çıkışı|girişi|ayrımı)$/.test(s) && !/(^|\s)(pepsi|yılkı)$/.test(s));
+const HEP = /(önü|başı|yeri|evler?i|dibi|limanı|çiçeği|kızı|oğlu|ağacı|altı|içi|arası|yolu|yolları|üstü|boyu|burnu|gediği|değirmen(ler)?i|okulu|ağı?zı|patı|hanımeli|zeytineli|gölü|santrali|lokali|terminali|heykeli|karakolu|cezaevi|cemevi|öğretmenevi|huzurevi|kuşağı|alanı|denizatı|yeli|oteli|sahili|dalı|katedrali|kurulu|akropolü|dağı|(^|\s)hali)$/;
+const CIPLAK = /((^|\s)(iki|altı|yeni|batı|pepsi|yılkı|servi|ali|sıtkı|nuri|gazi|mavi|sevgi|vadi|mevki|cami|galeri|esinti|toki|asku|su|izsu|efendi|çelebi|yesevi|güneri|takı|örgü|aldı|bacı|yalı|teknoloji|endüstri|ayakkabı|kedi|akademi|deri|yapı|bilgi|sabri|cassini|parfümeri|alaçatı|bomonti|baksı)|köprü|kuyu|kapı|çarşı|karşı|sanayi|inönü|onbaşı|binbaşı|yüzbaşı|gündoğdu|akarsu|göksu|karasu|aksu|özensu|selvi|(?<!ko|yo)[lcç][ıiuü])$/;
+const tamlama = s => !/(^|\s)(altı|çaltı|inönü|onbaşı|binbaşı|yüzbaşı)$/.test(s) && (HEP.test(s) || (/\s\S+[ıiuü]$/.test(s) && !CIPLAK.test(s)) || /(s[iı]|merkezi|parkı|kavşağı|durağı|garajı|meydanı|sokağı|pazarı|mezarlığı|müdürlüğü|konağı|çıkışı|girişi|ayrımı)$/.test(s) && !/(^|\s)(pepsi|yılkı)$/.test(s));
 /** Ek: 'de' bulunma, 'e' yönelme, 'den' ayrılma. Kalın-ince ve sert-yumuşak uyumuna bakar. */
 export function ek(ad, tur) {
   let s = ad.trim().toLocaleLowerCase('tr').replace(/[)"’']+$/, ''); const m = s.match(/(\d+)$/); if (m) s = okunus(+m[1]);
+  // Harf harf okunan kısaltma: AVM’de, PTT’ye, SGK’da
+  const h = /(?:^|[\s(])([AEIİOÖUÜ]?[^\sAEIİOÖUÜa-zçğıöşü\d.,’'()-]{2,5})\)?$/.exec(ad.trim()); if (h) s = h[1].endsWith('K') ? 'ka' : 'be';
   const u = (s.match(/[aeıioöuü]/g) || ['e']).pop(), kalin = 'aıou'.includes(u), son = s[s.length - 1], unlu = 'aeıioöuü'.includes(son), sert = 'fstkçşhp'.includes(son), v = kalin ? 'a' : 'e';
   if (tamlama(s)) return tur === 'e' ? 'n' + v : 'nd' + v + (tur === 'den' ? 'n' : '');
   return tur === 'e' ? (unlu ? 'y' : '') + v : (sert ? 't' : 'd') + v + (tur === 'den' ? 'n' : '');

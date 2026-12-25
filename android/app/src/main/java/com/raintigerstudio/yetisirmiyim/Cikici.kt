@@ -46,17 +46,20 @@ class Cikici(private val istek: CikIstek, model0: Model, private val basla: Long
     private var soylenen = 0L                            // en son haber verilen çıkış anı
     var ciktiDendi = 0L; private set
 
+    private val tek = TekYer()
+
     fun belediye(ham: JSONArray, t: Long) {
         val y = yol ?: return
         sonOkuma = t
         var en: Triple<Int, Double, Double>? = null      // otobüs, yer, tarifedeki seferden sapma
-        bekleyen = if (ham.length() == 0) -1 else (0 until ham.length()).count { i -> ham.getJSONObject(i).let { y.ilkeUzak(sayi(it.get("KoorX")), sayi(it.get("KoorY"))) < 250 } }
-        for (i in 0 until ham.length()) {
-            val o = ham.getJSONObject(i)
-            if ((if (o.getInt("Yon") == 1) 1 else 2) != istek.yon) continue
-            val id = o.getInt("OtobusId")
-            if (no != 0 && id != no) continue
-            val s = y.yer(sayi(o.get("KoorX")), sayi(o.get("KoorY")), if (id == no) oto?.s else null) ?: continue
+        val g = yerler(ham)
+        bekleyen = if (g.isEmpty()) -1 else 0
+        for ((id, hepsi) in g) {
+            val o = tek.sec(hepsi, t) { q -> q.yon != istek.yon || y.yer(q.e, q.b) != null }
+            // Gerçek yeri bilinmeyen otobüs, garaj dışındaki yerlerinden biri ilk duraktaysa bekliyor sayılır
+            if (if (o != null) y.ilkeUzak(o.e, o.b) < 250 else hepsi.any { !garajda(it.e, it.b) && y.ilkeUzak(it.e, it.b) < 250 }) bekleyen++
+            if (o == null || o.yon != istek.yon || (no != 0 && id != no)) continue
+            val s = y.yer(o.e, o.b, if (id == no) oto?.s else null) ?: continue
             if (s < 150) continue
             // Bu otobüs ilk duraktan ne zaman çıkmış olmalı? Bineceğimiz seferin kalkışına en yakın olan bizimkidir.
             val sapma = abs(t - model.sure(k, 0.0, s) * 1000 - istek.kalkis) / 60_000
@@ -89,7 +92,7 @@ class Cikici(private val istek: CikIstek, model0: Model, private val basla: Long
         val taze = t - sonOkuma < 150_000
         if (n == null && istek.hat != 0 && taze && istek.kalkis - t in -150_000L..480_000L) nerede = when {
             bekleyen > 0 -> "${istek.ad} ilk durakta bekliyor. "
-            bekleyen == 0 -> "İlk durakta ${istek.ad} görünmüyor, sefer yapılmayabilir. " + (if (istek.sonraki.isEmpty()) "" else "Sonraki ${istek.sonraki}. ")
+            bekleyen == 0 -> "İlk durakta ${istek.ad} görünmüyor, sefer gecikebilir ya da gelmeyebilir. " + (if (istek.sonraki.isEmpty()) "" else "Sonraki ${istek.sonraki}. ")
             else -> ""
         }
         // Kalkış saati geçti, servis çalışıyor ama otobüs yolda yok: şu anda kalksa bile durağa bu kadar sürede gelir, o zamana kadar evde beklenir
@@ -133,5 +136,4 @@ class Cikici(private val istek: CikIstek, model0: Model, private val basla: Long
 
     private fun saat(t: Long) = saatYaz(zaman(t).dk)
     private fun sure(d: Double): String { val m = d.roundToInt(); return if (m >= 60) "${m / 60} sa ${m % 60} dk" else "$m dk" }
-    private fun sayi(o: Any) = (o as? Number)?.toDouble() ?: o.toString().replace(',', '.').toDoubleOrNull() ?: 0.0
 }

@@ -4,6 +4,8 @@ import { xy, Yol, saatCarpan } from './hesap.js';
 
 export const TUR = { durak: 0, izban: 1, metro: 2, tramvay: 3, vapur: 4 };
 const TURAD = ['', ' İZBAN', ' metro', ' tramvay', ' iskelesi'];
+/** Belediyenin tramvay hat numaraları -> herkesin bildiği ad. Çiğli'de tramvay halka çizer, yönü tabelasındaki renkle ayrılır. */
+const TRAM = { 1: 'Konak Tramvayı', 2: 'Konak Tramvayı', 3: 'Karşıyaka Tramvayı', 4: 'Karşıyaka Tramvayı', 5: 'Çiğli Tramvayı', 6: 'Çiğli Tramvayı', 7: 'Karşıyaka Tramvayı', 8: 'Karşıyaka Tramvayı' };
 /** 1 Ocak ve resmî tatillerde pazar tarifesi. Bayramların tarihi 2027 için. */
 const TATIL = new Set(['01-01', '04-23', '05-01', '05-19', '07-15', '08-30', '10-29', '2027-03-09', '2027-03-10', '2027-03-11', '2027-05-16', '2027-05-17', '2027-05-18', '2027-05-19']);
 
@@ -95,16 +97,16 @@ export class Ag {
       for (const r of this.veri.izban[yon]) { const g = `${r[0]}-${(r.length - 1) / 2}`; (G[g] || (G[g] = [])).push(r); }
       for (const [a, R] of Object.entries(G)) {
         const [b, n] = a.split('-').map(Number), T = R.map(r => { const v = new Float64Array(n + 1), k = new Float64Array(n + 1); for (let j = 0; j < n; j++) { k[j] = r[1 + 2 * j] * 60; v[j + 1] = r[2 + 2 * j] * 60; } v[0] = k[0]; k[n] = v[n]; return { v, k }; }).sort((p, q) => p.k[0] - q.k[0]);
-        L.push({ tip: 'tren', tur: TUR.izban, yon, son: this.ad[I[b + n]], N: Int32Array.from(I.slice(b, b + n + 1)), T: { 1: T, 2: T, 3: T } });
+        L.push({ tip: 'tren', tur: TUR.izban, hatAd: 'İZBAN', yonAd: `${this.ad[I[b + n]]} yönü`, yon, son: this.ad[I[b + n]], N: Int32Array.from(I.slice(b, b + n + 1)), T: { 1: T, 2: T, 3: T } });
       }
     }
     // Metro ve tramvay: saat değil sıklık yayınlanıyor. İstasyon arası süre uzaklıktan hesaplanır.
-    const rayli = (N, tur, hiz, dur, siklik) => { const R = new Float32Array(N.length); for (let i = 1; i < N.length; i++) R[i] = R[i - 1] + Math.hypot(this.X[N[i]] - this.X[N[i - 1]], this.Y[N[i]] - this.Y[N[i - 1]]) * 1.05 / hiz + dur; const P = { 1: [], 2: [], 3: [] }; for (const [t, a, z, dk] of siklik) if (P[t] && dk > 0) P[t].push([a * 60, z * 60, dk * 60]); L.push({ tip: 'sik', tur, son: this.ad[N[N.length - 1]], N: Int32Array.from(N), R, P }); };
-    rayli(me, TUR.metro, 15.5, 40, this.veri.metro.siklik); rayli([...me].reverse(), TUR.metro, 15.5, 40, this.veri.metro.siklik);
-    tr.forEach((N, i) => { if (N.length > 2) rayli(N.filter((q, j) => !j || q !== N[j - 1]), TUR.tramvay, 7.5, 32, this.ham.tramvay[i].sefer); });
+    const rayli = (N, tur, hiz, dur, siklik, hatAd, renk) => { const R = new Float32Array(N.length); for (let i = 1; i < N.length; i++) R[i] = R[i - 1] + Math.hypot(this.X[N[i]] - this.X[N[i - 1]], this.Y[N[i]] - this.Y[N[i - 1]]) * 1.05 / hiz + dur; const P = { 1: [], 2: [], 3: [] }; for (const [t, a, z, dk] of siklik) if (P[t] && dk > 0) P[t].push([a * 60, z * 60, dk * 60]); const son = this.ad[N[N.length - 1]]; L.push({ tip: 'sik', tur, hatAd, yonAd: renk ? `${renk} hat` : `${son} yönü`, son, N: Int32Array.from(N), R, P }); };
+    rayli(me, TUR.metro, 15.5, 40, this.veri.metro.siklik, 'Metro'); rayli([...me].reverse(), TUR.metro, 15.5, 40, this.veri.metro.siklik, 'Metro');
+    tr.forEach((N, i) => { if (N.length > 2) rayli(N.filter((q, j) => !j || q !== N[j - 1]), TUR.tramvay, 7.5, 32, this.ham.tramvay[i].sefer, TRAM[this.ham.tramvay[i].no] || 'Tramvay', (/\((\S+)\)/.exec(this.ham.tramvay[i].ad) || [])[1]?.toLocaleLowerCase('tr')); });
     if (this.ham.vapur) for (const [k, S] of Object.entries(this.ham.vapur.sefer)) {
       const [a, b] = k.split('-').map(q => this.ist[`4-${q}`]), T = {}; for (const t of [1, 2, 3]) T[t] = (S[t] || []).filter(q => q[1] > q[0] && q[1] - q[0] < 70).map(q => { const x = Float64Array.of(q[0] * 60, q[1] * 60); return { v: x, k: x }; });
-      if (T[1].length || T[2].length || T[3].length) L.push({ tip: 'tren', tur: TUR.vapur, son: this.ad[b], N: Int32Array.of(a, b), T });
+      if (T[1].length || T[2].length || T[3].length) L.push({ tip: 'tren', tur: TUR.vapur, hatAd: 'Vapur', yonAd: `${this.ad[b]} vapuru`, son: this.ad[b], N: Int32Array.of(a, b), T });
     }
     // Düğümden geçen düzenler
     const say = new Int32Array(this.n + 1); for (const d of L) for (const i of d.N) say[i + 1]++; for (let i = 0; i < this.n; i++) say[i + 1] += say[i];
@@ -135,13 +137,15 @@ export class Ag {
     if (!this.arama) this.arama = this.ad.map((_, i) => ' ' + sade(this.adi(i)));
     const hat = Object.values(this.hatlar).filter(h => (/^\d+$/.test(q) ? String(h.no).startsWith(q) : P.every(p => (' ' + sade(h.ad)).includes(' ' + p)))).sort((a, b) => a.no - b.no).slice(0, /^\d+$/.test(q) ? 8 : 4), A = [];
     if (/^\d{5}$/.test(q) && this.sira.has(+q)) A.push([0, this.sira.get(+q)]);
-    if (!/^\d+$/.test(q)) for (let i = 0; i < this.n; i++) { const a = this.arama[i]; let puan = 0; for (const p of P) { const y = a.indexOf(' ' + p); if (y < 0) { puan = -1; break; } puan += y === 0 ? 0 : 1; if (a[y + 1 + p.length] !== undefined && a[y + 1 + p.length] !== ' ') puan += 0.5; } if (puan >= 0) A.push([puan - (this.tur[i] ? 1.5 : 0) + a.length / 200 + (merkez ? Math.min(2.5, Math.hypot(this.X[i] - merkez[0], this.Y[i] - merkez[1]) / 9000) : 0), i]); }
+    if (!/^\d+$/.test(q)) for (let i = 0; i < this.n; i++) { const a = this.arama[i]; let puan = 0; for (const p of P) { const y = a.indexOf(' ' + p); if (y < 0) { puan = -1; break; } puan += y === 0 ? 0 : 1; if (a[y + 1 + p.length] !== undefined && a[y + 1 + p.length] !== ' ') puan += 0.5; } if (puan >= 0) A.push([puan - (this.tur[i] ? 1.9 : 0.4) + a.length / 200 + (merkez ? Math.min(2.5, Math.hypot(this.X[i] - merkez[0], this.Y[i] - merkez[1]) / 9000) : 0), i]); }
     A.sort((a, b) => a[0] - b[0]); const Y = [];
-    for (const [, i] of A) { const e = Y.find(y => y.ad === this.ad[i] && y.tur === this.tur[i] && y.dugum.some(j => Math.hypot(this.X[i] - this.X[j], this.Y[i] - this.Y[j]) < 260)); if (e) e.dugum.push(i); else if (Y.length < en * 3) Y.push({ ad: this.ad[i], tur: this.tur[i], dugum: [i] }); }
+    for (const [puan, i] of A) { const e = Y.find(y => y.ad === this.ad[i] && y.tur === this.tur[i] && y.dugum.some(j => Math.hypot(this.X[i] - this.X[j], this.Y[i] - this.Y[j]) < 260)); if (e) e.dugum.push(i); else if (Y.length < en * 3) Y.push({ ad: this.ad[i], tur: this.tur[i], dugum: [i], puan }); }
     return { hat, yer: Y.slice(0, en).map(y => ({ ...y, hat: this.gecenHat(y.dugum) })) };
   }
   /** Durağın ilçesi (OpenStreetMap sınırlarından, paketlerken hesaplandı) */
   ilce(i) { const I = this.ham.ilce; if (!I) return ''; if (i >= this.durakSay) { const q = this.cevre(this.X[i], this.Y[i], 900).filter(([j]) => j < this.durakSay).sort((a, b) => a[1] - b[1])[0]; if (!q) return ''; i = q[0]; } return I.ad[I.no.charCodeAt(i) - 65] || ''; }
+  /** Düğümden geçen raylı hatların adları: İZBAN, Metro, Konak Tramvayı... */
+  gecenRay(D) { const S = new Set(); for (const i of D) for (const [p] of this.gecen(i)) if (this.desen[p].hatAd) S.add(this.desen[p].hatAd); return [...S]; }
   gecenHat(D) { const S = new Set(); for (const i of D) for (const [p] of this.gecen(i)) if (this.desen[p].hat) S.add(this.desen[p].hat); return [...S].sort((a, b) => a - b); }
 }
 

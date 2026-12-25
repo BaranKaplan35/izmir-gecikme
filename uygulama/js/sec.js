@@ -1,11 +1,14 @@
-// Yer seçici: kayıtlı yerler, bulunduğun nokta, ağdaki her durak ve istasyon. Yolculuk ekranı ve Duraklar aynı aramayı kullanır.
-import { $, el, svg, yazi, bellek, konumAl, dakika } from './ortak.js';
+// Yer seçici: kayıtlı yerler, bulunduğun nokta, ağdaki her durak ve istasyon, şehirdeki yerler (hastane, okul, AVM, kurum, mahalle). Yolculuk ekranı ve Duraklar aynı aramayı kullanır.
+import { $, el, svg, yazi, bellek, konumAl, dakika, ekli } from './ortak.js';
 import { TUR } from './ag.js';
+import { hepsi, benzer, enYakin } from './yer.js';
 import { xy } from './hesap.js';
 
 const SIMGE = {
   durak: '<rect x="5" y="4" width="14" height="13" rx="2.500"/><path d="M5 12h14M8 17v2.500M16 17v2.500"/>', ray: '<rect x="6" y="3.500" width="12" height="13" rx="3"/><path d="M6 11h12M8.500 20l2-3.500M15.500 20l-2-3.500"/>', vapur: '<path d="M4 14h16l-2 4.500H6L4 14Zm3 0V9h10v5M12 9V5"/>',
   konum: '<circle cx="12" cy="12" r="3.500"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>', ev: '<path d="M4 11.500 12 5l8 6.500M6.500 10v9h11v-9"/>', is: '<rect x="4" y="8" width="16" height="11" rx="2"/><path d="M9 8V5.500h6V8"/>', okul: '<path d="M3 9.500 12 5l9 4.500-9 4.500-9-4.500Zm4 2.200V16c3 2 7 2 10 0v-4.300"/>', saat: '<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>',
+  saglik: '<rect x="4" y="4" width="16" height="16" rx="3.500"/><path d="M12 8.500v7M8.500 12h7"/>', kurum: '<path d="M4 10l8-5 8 5H4ZM6.500 10v7M12 10v7M17.500 10v7M4 19.500h16"/>', gezi: '<path d="M6 21V4.500M6 5h11.500l-2.500 3.800 2.500 3.700H6"/>', spor: '<circle cx="12" cy="12" r="8"/><path d="M12 8l3.700 2.700-1.400 4.300H9.700l-1.400-4.300L12 8Z"/>',
+  agac: '<path d="M12 21v-6.500M12 4c3 0 5.200 2.300 5.200 5.200S15 14.500 12 14.500s-5.200-2.400-5.200-5.300S9 4 12 4Z"/>', alis: '<path d="M5.500 8.500h13l1 11.500h-15l1-11.500ZM9 8.500V7a3 3 0 0 1 6 0v1.500"/>', pin: '<path d="M12 21c4.300-4.400 6.500-7.800 6.500-11a6.500 6.500 0 0 0-13 0c0 3.200 2.200 6.600 6.500 11Z"/><circle cx="12" cy="10" r="2.300"/>',
 };
 export const simge = t => svg(SIMGE[t] || SIMGE.durak);
 const turSim = t => (t === TUR.durak ? 'durak' : t === TUR.vapur ? 'vapur' : 'ray');
@@ -16,16 +19,26 @@ export const sonlar = () => bellek.oku().sonlar || [];
 /** Aramada çıkan yerin kayda geçecek hâli */
 export function yerYap(A, y) { return { ad: A.adi(y.dugum[0]), tur: 'dugum', kod: y.dugum.map(i => (A.tur[i] ? `${A.tur[i]}-${A.kod[i]}` : A.kod[i])) }; }
 export const altYazi = (A, y) => { const t = y.tur, h = y.hat, il = A.ilce?.(y.dugum[0]); const a = t === TUR.durak ? (h.length ? h.slice(0, 7).join(', ') + (h.length > 7 ? ` ve ${h.length - 7} hat` : '') : 'Durak') : { 1: 'İZBAN istasyonu', 2: 'Metro istasyonu', 3: 'Tramvay durağı', 4: 'Vapur iskelesi' }[t]; return il ? `${il}. ${a}` : a; };
+/** Yerin alt yazısı: ne olduğu, ilçesi, en yakın istasyon ya da durak */
+export function yerAlt(O, i) {
+  const Y = O.YR, z = enYakin(O.A, O.P, Y.yer(i)), il = Y.ilce(i), h = z && O.A.tur[z.i] ? O.A.gecenRay([z.i])[0] : null;
+  return `${Y.tur(i)[0]}${il && il !== Y.j.ad[i] ? `, ${il}` : ''}.${z ? z.dk < 1 ? ` ${h ? `${h} istasyonu` : 'Durak'} yanında` : ` ${h ? ekli(h, 'e') : 'Durağa'} ${Math.round(z.dk)} dk` : ''}`;
+}
+/** Aramanın satırları: duraklar ve yerler birlikte. satir(simge, ad, alt, tıklanınca); dur(y), yer(i) seçilenler. Dönen: {L: satırlar, not: üstteki yazı} */
+export function aramaSatirlari(O, q, satir, dur, yer) {
+  let R = hepsi(O.A, O.YR, q, 24, merkez(O)), not = ''; if (!R.length) { const b = benzer(O.A, O.YR, q, 24, merkez(O)); if (b) { R = b.R; not = `“${q}” diye bir yer yok. Şunu mu aradın: ${b.q}?`; } }
+  return { L: R.map(({ y, i }) => (y ? satir(turSim(y.tur), O.A.adi(y.dugum[0]), altYazi(O.A, y), () => dur(y)) : satir(O.YR.tur(i)[1], O.YR.j.ad[i], yerAlt(O, i), () => yer(i)))), not };
+}
 /** Kişinin çevresi: aynı adlı duraklardan yakındakini öne almak için */
 export function merkez(O) { const s = bellek.oku().konum; if (s) return xy(...s); const y = yerler().Ev; if (y?.tur === 'konum') return xy(y.e, y.b); const k = [y, ...sonlar()].find(z => z?.kod); if (k && O.A) { const i = typeof k.kod[0] === 'number' ? O.A.sira.get(k.kod[0]) : O.A.ist[k.kod[0]]; if (i !== undefined) return [O.A.X[i], O.A.Y[i]]; } return null; }
 export function konumSakla(p) { bellek.yaz({ konum: [Math.round(p.coords.latitude * 1e3) / 1e3, Math.round(p.coords.longitude * 1e3) / 1e3] }); }
 
-/** Seçim ekranını açar; seçilen yeri ya da vazgeçilince null verir */
-export function yerSec(O, { hangi = 'nereye', baslik, simdi = null, ozel = null }) {
+/** Seçim ekranını açar; seçilen yeri ya da vazgeçilince null verir. obur: yolculuğun öbür ucu, listede yinelenmez */
+export function yerSec(O, { hangi = 'nereye', baslik, simdi = null, ozel = null, obur = null }) {
   return new Promise(bitti => {
     const k = $('#ara'), A = O.A, bit = y => { O.araBitti = null; bitti(y); }; O.araBitti = () => bit(null);
-    const sec = y => { if (!ozel && y.tur === 'dugum' && !KAYIT.some(([a]) => a === y.ad)) { const L = [y, ...sonlar().filter(z => z.ad !== y.ad || String(z.kod) !== String(y.kod))].slice(0, 6); bellek.yaz({ sonlar: L }); } bit(y); };
-    const giris = el('input', { type: 'search', id: 'ara-giris', placeholder: ozel ? `${ozel} yakınındaki durak` : 'Durak, istasyon ya da iskele', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'search', 'aria-label': 'Durak ya da istasyon ara' }), liste = el('ul', { class: 'satirlar arama' }), durum = el('p', { class: 'soluk', role: 'status' });
+    const sec = y => { if (!ozel && (y.tur === 'dugum' || y.cins) && !KAYIT.some(([a]) => a === y.ad)) bellek.yaz({ sonlar: [y, ...sonlar().filter(z => z.ad !== y.ad || String(z.kod) !== String(y.kod))].slice(0, 6) }); bit(y); };
+    const giris = el('input', { type: 'search', id: 'ara-giris', placeholder: ozel ? 'Yerin ya da yakınındaki durağın adı' : 'Hastane, okul, mağaza, durak…', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'search', 'aria-label': 'Yer, durak ya da istasyon ara' }), liste = el('ul', { class: 'satirlar arama' }), durum = el('p', { class: 'soluk', role: 'status' });
     const satir = (s, ad, alt, f, ...ek) => el('li', {}, el('button', { type: 'button', onclick: f }, el('span', { class: 'simge' }, simge(s)), el('span', { class: 'ad' }, ad, alt ? el('small', {}, alt) : null), ...ek));
     async function buradayim(ad) {
       yazi(durum, 'Konumun alınıyor.'); const p = await konumAl(); if (!p) { yazi(durum, 'Konum alınamadı. Konum iznini aç ya da durağını ara.'); return; } konumSakla(p);
@@ -43,15 +56,15 @@ export function yerSec(O, { hangi = 'nereye', baslik, simdi = null, ozel = null 
       if (ozel) L.push(satir('konum', 'Şu an oradayım', 'Bulunduğun noktayı kaydeder', () => buradayim(ozel)));
       else {
         if (hangi === 'nereden') L.push(satir('konum', 'Bulunduğum yer', 'Konumun telefonundan çıkmaz', () => buradayim('Bulunduğum yer')));
-        for (const [ad, s] of KAYIT) L.push(satir(s, ad, Y[ad] ? (Y[ad].tur === 'konum' ? 'Kayıtlı nokta' : `${Y[ad].duragi || 'Kayıtlı durak'}${Y[ad].ek ? `, ${dakika(Y[ad].ek)} yürüyüş` : ''}`) : 'Henüz kayıtlı değil', async () => { if (Y[ad]) return sec({ ...Y[ad], ad }); O.araBitti = null; bitti(await yerSec(O, { hangi, baslik: ad === 'Ev' ? 'Evin nerede?' : ad === 'İş' ? 'İşin nerede?' : 'Okulun nerede?', ozel: ad })); }, Y[ad] ? el('span', { class: 'yazi-dugme', role: 'button', tabindex: '0', onclick: async e => { e.stopPropagation(); O.araBitti = null; bitti(await yerSec(O, { hangi, baslik: `${ad} nerede?`, ozel: ad })); } }, 'Değiştir') : null));
-        for (const y of sonlar()) L.push(satir('saat', y.ad, null, () => sec(y)));
+        for (const [ad, s] of KAYIT) L.push(satir(s, ad, Y[ad] ? (Y[ad].tur === 'konum' ? Y[ad].duragi || 'Kayıtlı nokta' : `${Y[ad].duragi || 'Kayıtlı durak'}${Y[ad].ek ? `, ${dakika(Y[ad].ek)} yürüyüş` : ''}`) : 'Henüz kayıtlı değil', async () => { if (Y[ad]) return sec({ ...Y[ad], ad }); O.araBitti = null; bitti(await yerSec(O, { hangi, baslik: ad === 'Ev' ? 'Evin nerede?' : ad === 'İş' ? 'İşin nerede?' : 'Okulun nerede?', ozel: ad })); }, Y[ad] ? el('span', { class: 'yazi-dugme', role: 'button', tabindex: '0', onclick: async e => { e.stopPropagation(); O.araBitti = null; bitti(await yerSec(O, { hangi, baslik: `${ad} nerede?`, ozel: ad })); } }, 'Değiştir') : null));
+        for (const y of sonlar()) if (y.ad !== obur?.ad) L.push(satir('saat', y.ad, null, () => sec(y)));
       }
       liste.replaceChildren(...L); yazi(durum, '');
     }
     let zs; const ara = () => {
       const q = giris.value.trim(); if (q.length < 2) { bos(); return; } if (!O.A) { yazi(durum, 'Duraklar yükleniyor.'); O.agHazir.then(ara); return; }
-      const R = O.A.ara(q, 24, merkez(O)).yer; yazi(durum, R.length ? '' : 'Bu adla bir durak bulamadım. Adın bir parçasını yazmak yeter.');
-      liste.replaceChildren(...R.map(y => satir(turSim(y.tur), O.A.adi(y.dugum[0]), altYazi(O.A, y), () => { const z = yerYap(O.A, y); if (ozel) { z.duragi = z.ad; ozel === 'Ev' || hangi === 'nereden' ? yuruSor(z) : yuruSor(z); } else sec(z); })));
+      const { L, not } = aramaSatirlari(O, q, satir, y => { const z = yerYap(O.A, y); if (ozel) { z.duragi = z.ad; yuruSor(z); } else sec(z); }, i => { const z = O.YR.yer(i); if (ozel) kaydet({ ...z, duragi: z.ad }); else sec(z); });
+      yazi(durum, not || (L.length ? '' : O.YR ? 'Bu adla bir yer ya da durak bulamadım. Adın bir parçasını yazmak yeter.' : 'Yerler yükleniyor.')); liste.replaceChildren(...L); if (!O.YR) O.yerHazir?.then(() => { if (giris.value.trim() === q && giris.isConnected) ara(); });
     };
     giris.oninput = () => { clearTimeout(zs); zs = setTimeout(ara, 90); }; giris.onkeydown = e => { if (e.key === 'Enter') { giris.blur(); ara(); } };
     k.replaceChildren(el('div', { class: 'ara-ust' }, el('h1', { class: 'baslik' }, baslik || 'Nereye?'), el('button', { type: 'button', class: 'yazi-dugme', onclick: () => bit(simdi && null) }, 'Vazgeç')), giris, durum, liste);

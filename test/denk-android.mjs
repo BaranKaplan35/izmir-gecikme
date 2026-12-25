@@ -23,3 +23,12 @@ fs.mkdirSync('android/app/build', { recursive: true }); fs.writeFileSync('androi
   }
   fs.writeFileSync('android/app/build/hatlar.json', JSON.stringify(H)); console.log('hatlar.json', H.length, H.map(h => h.hat).join(' '));
 }
+// Birden çok yerde görünen otobüs: gerçek servis cevaplarında telefonun arka planı da ekranla aynı yeri seçiyor mu
+{
+  const zlib = await import('node:zlib'), { TekYer } = await import('../uygulama/js/hesap.js'), { Ag } = await import('../uygulama/js/ag.js'), A = new Ag(JSON.parse(fs.readFileSync('uygulama/ag.json')), v, model), T = new TekYer(), O = [];
+  for (const q of JSON.parse(zlib.gunzipSync(fs.readFileSync('test/ornek/ham.json.gz')))) if (q.hat) {
+    const G = new Map(), say = x => parseFloat(String(x).replace(',', '.')); for (const [id, y, kx, ky] of q.L) { const e = say(kx), b = say(ky); if (e > 37.8 && e < 39.5 && b > 26 && b < 28.7) { if (!G.has(id)) G.set(id, []); G.get(id).push([y === 1 ? 1 : 2, e, b]); } }
+    const yolda = (y, e, b) => A.yol(q.hat, y)?.yer(e, b) != null; O.push({ hat: q.hat, t: q.t, ham: q.L.map(([a, b, c, d]) => ({ OtobusId: a, Yon: b, KoorX: c, KoorY: d })), sonuc: [...G].map(([id, K]) => ({ no: id, sira: T.sec(`${q.hat}/${id}`, K, yolda, q.t), yolda: K.map(k => yolda(...k)) })) });
+  }
+  fs.writeFileSync('android/app/build/tek.json', JSON.stringify(O)); console.log('tek.json', O.length, 'cevap', O.reduce((n, o) => n + o.sonuc.filter(s => s.yolda.length > 1).length, 0), 'birden çok yerde görünen');
+}

@@ -22,6 +22,9 @@ Son ölçümler `model/sonuc.json` dosyasında ve uygulamanın Model sayfasında
 
 - Trenlerin canlı yeri yayınlanmıyor. Tren, metro, tramvay ve vapur saatleri tarifeden gelir; gecikirlerse uygulama bunu göremez.
 - Belediyenin konum servisi yaklaşık dakikada bir yenilenir.
+- Servis çoğu otobüs için aynı anda birden çok yer verir: biri otobüsün kendisi, öbürleri garajda ya da önceki görevde donup kalmış eski yerler. Kıpırdayan yer alınır (`TekYer`, `uygulama/js/hesap.js`; kayıtlar için `tek_yer`, `model/sefer.py`). 25 Aralık sabahı 20 hatta 1.093 otobüsün 843'ü böyleydi, 827'sinin gerçek yeri bulundu; durak servisiyle 60 karşılaştırmanın 58'i tuttu (`test/canli.mjs`).
+- Durağa yaklaşanları veren servis bir otobüsü içindeki üç cihazın numarasıyla üç kez yazabilir. 22500 ile 22999 arasındaki numaralar ikinci ve üçüncü cihazdır, sayılmaz.
+- Yer adları (hastane, okul, AVM, kurum, mahalle) OpenStreetMap'ten gelir; orada olmayan yer aramada çıkmaz.
 - Kayıt 24 Aralık 2026 akşamı dört hatla başladı, 25 Aralık'ta 90 hatta çıktı. Az gün varken tahminler de zayıftır.
 - Durakların hangi yöne ait olduğu güzergâhtan hesaplanıyor. ESHOT'un sırasını yayınladığı 27 hatta kesinlik yüzde 98.
 - Metro ve tramvayda istasyon arası süre mesafeden hesaplanan yaklaşık değerdir.
@@ -45,6 +48,8 @@ python3 model/genel.py                                # hiç görülmemiş hatta
 node test/sahte.mjs                                   # kayıt botu, sahte servisle
 node test/sahte-servis.mjs 8787 "2026-12-25 12:00:00" # belediye servisinin sahtesi, gece denemek için
 node test/ekler.mjs                                   # durak adlarının Türkçe ekleri
+node test/yer.mjs                                     # yer araması: hastane, okul, AVM; yazım yanlışları; buraya ne geliyor
+node test/canli.mjs                                   # servisin gerçek cevaplarında otobüsün gerçek yeri
 python3 test/ekran3.py /tmp                           # ekran görüntüleri
 ```
 
@@ -56,4 +61,4 @@ cd android && gradle testReleaseUnitTest assembleRelease
 
 ## Kaynaklar
 
-Ücretler: İzmirim Kart tarifesi (1 Nisan 2026) ve aktarma kuralları, ESHOT ve İZBAN ücret hesaplayıcıları (`sabit/ucret.json`). Otobüs, İZBAN, metro, tramvay ve vapur verisi: İzmir Büyükşehir Belediyesi Açık Veri Portalı, https://acikveri.bizizmir.com (CC BY 4.0). Harita zemini ve ilçe sınırları: © OpenStreetMap katkıcıları (ODbL). Yazı tipi: Sofia Sans (SIL OFL 1.1). Arama yöntemi: Delling, Pajor ve Werneck, "Round-Based Public Transit Routing", 2012.
+Ücretler: İzmirim Kart tarifesi (1 Nisan 2026) ve aktarma kuralları, ESHOT ve İZBAN ücret hesaplayıcıları (`sabit/ucret.json`). Otobüs, İZBAN, metro, tramvay ve vapur verisi: İzmir Büyükşehir Belediyesi Açık Veri Portalı, https://acikveri.bizizmir.com (CC BY 4.0). Harita zemini, ilçe sınırları ve yer adları: © OpenStreetMap katkıcıları (ODbL). Yazı tipi: Sofia Sans (SIL OFL 1.1). Arama yöntemi: Delling, Pajor ve Werneck, "Round-Based Public Transit Routing", 2012.

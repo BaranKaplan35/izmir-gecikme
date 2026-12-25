@@ -57,19 +57,14 @@ class Izleyici(private val veri: Veri, model0: Model, val istek: Istek, private 
     private var koptuDendi = false
     private var dondu = false                            // otobüs karşı yönde görünüyor: son durağa varmış
 
+    private val tek = TekYer()
+
     /** Belediye servisinin cevabı */
     fun belediye(ham: JSONArray, t: Long) {
-        var en: Double? = null
-        var karsi = false
-        for (i in 0 until ham.length()) {
-            val o = ham.getJSONObject(i)
-            if (o.getInt("OtobusId") != istek.oto) continue
-            if ((if (o.getInt("Yon") == 1) 1 else 2) != istek.yon) { karsi = true; continue }
-            val s = yol.yer(sayi(o.get("KoorX")), sayi(o.get("KoorY")), oto?.s) ?: continue
-            if (en == null || abs(s - (oto?.s ?: s)) < abs(en - (oto?.s ?: s))) en = s
-        }
-        dondu = en == null && karsi && oto.let { it != null && it.s > istek.hedef * 0.6 }
-        if (en == null) return
+        dondu = false
+        val k = yerler(ham)[istek.oto]?.let { tek.sec(it, t) { y -> y.yon != istek.yon || yol.yer(y.e, y.b) != null } } ?: return
+        if (k.yon != istek.yon) { dondu = oto.let { it != null && it.s > istek.hedef * 0.6 }; return }
+        val en = yol.yer(k.e, k.b, oto?.s) ?: return
         val o = oto
         if (o != null && en < o.s - 400) return          // geri gitmez; yanlış okunan yer
         sonVeri = t
@@ -186,7 +181,6 @@ class Izleyici(private val veri: Veri, model0: Model, val istek: Istek, private 
         const val EN_KALA = 120.0
     }
 
-    private fun sayi(o: Any) = (o as? Number)?.toDouble() ?: o.toString().replace(',', '.').toDoubleOrNull() ?: 0.0
     private fun sayiYaz(d: Double) = if (d % 1 == 0.0) "${d.toInt()}" else "$d".replace('.', ',')
     private fun dakika(d: Double) = "${max(1, d.roundToInt())} dk"
     private fun sureYaz(m: Int) = if (m >= 60) "${m / 60} sa ${m % 60} dk" else "$m dk"

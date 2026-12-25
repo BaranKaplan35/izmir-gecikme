@@ -44,6 +44,32 @@ class DenkTest {
         println("Ekran ile arka plan aynı: ${o.length()} durum, en büyük fark $en")
     }
 
+    /** Birden çok yerde görünen otobüsün gerçek yeri: 25 Aralık sabahının gerçek cevaplarında ekranla aynı seçim */
+    @Test fun tekYer() {
+        val o = org.json.JSONArray(dosya("android/app/build/tek.json").readText())
+        val tek = HashMap<Int, TekYer>()
+        var n = 0
+        var cok = 0
+        for (i in 0 until o.length()) {
+            val q = o.getJSONObject(i)
+            val g = yerler(q.getJSONArray("ham"))
+            val b = q.getJSONArray("sonuc")
+            assertEquals(b.length(), g.size)
+            for (j in 0 until b.length()) {
+                val s = b.getJSONObject(j)
+                val k = g.getValue(s.getInt("no"))
+                val y = s.getJSONArray("yolda")
+                assertEquals(y.length(), k.size)
+                val c = tek.getOrPut(q.getInt("hat")) { TekYer() }.sec(k, q.getLong("t")) { p -> y.getBoolean(k.indexOf(p)) }
+                assertEquals("${q.getInt("hat")}/${s.getInt("no")}", s.getInt("sira"), if (c == null) -1 else k.indexOf(c))
+                n++
+                if (k.size > 1) cok++
+            }
+        }
+        assertTrue(cok > 500)
+        println("Gerçek yer seçimi aynı: $n otobüs, $cok tanesi birden çok yerde")
+    }
+
     /** Dört ana hat dışında: ekranın gönderdiği yolla aynı yer ve süre çıkıyor mu */
     @Test fun butunHatlar() {
         val o = org.json.JSONArray(dosya("android/app/build/hatlar.json").readText())

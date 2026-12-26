@@ -225,8 +225,15 @@ function haber(y, G) {
   b.onclick = () => { if (d) TEL.takipBitir(); else TEL.cikBaslat(JSON.stringify(cikVeri(y, G))); setTimeout(ciz, 300); };
 }
 /** Takip servisinin bilmesi gerekenler: otobüsün yolu, bineceğin durak, yürüme payı */
+/** Telefonun çıkma bildirimindeki sözler: iskele, istasyon ve durak aynı cümleyle anlatılmaz. tip: otobus, izban, metro, tramvay, vapur; i: binilen yer; kalk: saniye; siklik: sık gelen araç kaç dakikada bir */
+export function haberSoz(tip, i, kalk, siklik = 0) {
+  if (tip === 'otobus') return {}; const yuruyus = `${buyuk(durakAd(i, 'e'))} yürü.`, ad = { izban: 'İZBAN', metro: 'Metro', tramvay: 'Tramvay', vapur: 'Vapur' }[tip];
+  if (tip === 'vapur') return { yuruyus, simdi: `Vapur ${saatEk(st(kalk))} ${durakAd(i, 'den')} kalkıyor.`, kala: 'kalkıyor', geliyor: 'kalkıyor' };
+  if (siklik) return { yuruyus, simdi: `${yuruyus} ${ad} ${String(Math.round(siklik * 10) / 10).replace('.', ',')} dakikada bir geliyor.`, kala: tip === 'metro' ? 'istasyonda' : 'durakta', geliyor: 'geliyor' };
+  return { yuruyus, simdi: `${ad} ${saatEk(st(kalk))} ${durakAd(i, 'de')}.`, kala: 'istasyonda', geliyor: 'istasyonda' };
+}
 function cikVeri(y, G) {
-  const b = y.bacak[0], r = { mod: 'cik', cik: Math.round(G.bas + y.cik * 1000), ad: b.hatAd, durak: O.A.adi(b.binN), kalk: Math.round(G.bas + b.kalk * 1000), yuru: Math.round(b.yuru / 60 * 1.13 * 10) / 10, var: st(y.var), nereye: K.nereye.ad };
+  const b = y.bacak[0], r = { mod: 'cik', cik: Math.round(G.bas + y.cik * 1000), ad: b.hatAd, durak: O.A.adi(b.binN), kalk: Math.round(G.bas + b.kalk * 1000), yuru: Math.round(b.yuru / 60 * 1.13 * 10) / 10, var: st(y.var), nereye: K.nereye.ad, ...haberSoz(b.tip, b.binN, b.kalk, b.siklik) };
   if (b.tip === 'otobus') Object.assign(r, { sonraki: b.sonraki ? st(b.sonraki.kalk) : '', hat: b.hat, yon: b.yon, s: Math.round(O.A.desen[b.p].S[b.bin]), kalkis: Math.round(G.bas + b.kalkis * 1000), yol: O.yolVeri(b.hat, b.yon) }); if (b.tip === 'otobus') {
     // Otobüse binince iniş takibine geçilir: nerede inecek, sonra neye yetişecek
     const n = y.bacak[1], d = O.A.desen[b.p]; r.devam = { hat: b.hat, yon: b.yon, s: Math.round(d.S[b.in]), durak: O.A.adi(b.inN), tur: n?.tip === 'izban' || n?.tip === 'metro' ? n.tip : 'durak', ist: n ? +String(O.A.kod[n.binN]) || 0 : 0, taraf: n?.tip === 'izban' ? O.A.desen[n.p].yon : 'k', yuru: n ? Math.max(1, Math.round(n.yuru / 60)) : 0, tren: n?.tip === 'izban' ? Math.round(n.kalk / 60) : null, yol: r.yol };

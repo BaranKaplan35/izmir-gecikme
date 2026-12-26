@@ -14,11 +14,11 @@ export class Yerler {
   ara(yazi, en = 14, merkez = null) {
     const q = sade(yazi).replace(/\bhastahane/g, 'hastane').replace(/\buniv\b/g, 'uni'); if (!q || /^\d+$/.test(q)) return []; const P = q.split(' ').filter(p => p !== 've'), O = [], w = this.j.w; if (!P.length) return [];
     for (let i = 0; i < this.n; i++) {
-      const m = this.metin[i], ayr = m.indexOf('|'); let puan = 0, adda = 0;
+      const m = this.metin[i], ayr = m.indexOf('|'), tam = ayr === q.length + 2 || (ayr === q.length + 8 && m.startsWith(' izmir ')); let puan = 0, adda = 0;
       for (const p of P) { const y = m.indexOf(' ' + p); if (y < 0) { puan = -1; break; } puan += y === 0 ? 0 : y < ayr ? 0.6 : 1.1; if (y < ayr) adda++; const s = m[y + 1 + p.length]; if (s !== ' ') puan += 0.4; }
-      if (puan < 0) continue; if (!adda) puan += P.length > 1 ? 0.6 : 1.6; else if (ayr === q.length + 2) puan -= w[i] >= 70 ? 1.2 : 0.5;      // adın hiçbir sözü tutmadı / ad tam olarak yazıldı
+      if (puan < 0) continue; if (!adda) puan += P.length > 1 ? 0.6 : 1.6; else if (tam) puan -= P.length > 1 ? 2.5 : w[i] >= 70 ? 1.2 : 0.5;      // adın hiçbir sözü tutmadı / ad tam olarak yazıldı: iki sözlü bir adı tam yazan (“Karşıyaka Çarşı”) onu arıyor
       if (adda && ayr === q.length + 2 && this.rayAd.has(q) && /^(Semt|İlçe merkezi)$/.test(this.tur(i)[0])) puan -= 1.6;      // istasyonu da olan semt: “Alsancak” yazan çoğu zaman semti söylüyor, İZBAN’a da vapura da bakılsın
-      const buyuk = w[i] >= 70, u = merkez ? Math.hypot(this.x[i] - merkez[0], this.y[i] - merkez[1]) : 0;
+      const buyuk = w[i] >= 70 || (P.length > 1 && tam), u = merkez ? Math.hypot(this.x[i] - merkez[0], this.y[i] - merkez[1]) : 0;
       O.push([puan + (55 - w[i]) / 18 + ayr / 160 + (merkez ? Math.min(buyuk ? 1.2 : 2.5, u / (buyuk ? 20000 : 9000)) : 0), i]);
     }
     return O.sort((a, b) => a[0] - b[0]).slice(0, en).map(([puan, i]) => ({ puan, i }));

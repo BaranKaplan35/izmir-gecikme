@@ -6,7 +6,7 @@ import { yonAnahtar } from './plan.js';
 import { ledCiz, ledDurak, ledSatir, ledKisa, ledKapi } from './led.js';
 import { makasCiz } from './makas.js';
 import { yerSec, yerYap, altYazi, merkez, konumSakla, simge } from './sec.js';
-import { yerAc, durakAd, adEk, buyuk, canliKoy } from './yolculuk.js';
+import { yerAc, durakAd, adEk, buyuk, canliKoy, haberSoz } from './yolculuk.js';
 import { vapurYolu } from './yolda.js';
 
 let O, goz = null, konumT = 0, konumY = null, panoIm = '', saatIm = '';      // goz: bakılan durak (sefer daha seçilmedi)
@@ -91,9 +91,9 @@ function durakEkran(k) {
   k.replaceChildren(el('div', { class: 'ic' }, el('div', { class: 'ara-ust' }, el('button', { type: 'button', class: 'geri', onclick: geri }, 'Sefere yetiş')), el('h1', { class: 'baslik orta' }, goz.ad), el('div', { class: 'pano-ust' }, el('h2', {}, 'Buradan kalkanlar'), el('span', {}, 'Kalkış')), pano, durum)); O.cubuk(); for (const i of D) O.vapur?.sor(i);
 }
 /** Hat ve yön seçildi: bulunduğun yere en yakın durağından */
-function hatSec(h, y) {
+function hatSec(h, y, bas = null, g = 0) {
   const A = O.A, d = A.desen[A.hatlar[h].yon[y]], Y = yerAc(neredenY()), N = [...d.N].slice(0, -1); let i = N[0];
-  if (Y) { let en = 1e9; for (const q of N) { const w = O.P.yayan(Y, q); if (w < en) { en = w; i = q; } } if (en > 3 * 3600) i = N[0]; } sec([i], `o${h}-${y}`, null, d.son);
+  if (Y) { let en = 1e9; for (const q of N) { const w = O.P.yayan(Y, q); if (w < en) { en = w; i = q; } } if (en > 3 * 3600) i = N[0]; } sec([i], `o${h}-${y}`, bas, d.son, g); K.sec.en = 1; sakla();
 }
 /** Bir seferi seçer ve ekranı açar. bas: ilk duraktan kalkış saniyesi, null ise yetişilebilen ilk sefer; kalk: panoda görünen geçiş saati, bas bilinmiyorsa ona en yakın sefer seçilir */
 export function sec(D, yon, bas = null, son = '', g = 0, kalk = null) {
@@ -119,7 +119,7 @@ function kararEkran(k) {
   $('#s-gun').onchange = e => { K.sec.gun = +e.target.value; saatIm = ''; ciz(); }; ciz(); O.oturt($('#s-karar')); tazele();
 }
 const birak = () => { K.sec = null; goz = null; sakla(); kurEkran(); scrollTo(0, 0); };
-async function neredenSec() { const y = await yerSec(O, { hangi: 'nereden', baslik: 'Nereden?', simdi: neredenY() }); if (y) { if (y.ad === 'Bulunduğum yer') { K.nereden = null; K.konum = 1; konumY = y; konumT = Date.now(); } else K.nereden = y; sakla(); } O.git('sefer', false); }
+async function neredenSec() { const y = await yerSec(O, { hangi: 'nereden', baslik: 'Nereden?', simdi: neredenY() }); if (y) { if (y.ad === 'Bulunduğum yer') { K.nereden = null; K.konum = 1; konumY = y; konumT = Date.now(); } else K.nereden = y; sakla(); if (K.sec?.en && oto(K.sec.yon)) { hatSec(hatNo(K.sec.yon), hatYon(K.sec.yon), K.sec.bas, K.sec.gun || 0); return; } } O.git('sefer', false); }      // durağı kendisi seçmediyse yeni yerin en yakını
 /** Binilebilecek duraklar: otobüste hattın durakları, trende istasyonlar, vapurda aynı yere giden iskeleler */
 function durakSecKur() {
   const A = O.A, s = K.sec, simdi = dugumler(s)[0], N = []; A.desen.forEach((d, p) => { if (d.tip !== 'sik' && yonAnahtar(A, p) === s.yon) d.N.forEach((i, j) => { if (j < d.N.length - 1 && !N.includes(i)) N.push(i); }); });
@@ -208,7 +208,7 @@ function haber(q, r, G, sonraki) {
   const k = $('#s-haber'); if (!TEL?.cikBaslat || !r || r.enGec - G.simdi < 90 || r.yuru > UZAK) { k.hidden = true; return; } k.hidden = false; const d = JSON.parse(TEL.takip() || 'null'), cik = d?.mod === 'cik', b = $('#s-haber-dugme'), A = O.A, D = A.desen[q.p], i = D.N[q.bin];
   yazi(b, cik ? 'Haber vermeyi bırak' : d ? 'Takibi bitir' : 'Çıkma vaktini haber ver'); b.className = d ? 'dugme ikinci' : 'dugme'; yazi($('#s-haber-yazi'), cik ? `${saatEk(saatYaz(d.cikDk))} çıkış için kurulu. Vakti gelince titrerim.` : d ? `${d.hat} izleniyor.` : 'Ekranı kapat, vakti gelince titrerim.');
   b.onclick = () => {
-    if (d) TEL.takipBitir(); else { const v = { mod: 'cik', cik: Math.round(G.bas + r.enGec * 1000), ad: oto(K.sec.yon) ? String(hatNo(K.sec.yon)) : K.sec.yon[0] === 'v' ? 'Vapur' : 'İZBAN', durak: A.adi(i), kalk: Math.round(G.bas + r.kalk * 1000), yuru: Math.round(r.yuru / 60 * 1.13 * 10) / 10, var: st(r.kalk), nereye: A.adi(i) }; if (oto(K.sec.yon)) Object.assign(v, { sonraki: sonraki ? st(sonraki.kalk) : '', hat: D.hat, yon: D.yon, s: Math.round(D.S[q.bin]), kalkis: Math.round(G.bas + q.bas * 1000), yol: O.yolVeri(D.hat, D.yon) }); TEL.cikBaslat(JSON.stringify(v)); }
+    if (d) TEL.takipBitir(); else { const v = { mod: 'cik', cik: Math.round(G.bas + r.enGec * 1000), ad: oto(K.sec.yon) ? String(hatNo(K.sec.yon)) : K.sec.yon[0] === 'v' ? 'Vapur' : 'İZBAN', durak: A.adi(i), kalk: Math.round(G.bas + r.kalk * 1000), yuru: Math.round(r.yuru / 60 * 1.13 * 10) / 10, var: st(r.kalk), nereye: A.adi(i), once: `${buyuk(seferAd(q))}, ${durakAd(i, 'den')}.`, ...haberSoz(oto(K.sec.yon) ? 'otobus' : K.sec.yon[0] === 'v' ? 'vapur' : 'izban', i, r.kalk) }; if (oto(K.sec.yon)) Object.assign(v, { sonraki: sonraki ? st(sonraki.kalk) : '', hat: D.hat, yon: D.yon, s: Math.round(D.S[q.bin]), kalkis: Math.round(G.bas + q.bas * 1000), yol: O.yolVeri(D.hat, D.yon) }); TEL.cikBaslat(JSON.stringify(v)); }
     setTimeout(ciz, 300);
   };
 }

@@ -88,6 +88,21 @@ class CikiciTest {
         assertTrue(v.none { it.bosHaberi })
     }
 
+    /** Vapurda cümleler iskelenin diliyle kurulur: "durağına yürü", "varışın" gibi sözler çıkmaz */
+    @Test fun vapurla() {
+        val cik = 1_798_200_000_000L
+        val simdi = "Vapur 17.50’de Karşıyaka iskelesinden kalkıyor."
+        val c = Cikici(CikIstek(JSONObject().put("cik", cik).put("kalk", cik + 600_000).put("ad", "Vapur").put("durak", "Karşıyaka iskelesi").put("yuru", 8).put("once", "17.50 vapuru, Karşıyaka iskelesinden.").put("simdi", simdi).put("yuruyus", "Karşıyaka iskelesine yürü.").put("kala", "kalkıyor").put("geliyor", "kalkıyor")), model, cik - 1_800_000)
+        val soz = LinkedHashSet<String>()
+        val u = ArrayList<Uyari>()
+        var t = cik - 1_800_000
+        while (t < cik + 3_600_000) { val d = c.hesapla(t); d.uyari?.let { u.add(it) }; soz.add(d.baslik); soz.add(d.metin); if (d.bitti) break; t += 10_000 }
+        println("Vapurla: ${u.map { "${it.baslik} | ${it.metin}" }}, ${soz.filter { "vapur" in it.lowercase() || "iskele" in it }.takeLast(5)}")
+        assertTrue(u.size == 2 && u[1].baslik == "Şimdi çık" && u[1].metin == simdi)
+        assertTrue(soz.none { "durağ" in it || "durakta" in it || "varışın" in it })
+        assertTrue("Karşıyaka iskelesine yürü." in soz && "17.50 vapuru, Karşıyaka iskelesinden." in soz && "Vapur kalkıyor" in soz)
+    }
+
     /** Trenle başlayan yolculukta yalnız saate bakılır */
     @Test fun trenle() {
         val cik = 1_798_200_000_000L

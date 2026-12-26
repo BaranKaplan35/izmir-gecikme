@@ -1,0 +1,48 @@
+== izdeniz/iskeleler
+HTTP/2 200 
+content-type: application/json; charset=utf-8
+access-control-allow-credentials: true
+access-control-allow-origin: *
+[{"Enlem":38.418611111111,"AktifMi":true,"Boylam":27.125833333333,"IskeleId":1,"ArabaliVapurIskelesiMi":false,"Adi":"Konak"},{"Enlem":38.454722222222,"AktifMi":true,"Boylam":27.120555555556,"IskeleId":2,"ArabaliVapurIskelesiMi":false,"Adi":"Karşıyaka"},{"Enl
+== izdeniz/iskelesefersaatleri/2/6
+HTTP/2 200 
+content-type: application/json; charset=utf-8
+access-control-allow-credentials: true
+access-control-allow-origin: *
+{"gunId":6,"seferler":[{"arabaliVapurSeferi":false,"KalkisSaati":"00:45:00","VarisYerleri":[{"iskeleAdi":"Alsancak"}],"Aciklama":"","IptalMi":null,"IptalAciklama":null},{"arabaliVapurSeferi":false,"KalkisSaati":"07:30:00","VarisYerleri":[{"iskeleAdi":"Konak"}]
+== izdeniz/vapursaatleri/2/5/6/0
+HTTP/2 200 
+content-type: application/json; charset=utf-8
+access-control-allow-credentials: true
+access-control-allow-origin: *
+[{"hatAdi":"Tüm hatların ve güzergahlarının birleştirilmiş hali","iskeleler":["2","5"],"seferSatirlari":[{"IptalAciklama":" ","seferSaatleri":[{"VarisSaati":null,"KalkisSaati":"00:45:00"},{"VarisSaati":"01:05:00","KalkisSaati":null}],"IptalMi":false,"Ac
+== izdeniz/vapursaatleri/2/5/6/1
+HTTP/2 200 
+content-type: application/json; charset=utf-8
+access-control-allow-credentials: true
+access-control-allow-origin: *
+[{"hatAdi":"Tüm hatların ve güzergahlarının birleştirilmiş hali","iskeleler":["2","5"],"seferSatirlari":[{"IptalAciklama":" ","seferSaatleri":[{"VarisSaati":null,"KalkisSaati":"00:45:00"},{"VarisSaati":"01:05:00","KalkisSaati":null}],"IptalMi":false,"Ac
+== izdeniz/arabalivapurkapasite/1
+HTTP/2 204 
+access-control-allow-origin: *
+access-control-allow-headers: Origin, X-Requested-With, Content-Type, Accept,Authorization
+access-control-allow-methods: GET, POST, PUT, DELETE, OPTIONS
+
+== izban/sefersaatleri/10/12
+HTTP/2 500 
+access-control-allow-origin: *
+
+== metro/sefersaatleri
+HTTP/2 200 
+content-type: application/json; charset=utf-8
+access-control-allow-origin: *
+access-control-allow-headers: Origin, X-Requested-With, Content-Type, Accept,Authorization
+access-control-allow-methods: GET, POST, PUT, DELETE, OPTIONS
+[{"Sira":1,"BaslangicSaati":"06:00:00","TarifeId":1,"BitisSaati":"06:30:00","Aralik":7.5,"SeferId":1069},{"Sira":2,"BaslangicSaati":"06:30:00","TarifeId":1,"BitisSaati":"09:00:00","Aralik":4,"SeferId":1108},{"Sira":3,"BaslangicSaati":"09:00:00","TarifeId":1,"B
+== iztek/hatotobuskonumlari/748
+HTTP/2 200 
+content-type: application/json; charset=utf-8
+access-control-allow-origin: *
+access-control-allow-headers: Origin, X-Requested-With, Content-Type, Accept,Authorization
+access-control-allow-methods: GET, POST, PUT, DELETE, OPTIONS
+{"HataMesaj":"","HatOtobusKonumlari":[{"OtobusId":22036,"Yon":0,"KoorY":"27,075625","KoorX":"38,60353"},{"OtobusId":22101,"Yon":0,"KoorY":"27,08238833","KoorX":"38,59326333"},{"OtobusId":22015,"Yon":1,"KoorY":"27,080175","KoorX":"38,58492"},{"OtobusId":22026,"

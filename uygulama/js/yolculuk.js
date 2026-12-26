@@ -117,7 +117,7 @@ export function canliGeldi() {
 /* ---------- Çizim ---------- */
 const kisaAd = b => (b.tip === 'otobus' ? String(b.hat) : { izban: 'İZBAN', metro: 'METRO', tramvay: 'TRAM', vapur: 'VAPUR' }[b.tip]);
 /** Kişi değiştirmedikçe durağa en çok bu kadar yürütülür (dakika). İskele için daha uzak: vapurCok */
-const YURU = 12;
+export const YURU = 12;
 const KISA = [['TRAM', 'T'], ['METRO', 'M'], ['İZBAN', 'İZB'], ['VAPUR', 'VAP']], olc = t => [...t].reduce((n, h) => n + (h === ' ' ? 4 : h === 'İ' || h === 'I' ? 4 : 6), 0);
 /** Tabelanın ortası: önce tam adlar, sığmazsa kısaltma, yine sığmazsa artı */
 const panoYol = y => { let P = y.bacak.map(kisaAd), s = P.join(' '); for (const [u, k] of KISA) { if (olc(s) <= 54) return s; P = P.map(a => (a === u ? k : a)); s = P.join(' '); } while (olc(s) > 54 && P.length > 1) { P.pop(); s = P.join(' ') + '+'; } return s; };

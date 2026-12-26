@@ -1,0 +1,25 @@
+# Kalkış saatlerini belediyeden alır. (Kurulurken: sonuç "tarife" dalında)
+name: Kalkış saatleri
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [gelistir]
+    paths: ['bot/tarife.mjs']
+
+permissions:
+  contents: write
+
+jobs:
+  al:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node bot/tarife.mjs
+      - run: |
+          cd cikti; gzip -9 -k tarife-ham.json; rm tarife-ham.json; git init -q -b tarife; git config user.name konum-botu; git config user.email BaranKaplan35@users.noreply.github.com
+          git add -A; git commit -qm "Kalkış saatleri"; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" tarife

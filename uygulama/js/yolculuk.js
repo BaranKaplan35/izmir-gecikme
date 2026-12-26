@@ -54,9 +54,9 @@ export function yolculukKur(ortam) {
         el('div', { class: 'yuruyus' }, el('div', {}, el('strong', {}, 'En çok ne kadar yürürsün'), el('span', {}, 'Evden durağa, duraktan gideceğin yere')), el('div', { class: 'adim' }, el('button', { type: 'button', 'aria-label': 'Daha az yürü', onclick: () => yuruAyar(-4) }, '−'), el('output', { id: 'y-yuru' }), el('button', { type: 'button', 'aria-label': 'Daha çok yürü', onclick: () => yuruAyar(4) }, '+'))),
         el('p', { id: 'y-dipnot', class: 'dipnot' })), el('a', { id: 'indir', class: 'serit-kart', href: 'indir/yetisir-miyim.apk', hidden: true }, el('strong', {}, 'Android uygulamasını indir'), el('span', {}, 'Ekran kapalıyken otobüsünü izler. Çıkma vaktinde ve ineceğin durağa yaklaşınca titrer.')), el('p', { class: 'baglar' }, el('a', { href: '#kayit', 'data-sayfa': 'kayit' }, 'Tahminler nasıl yapılıyor?'))));
   const U = O.V.ucret; $('#y-kart-tur').replaceChildren(...U.kart.map((a, i) => el('option', { value: i, selected: i === O.D.kart }, a))); $('#y-kart-tur').onchange = e => { O.D.kart = +e.target.value; O.sakla(); ciz(); };
-  O.P.ayar({ enCok: K.yuru || 15, vapurCok: K.yuru ? 0 : 18, hiz: 1.25, ozel: K.ozel || {} });
+  O.P.ayar({ enCok: K.yuru || YURU, vapurCok: K.yuru ? 0 : 18, hiz: 1.25, ozel: K.ozel || {} });
 }
-function yuruAyar(f) { K.yuru = Math.max(4, Math.min(28, (K.yuru || 15) + f)); sakla(); O.P.ayar({ enCok: K.yuru, vapurCok: 0 }); hesapla(true); }
+function yuruAyar(f) { K.yuru = Math.max(4, Math.min(28, (K.yuru || YURU) + f)); sakla(); O.P.ayar({ enCok: K.yuru, vapurCok: 0 }); hesapla(true); }
 function don() { [K.nereden, K.nereye] = [K.nereye, K.nereden]; K.mod = 'cik'; sakla(); hesapla(true); }
 
 /* ---------- Seçimler ---------- */
@@ -116,6 +116,8 @@ export function canliGeldi() {
 
 /* ---------- Çizim ---------- */
 const kisaAd = b => (b.tip === 'otobus' ? String(b.hat) : { izban: 'İZBAN', metro: 'METRO', tramvay: 'TRAM', vapur: 'VAPUR' }[b.tip]);
+/** Kişi değiştirmedikçe durağa en çok bu kadar yürütülür (dakika). İskele için daha uzak: vapurCok */
+const YURU = 12;
 const KISA = [['TRAM', 'T'], ['METRO', 'M'], ['İZBAN', 'İZB'], ['VAPUR', 'VAP']], olc = t => [...t].reduce((n, h) => n + (h === ' ' ? 4 : h === 'İ' || h === 'I' ? 4 : 6), 0);
 /** Tabelanın ortası: önce tam adlar, sığmazsa kısaltma, yine sığmazsa artı */
 const panoYol = y => { let P = y.bacak.map(kisaAd), s = P.join(' '); for (const [u, k] of KISA) { if (olc(s) <= 54) return s; P = P.map(a => (a === u ? k : a)); s = P.join(' '); } while (olc(s) > 54 && P.length > 1) { P.pop(); s = P.join(' ') + '+'; } return s; };
@@ -127,7 +129,7 @@ export function ciz() {
   const [h, c, hal] = karar(y, G, ilk, hazir), D = $('#y-sinyal'); if (D.dataset.hal !== hal) D.dataset.hal = hal; if ($('#y-karar').textContent !== h) { $('#y-karar').textContent = h; O.oturt($('#y-karar')); } yazi($('#y-cumle'), c); if (eskiHal !== hal) { eskiHal = hal; O.cubuk(); }
   if (ilk || !y) return; pano(G); serit(y, G); kart(y); haber(y, G);
   $('#y-son').hidden = !donusT || G.g > 0 && K.mod === 'cik'; if (donusT) yazi($('#y-son'), `Dönüş için son çıkış ${st(donusT)}. Ondan sonra ${adEk(b, 'den')} ${adEk(a, 'e')} toplu taşıma kalmıyor.`);
-  yazi($('#y-yuru'), `${K.yuru || 15} dk`); const r = y.bacak.some(q => q.tip === 'otobus' && !O.A.model.tablo?.[`${q.hat}-${q.yon}`] && !(O.A.model.kayitli?.[`${q.hat}-${q.yon}`] >= 6));
+  yazi($('#y-yuru'), `${K.yuru || YURU} dk`); const r = y.bacak.some(q => q.tip === 'otobus' && !O.A.model.tablo?.[`${q.hat}-${q.yon}`] && !(O.A.model.kayitli?.[`${q.hat}-${q.yon}`] >= 6));
   const tra = G.g || !O.A.anlik ? 0 : y.bacak.filter(q => q.tip === 'otobus').map(q => O.A.anlikKat(`${q.hat}-${q.yon}`, G.simdi) - 1).sort((p, q) => Math.abs(q) - Math.abs(p))[0] || 0;
   yazi($('#y-dipnot'), `${Math.abs(tra) >= 0.06 ? `Yollar şu an olağandan yüzde ${Math.round(Math.abs(tra) * 100)} ${tra > 0 ? 'yavaş, süreyi uzattım' : 'açık, süreyi kısalttım'}. ` : ''}Kalkış saatleri tarifeden, yol süresi kendi modelimizden. Otobüs yola çıkınca canlı yeri kullanılır.${r ? ' Bu yolculuktaki bir hattı henüz az kaydettik, tahmin birkaç dakika oynayabilir.' : ''}${G.tatil ? ' Bugün resmî tatil, pazar tarifesine baktım.' : ''}${y.bacak.some(q => q.tip === 'vapur') && G.g ? ' Fırtınada vapur seferleri iptal olabilir, o gün yeniden bak.' : ''} Veri: İzmir Büyükşehir Belediyesi Açık Veri Portalı. Yer adları: © OpenStreetMap katkıcıları.`);
 }

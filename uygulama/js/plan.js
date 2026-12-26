@@ -242,7 +242,7 @@ export class Plan {
     for (const r of geri(son, false).slice(-2)) if (r.cik > en + 120) { const y = ekle(r, false); if (y && y.p < 0.08) O.pop(); } yield this.sirala(O, null);
     // Daha erken çıkmak isteyen için
     for (let i = 0, S = son; i < 7 && this.sirala(O, null).length < 5; i++) { S -= 300 + i * 150; const once = O.length; for (const r of geri(S, true).slice(-1)) if (r.cik < en - 240) ekle(r); if (O.length > once) yield this.sirala(O, null); }
-    if (!O.some(vapurMu)) { const g = this.vapurla(geriG[1], new Map([...this.pay(E1, true)].map(([i, t]) => [i, -(son - t)])), h0), r = g && this.duzelt(g.yol, E0, E1, son, tar, true); if (r && r.cik >= enErken) { O.push(this.kur(r.yol, r.cik, nereden, nereye, tar, son)); yield this.sirala(O, null); } }
+    if (!this.sirala(O, null).some(vapurMu)) { const g = this.vapurla(geriG[1], new Map([...this.pay(E1, true)].map(([i, t]) => [i, -(son - t)])), h0), r = g && this.duzelt(g.yol, E0, E1, son, tar, true); if (r && r.cik >= enErken) { O.push(this.kur(r.yol, r.cik, nereden, nereye, tar, son)); yield this.sirala(O, null); } }
   }
   /** "Şimdi çıkıyorum". simdi: saniye */
   *cikisAdim(nereden, nereye, simdi, tar, kac = 4) {
@@ -256,7 +256,8 @@ export class Plan {
       }
       yield this.sirala(O, simdi); t = Math.max(t, bir) + 61;
     }
-    if (O.length && !O.some(vapurMu)) {
+    // Listeye bakılır, bulunanlara değil: genel arama geç bir vapur bulup eleyebiliyor, erkeni varken
+    if (O.length && !this.sirala(O, simdi).some(vapurMu)) {
       const r = this.vapurla(ileri, new Map([...p0].map(([q, y]) => [q, simdi + y])), h1); if (!r) return; const u = r.yol[r.yol.length - 1].inN, S = r.t - h1.get(u) + p1.get(u) + 2, g = this.vapurla(geri, new Map([...p1].map(([q, y]) => [q, -(S - y)])), h0), b = g && this.duzelt(g.yol, E0, E1, S, tar, true), z = b && b.cik >= simdi - 1 ? b : { cik: simdi, yol: this.duzelt(r.yol, E0, E1, null, tar, true).yol };
       O.push(this.kur(z.yol, z.cik, nereden, nereye, tar)); yield this.sirala(O, simdi);
     }

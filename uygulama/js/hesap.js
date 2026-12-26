@@ -91,6 +91,8 @@ export class Yol {
 }
 
 /* ---------- Trenler ---------- */
+/** O günün trenleri. İZBAN hafta içi iş saatlerinde ek tren çalıştırıyor, cumartesi ve pazar çalıştırmıyor: her günün listesi ayrı. tar: 1 hafta içi, 2 cumartesi, 3 pazar ve tatil */
+export const trenGun = (izban, tar) => { let q = izban.tip?.[tar]; /* 3: 2 -> pazarın listesi cumartesininkiyle aynı */ if (typeof q === 'number') q = izban.tip[q]; return q ? { ist: izban.ist, ...q } : izban; };
 /** Bir istasyondan bir yöne kalkan bütün trenler: [{dk, son}] ; yon 'g' güneye, 'k' kuzeye */
 export function trenler(izban, ist, yon) {
   const L = yon === 'g' ? izban.ist : [...izban.ist].reverse(), i = L.findIndex(x => x[0] === ist), O = [];

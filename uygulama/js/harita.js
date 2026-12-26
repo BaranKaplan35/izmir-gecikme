@@ -1,5 +1,5 @@
 // Hafif harita: zemin bir kez çizilip saklanır, üstünde yalnızca otobüsler ve trenler yenilenir.
-import { xy, yoldakiTrenler } from './hesap.js';
+import { xy, yoldakiTrenler, trenGun } from './hesap.js';
 const cz = p => { const o = new Float32Array(p.length); for (let i = 0; i < p.length; i += 2) { const q = xy(p[i] / 1e5, p[i + 1] / 1e5); o[i] = q[0]; o[i + 1] = q[1]; } return o; };
 const RENK = {
   acik: { kara: '#e9edef', deniz: '#c6d6df', yol: '#ffffff', yol2: '#ffffff', ray: '#8b99a5', izban: '#16324f', hat: '#9aa7b2', sec: '#111111', yazi: '#5a6872', hale: '#e9edef', cer: '#e9edef' },
@@ -80,12 +80,12 @@ export class Harita {
     const w = (s - C[j - 1]) / (C[j] - C[j - 1] || 1), dx = p[2 * j] - p[2 * j - 2], dy = p[2 * j + 1] - p[2 * j - 1]; return [p[2 * j - 2] + dx * w, p[2 * j - 1] + dy * w, Math.atan2(dy, dx)];
   }
   /** oto: [{id, hat, yon, s, sec}] ; dk: şu anki dakika; sec: seçili yol, hatlar: soluk çizilecek yollar */
-  guncelle(oto, dk, sec, hatlar = []) { this.oto = oto; this.dk = dk; if (sec !== this.sec || hatlar.length !== this.hatlar.length || hatlar.some((h, i) => h !== this.hatlar[i])) { this.sec = sec; this.hatlar = hatlar; this.ciz(); } else this.ust(); }
+  guncelle(oto, dk, sec, hatlar = [], tar = 1) { this.oto = oto; this.dk = dk; this.tar = tar; if (sec !== this.sec || hatlar.length !== this.hatlar.length || hatlar.some((h, i) => h !== this.hatlar[i])) { this.sec = sec; this.hatlar = hatlar; this.ciz(); } else this.ust(); }
   ust() {
     const c = this.b.getContext('2d'), r = RENK[this.koyu.matches ? 'koyu' : 'acik']; c.setTransform(this.o, 0, 0, this.o, 0, 0); c.clearRect(0, 0, this.w, this.h); this.yerler = [];
     const kap = (x, y, g, h, q) => { c.beginPath(); if (c.roundRect) c.roundRect(x - g / 2, y - h / 2, g, h, q); else c.rect(x - g / 2, y - h / 2, g, h); };
     // Uzaktan bakınca trenler üst üste biner: küçülür, yolculuk çiziliyken hiç görünmez
-    const bt = Math.max(0.4, Math.min(1, this.k / 0.022)); if (this.dk !== undefined && !(this.plan && this.k < 0.02)) for (const t of yoldakiTrenler(this.veri.izban, this.dk)) { const q = this.trenYeri(t); if (!q) continue; const x = this.X(q[0]), y = this.Y(q[1]); if (x < -20 || x > this.w + 20 || y < -20 || y > this.h + 20) continue; c.save(); c.translate(x, y); c.rotate(-q[2]); c.scale(bt, bt); kap(0, 0, 27, 11, 4); c.lineWidth = 3; c.strokeStyle = r.kara; c.stroke(); c.fillStyle = r.izban; c.fill(); c.fillStyle = r.kara; for (const i of [-8, 0, 8]) c.fillRect(i - 2, -2, 4, 4); c.restore(); }
+    const bt = Math.max(0.4, Math.min(1, this.k / 0.022)); if (this.dk !== undefined && !(this.plan && this.k < 0.02)) for (const t of yoldakiTrenler(trenGun(this.veri.izban, this.tar), this.dk)) { const q = this.trenYeri(t); if (!q) continue; const x = this.X(q[0]), y = this.Y(q[1]); if (x < -20 || x > this.w + 20 || y < -20 || y > this.h + 20) continue; c.save(); c.translate(x, y); c.rotate(-q[2]); c.scale(bt, bt); kap(0, 0, 27, 11, 4); c.lineWidth = 3; c.strokeStyle = r.kara; c.stroke(); c.fillStyle = r.izban; c.fill(); c.fillStyle = r.kara; for (const i of [-8, 0, 8]) c.fillRect(i - 2, -2, 4, 4); c.restore(); }
     // Vapurlar: burnu sivri küçük gövde
     if (this.vapur && this.k > 0.016 && !(this.plan && this.k < 0.03)) for (const [px, py, ac] of this.vapur.yolda()) { const x = this.X(px), y = this.Y(py); if (x < -20 || x > this.w + 20 || y < -20 || y > this.h + 20) continue; c.save(); c.translate(x, y); c.rotate(-ac); c.scale(bt, bt); c.beginPath(); c.moveTo(13, 0); c.lineTo(5, -5.5); c.lineTo(-10, -5.5); c.lineTo(-10, 5.5); c.lineTo(5, 5.5); c.closePath(); c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = r.kara; c.stroke(); c.fillStyle = r.izban; c.fill(); c.fillStyle = r.kara; c.fillRect(-6, -2, 8, 4); c.restore(); }
     c.textAlign = 'center'; c.textBaseline = 'middle';

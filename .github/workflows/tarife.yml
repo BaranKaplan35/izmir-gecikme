@@ -1,5 +1,5 @@
 # Kalkış saatleri her gün belediyenin listesiyle karşılaştırılır. Değişen varsa uygulama/tarife.json yenilenir; uygulama bu dosyayı kendisi alır, yeni sürüm gerekmez.
-# Otobüs her gün; vapur, İZBAN, metro pazartesi ve perşembe (300 küsur istek, saniyede bir).
+# Otobüs her gün. Vapur ve metro pazartesi, perşembe. İZBAN pazartesi, perşembe, cumartesi, pazar: servis yalnızca o günün trenlerini verdiği için hafta içi, cumartesi ve pazar listeleri kendi günlerinde alınır.
 name: Kalkış saatleri
 
 on:
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['bot/tarife.mjs', 'bot/vapur.mjs', 'araclar/tarife.mjs', 'araclar/vapur.mjs', 'araclar/izban.mjs', '.github/workflows/tarife.yml']
+    paths: ['bot/tarife.mjs', 'bot/vapur.mjs', 'bot/izban.mjs', 'araclar/tarife.mjs', 'araclar/vapur.mjs', 'araclar/izban.mjs', '.github/workflows/tarife.yml']
 
 permissions:
   contents: write
@@ -35,8 +35,9 @@ jobs:
       - name: Vapur, İZBAN, metro
         continue-on-error: true
         run: |
-          G=$(TZ=Europe/Istanbul date +%u)
-          if [ "$GITHUB_EVENT_NAME" != schedule ] || [ "$G" = 1 ] || [ "$G" = 4 ]; then node bot/vapur.mjs; node bot/sabit.mjs && echo "BU_KOSU=1" >> "$GITHUB_ENV"; fi
+          G=$(TZ=Europe/Istanbul date +%u); [ "$GITHUB_EVENT_NAME" = schedule ] || G=1
+          case $G in 1|4) node bot/vapur.mjs || true; node bot/izban.mjs metro && echo "BU_KOSU=1" >> "$GITHUB_ENV";; esac
+          case $G in 1|4|6|7) node bot/izban.mjs && echo "IZBAN=1" >> "$GITHUB_ENV";; esac
       - name: Tarifeyi çıkar
         id: t
         run: node araclar/tarife.mjs cikti --yaz

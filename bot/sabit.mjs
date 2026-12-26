@@ -1,7 +1,7 @@
 // Az değişen verileri toplar: güzergâh, durak, otobüs kalkış saatleri, İZBAN ve metro tarifesi.
 // Hepsi İzmir Büyükşehir Belediyesi'nin açık verisi. Sonuçlar sabit/ klasörüne yazılır.
 import fs from 'node:fs';
-import { bekle } from './oku.mjs';
+import { bekle } from './oku.mjs'; import { izbanAl, metroAl } from './izban.mjs';
 
 const { hatlar } = JSON.parse(fs.readFileSync(new URL('../hatlar.json', import.meta.url)));
 const H = new Set(hatlar.map(String));
@@ -67,16 +67,6 @@ for (const ad of ['eshot-otobus-hareketsaatleri.csv', 'eshot-otobus-hareket-saat
 const duy = await indir('eshot-otobus-hat-duyurulari.csv');
 if (duy) yaz('duyurular', duy.filter(h => H.has(h.HAT_NO)));
 
-// ---- İZBAN: komşu istasyonlar arasındaki bütün trenler (haritada yürütmek ve aktarma hesabı için) ----
-const ist = ((await servis('izban/istasyonlar')) || []).map(i => ({ id: i.IstasyonId, ad: i.IstasyonAdi, sira: i.IstasyonSirasi, e: n(i.Enlem), b: n(i.Boylam) })).sort((a, b) => b.sira - a.sira);
-yaz('izban-istasyon', ist);
-await bekle(1500);
-const T = {};
-for (let i = 0; i + 1 < ist.length; i++) for (const [a, b] of [[ist[i], ist[i + 1]], [ist[i + 1], ist[i]]]) {
-  const s = await servis(`izban/sefersaatleri/${a.id}/${b.id}`); await bekle(1500);
-  T[`${a.id}>${b.id}`] = s ? s.map(x => [x.HareketSaati.slice(0, 5), x.VarisSaati.slice(0, 5)]) : null;
-}
-yaz('izban-tarife', T);
-const mi = await servis('metro/istasyonlar'); await bekle(1500);
-yaz('metro', { istasyon: (mi || []).map(i => ({ id: i.IstasyonId, ad: i.Adi, sira: i.Sira, e: i.Enlem, b: i.Boylam })), siklik: ((await servis('metro/sefersaatleri')) || []).map(s => ({ tarife: s.TarifeId, bas: s.BaslangicSaati.slice(0, 5), bit: s.BitisSaati.slice(0, 5), dk: s.Aralik })) });
+// ---- İZBAN ve metro (bot/izban.mjs) ----
+await izbanAl(); await metroAl();
 yaz('bilgi', bilgi);

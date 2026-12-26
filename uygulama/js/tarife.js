@@ -14,6 +14,6 @@ export function uygula(ag, veri, T, t = Date.now()) {
     if (ag?.hat[no]) ag.hat[no].k = K; if (veri?.hat[no]) for (const y of [1, 2, 3]) veri.hat[no].kalkis[y] = { 1: kalkisAc(K[y][0]), 2: kalkisAc(K[y][1]) };
   }
   if (ag) { for (const h of ag.tramvay || []) if (T.tramvay?.[h.no]?.length) h.sefer = T.tramvay[h.no]; if (T.vapur) ag.vapur = T.vapur; }
-  if (veri) { if (T.izban && T.izban.ist === veri.izban.ist.length) Object.assign(veri.izban, { g: T.izban.g, k: T.izban.k }); if (T.metro?.length) veri.metro.siklik = T.metro; }
+  if (veri) { if (T.izban && T.izban.ist === veri.izban.ist.length) Object.assign(veri.izban, { g: T.izban.g, k: T.izban.k, tip: T.izban.tip }); if (T.metro?.length) veri.metro.siklik = T.metro; }
   return Object.values(H).join();
 }

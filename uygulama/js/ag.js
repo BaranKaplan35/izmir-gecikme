@@ -1,6 +1,6 @@
 // Bütün ağ: İzmir'deki her durak, her otobüs hattı, İZBAN, metro, tramvay ve vapur.
 // ag.json'u açar, durak arar, yakındakini bulur, planlayıcının (plan.js) kullanacağı düzeni kurar. Arayüzden bağımsızdır, Node ile de çalışır.
-import { xy, Yol, saatCarpan, zaman, yayKat, yayTaban, yayAc } from './hesap.js';
+import { xy, Yol, saatCarpan, zaman, trenGun, yayKat, yayTaban, yayAc } from './hesap.js';
 
 export const TUR = { durak: 0, izban: 1, metro: 2, tramvay: 3, vapur: 4 };
 const TURAD = ['', ' İZBAN', ' metro', ' tramvay', ' iskelesi'];
@@ -106,10 +106,10 @@ export class Ag {
     // İZBAN: aynı istasyonlar arasında çalışan trenler bir düzen
     for (const yon of ['g', 'k']) {
       const I = yon === 'g' ? iz : [...iz].reverse(), G = {};
-      for (const r of this.veri.izban[yon]) { const g = `${r[0]}-${(r.length - 1) / 2}`; (G[g] || (G[g] = [])).push(r); }
+      for (const t of [1, 2, 3]) for (const r of trenGun(this.veri.izban, t)[yon]) { const g = `${r[0]}-${(r.length - 1) / 2}`; (G[g] = G[g] || { 1: [], 2: [], 3: [] })[t].push(r); }
       for (const [a, R] of Object.entries(G)) {
-        const [b, n] = a.split('-').map(Number), T = R.map(r => { const v = new Float64Array(n + 1), k = new Float64Array(n + 1); for (let j = 0; j < n; j++) { k[j] = r[1 + 2 * j] * 60; v[j + 1] = r[2 + 2 * j] * 60; } v[0] = k[0]; k[n] = v[n]; return { v, k }; }).sort((p, q) => p.k[0] - q.k[0]);
-        L.push({ tip: 'tren', tur: TUR.izban, hatAd: 'İZBAN', yonAd: `${this.ad[I[b + n]]} yönü`, yon, son: this.ad[I[b + n]], N: Int32Array.from(I.slice(b, b + n + 1)), T: { 1: T, 2: T, 3: T } });
+        const [b, n] = a.split('-').map(Number), ac = Q => Q.map(r => { const v = new Float64Array(n + 1), k = new Float64Array(n + 1); for (let j = 0; j < n; j++) { k[j] = r[1 + 2 * j] * 60; v[j + 1] = r[2 + 2 * j] * 60; } v[0] = k[0]; k[n] = v[n]; return { v, k }; }).sort((p, q) => p.k[0] - q.k[0]), T = { 1: ac(R[1]) }; for (const t of [2, 3]) T[t] = String(R[t]) === String(R[1]) ? T[1] : ac(R[t]);
+        L.push({ tip: 'tren', tur: TUR.izban, hatAd: 'İZBAN', yonAd: `${this.ad[I[b + n]]} yönü`, yon, son: this.ad[I[b + n]], N: Int32Array.from(I.slice(b, b + n + 1)), T });
       }
     }
     // Metro ve tramvay: saat değil sıklık yayınlanıyor. İstasyon arası süre uzaklıktan hesaplanır.

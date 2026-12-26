@@ -29,16 +29,20 @@
 <main id="yol" class="ekran"></main>
 <main id="ara" class="ekran arama-ekran" hidden></main>
 <main id="duraklar" class="ekran arama-ekran" hidden></main>
+<main id="sefer" class="ekran" hidden></main>
+<main id="ray" class="ekran" hidden></main>
 
 <main id="sec" class="ekran arama-ekran" hidden>
-  <h1 class="baslik">Otobüsteyim</h1>
-  <p class="giris">Bindiğin hattı yaz. Ne zaman ineceğini, trene yetişip yetişmeyeceğini söyleyelim.</p>
+  <h1 class="baslik">Yoldayım</h1>
+  <p class="giris">Bindiğin hattı yaz ya da vapurunu seç. Ne zaman ineceğini, inince neye yetişeceğini söyleyelim.</p>
   <input id="hat-ara" type="search" inputmode="numeric" autocomplete="off" placeholder="Hat numarası" aria-label="Hat numarası">
+  <button id="bul" class="dugme ikinci" type="button">Bindiğim aracı bul</button>
+  <p id="bul-durum" class="soluk" role="status">Otobüsünü, vapurunu ya da İZBAN’ını konumunla bulurum. Konumun telefonundan çıkmaz.</p>
+  <ul id="bul-ray" class="satirlar arama"></ul>
+  <div id="bul-aday" class="pano"></div>
   <div class="pano-ust"><h2 id="sec-ad"></h2><span>Sıradaki kalkış</span></div>
   <div id="sec-pano" class="pano"></div>
-  <button id="bul" class="dugme ikinci" type="button">Bindiğim otobüsü bul</button>
-  <p id="bul-durum" class="soluk" role="status">Numarasını bilmiyorsan konumunla bulurum. Konumun telefonundan çıkmaz.</p>
-  <div id="bul-aday" class="pano"></div>
+  <div id="vapurda" hidden><div class="pano-ust"><h2>Vapurdaysan</h2><span>Varış</span></div><ul id="vapur-liste" class="satirlar arama"></ul></div>
 </main>
 
 <main id="ana" class="ekran" hidden>
@@ -49,7 +53,7 @@
       <button id="degistir2" class="yazi-dugme" type="button">Değiştir</button>
     </div>
     <div class="cevap" aria-live="polite"><h1 id="karar" class="karar"></h1><p id="cumle" class="cumle"></p></div>
-    <div id="makas" aria-hidden="true"></div>
+    <div id="makas" class="makas" aria-hidden="true"></div>
   </section>
   <div class="govde">
     <div class="secim">
@@ -91,7 +95,8 @@
 
 <nav id="alt" aria-label="Sayfalar">
   <a href="#" data-git="yol"><svg viewBox="0 0 24 24"><circle cx="6" cy="18.500" r="2.500"/><circle cx="18" cy="5.500" r="2.500"/><path d="M8.500 18.500H15a3.250 3.250 0 0 0 0-6.500H9a3.250 3.250 0 0 1 0-6.500h6.500"/></svg><span>Yolculuk</span></a>
-  <a href="#otobus" data-git="ana"><svg viewBox="0 0 24 24"><rect x="4.500" y="4" width="15" height="13" rx="2.800"/><path d="M4.500 11.500h15M8 17v2.800M16 17v2.800M8 14.300h.01M16 14.300h.01"/></svg><span>Otobüsteyim</span></a>
+  <a href="#sefer" data-git="sefer"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.400 2"/></svg><span>Sefer</span></a>
+  <a href="#otobus" data-git="ana"><svg viewBox="0 0 24 24"><rect x="4.500" y="4" width="15" height="13" rx="2.800"/><path d="M4.500 11.500h15M8 17v2.800M16 17v2.800M8 14.300h.01M16 14.300h.01"/></svg><span>Yoldayım</span></a>
   <a href="#duraklar" data-git="duraklar"><svg viewBox="0 0 24 24"><path d="M6.500 21V3.500M6.500 5H17l2.500 3-2.500 3H6.500M4 21h5"/></svg><span>Duraklar</span></a>
   <a href="#harita" data-git="harita"><svg viewBox="0 0 24 24"><path d="M9 4 3 6.500v13L9 17l6 3 6-2.500V4.500L15 7 9 4Zm0 0v13m6-10v13"/></svg><span>Harita</span></a>
 </nav>

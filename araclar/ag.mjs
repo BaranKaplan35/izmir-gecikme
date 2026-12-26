@@ -70,7 +70,8 @@ for (const h of ham.hatlar.sort((a, b) => a[0] - b[0])) {
 const K = D.filter(d => kul.has(d[0])), yeni = new Map(K.map((d, i) => [d[0], i])); let pe = 0, pb = 0, pi = 0; cikti.durak.ad = K.map(d => baslik(d[1])).join('|');
 for (const d of K) { cikti.durak.id.push(d[0] - pi); cikti.durak.e.push(d[2] - pe); cikti.durak.b.push(d[3] - pb); [pi, pe, pb] = [d[0], d[2], d[3]]; }
 const eksik = []; for (const no in cikti.hat) { const o = cikti.hat[no]; if (o.eksik) eksik.push([no, o.eksik]); delete o.eksik; for (const y in o.y) { const z = o.y[y]; let p = 0; o.y[y] = [z.son, kod(z.P), z.S.map(q => yeni.get(q.id)), z.S.map(q => { const m = Math.round(q.s / 10), f = m - p; p = m; return f; })]; } }
-if (ham.vapur) cikti.vapur = ham.vapur;
+// Vapur saatleri ayrı gelir (bot/vapur.mjs, araclar/vapur.mjs): ağ yenilenince eldeki tarife korunur
+try { const e = JSON.parse(fs.readFileSync('uygulama/ag.json')); if (e.vapur) cikti.vapur = e.vapur; } catch { /* ilk kurulum */ }
 // Her durağın ilçesi: OpenStreetMap sınırlarının içinde mi (bot/il.mjs çıktısı). Kıyıda dışarıda kalanlara en yakın sınır.
 if (process.argv[3]) {
   const I = JSON.parse(fs.readFileSync(process.argv[3])).ilce.sort((a, b) => a.ad.localeCompare(b.ad, 'tr')), H = I.map(i => i.halka.map(h => { const o = []; for (let j = 0; j < h.length; j += 2) o.push([mx(h[j + 1]), my(h[j])]); return o; }));

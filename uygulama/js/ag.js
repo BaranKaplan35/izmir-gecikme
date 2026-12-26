@@ -4,6 +4,8 @@ import { xy, Yol, saatCarpan, zaman, yayKat, yayTaban, yayAc } from './hesap.js'
 
 export const TUR = { durak: 0, izban: 1, metro: 2, tramvay: 3, vapur: 4 };
 const TURAD = ['', ' İZBAN', ' metro', ' tramvay', ' iskelesi'];
+/** Aramada o türün öbür adları: “alsancak vapuru”, “konak iskele” yazan da bulsun */
+const ESAD = ['', ' tren istasyonu', ' istasyonu', ' tram duragi', ' vapuru iskelesi feribot'];
 /** Belediyenin tramvay hat numaraları -> herkesin bildiği ad. Çiğli'de tramvay halka çizer, yönü tabelasındaki renkle ayrılır. */
 const TRAM = { 1: 'Konak Tramvayı', 2: 'Konak Tramvayı', 3: 'Karşıyaka Tramvayı', 4: 'Karşıyaka Tramvayı', 5: 'Çiğli Tramvayı', 6: 'Çiğli Tramvayı', 7: 'Karşıyaka Tramvayı', 8: 'Karşıyaka Tramvayı' };
 /** 1 Ocak ve resmî tatillerde pazar tarifesi. Bayramların tarihi 2027 için. */
@@ -115,12 +117,23 @@ export class Ag {
     rayli(me, TUR.metro, 15.5, 40, this.veri.metro.siklik, 'Metro'); rayli([...me].reverse(), TUR.metro, 15.5, 40, this.veri.metro.siklik, 'Metro');
     tr.forEach((N, i) => { if (N.length > 2) rayli(N.filter((q, j) => !j || q !== N[j - 1]), TUR.tramvay, 7.5, 32, this.ham.tramvay[i].sefer, TRAM[this.ham.tramvay[i].no] || 'Tramvay', (/\((\S+)\)/.exec(this.ham.tramvay[i].ad) || [])[1]?.toLocaleLowerCase('tr')); });
     if (this.ham.vapur) for (const [k, S] of Object.entries(this.ham.vapur.sefer)) {
-      const [a, b] = k.split('-').map(q => this.ist[`4-${q}`]), T = {}; for (const t of [1, 2, 3]) T[t] = (S[t] || []).filter(q => q[1] > q[0] && q[1] - q[0] < 70).map(q => { const x = Float64Array.of(q[0] * 60, q[1] * 60); return { v: x, k: x }; });
-      if (T[1].length || T[2].length || T[3].length) L.push({ tip: 'tren', tur: TUR.vapur, hatAd: 'Vapur', yonAd: `${this.ad[b]} vapuru`, son: this.ad[b], N: Int32Array.of(a, b), T });
+      // Sefer: [kalkış, varış, yolda uğradığı iskeleler...]. 5: cuma, gece seferleriyle
+      const K = k.split('-').map(Number), [a, b] = K.map(q => this.ist[`4-${q}`]), T = {}, araba = (this.ham.vapur.araba || []).some(q => q.includes(K[0]) && q.includes(K[1])); for (const t of [1, 2, 3, 5]) if (S[t] || t < 5) T[t] = (S[t] || []).filter(q => q[1] > q[0] && q[1] - q[0] < 90).map(q => { const x = Float64Array.of(q[0] * 60, q[1] * 60); return { v: x, k: x, ugra: q.slice(2).map(u => this.ist[`4-${u}`]) }; });
+      if (T[1].length || T[2].length || T[3].length) L.push({ tip: 'tren', tur: TUR.vapur, hatAd: 'Vapur', araba, yonAd: `${this.ad[b]} ${araba ? 'arabalı vapuru' : 'vapuru'}`, son: this.ad[b], N: Int32Array.of(a, b), T });
     }
     // Düğümden geçen düzenler
     const say = new Int32Array(this.n + 1); for (const d of L) for (const i of d.N) say[i + 1]++; for (let i = 0; i < this.n; i++) say[i + 1] += say[i];
     const yer = say.slice(); this.ds = say; this.dp = new Int32Array(say[this.n]); this.dk = new Int32Array(say[this.n]); L.forEach((d, p) => d.N.forEach((i, j) => { const y = yer[i]++; this.dp[y] = p; this.dk[y] = j; }));
+  }
+  /** O günün trenleri ya da vapurları. Cuma gecesi ek vapur var; bugün iptal edilen sefer sayılmaz. gunKoy ile hangi güne bakıldığı söylenir */
+  tren(d, tar) { return (this.bugun && d.Tg?.tar === tar && d.Tg.L) || (tar === 1 && this.cuma && d.T[5]) || d.T[tar]; }
+  /** t: bakılan günün içinden bir an (ms) */
+  gunKoy(t, simdi = Date.now()) { const g = q => new Date(q + 3 * 3600e3), a = g(t); this.cuma = a.getUTCDay() === 5; this.bugun = a.toISOString().slice(0, 10) === g(simdi - 3 * 3600e3).toISOString().slice(0, 10); this.gunAd = `${this.cuma ? 'c' : ''}${this.bugun ? `b${this.iptalNo || 0}` : ''}`; return this; }
+  /** Bugün iptal olan vapurlar. iskele: düğüm; tar: bugünün tarifesi; cuma: bugün cuma mı; L: [{t: kalkış saniyesi, son: [iskele adları], iptal, neden}] belediyenin o iskele için verdiği güncel liste */
+  iptalKoy(iskele, tar, cuma, L) {
+    if (!L.length) return false; const V = new Map(); for (const s of L) for (const ad of s.son) { const k = `${ad}|${s.t}`; if (!V.has(k) || !s.iptal) V.set(k, s); } let degisti = false;
+    for (const d of this.desen) if (d.tur === TUR.vapur && d.N[0] === iskele) { const T = (tar === 1 && cuma && d.T[5]) || d.T[tar], I = []; const G = T.filter(q => { const s = V.get(`${this.ad[d.N[1]]}|${q.k[0]}`); if (s?.iptal) { I.push({ t: q.k[0], neden: s.neden }); return false; } return true; }), im = I.map(i => i.t).join(); if (im !== (d.Tg?.im || '')) { d.Tg = I.length ? { tar, L: G, I, im } : null; degisti = true; } }
+    if (degisti) this.iptalNo = (this.iptalNo || 0) + 1; return degisti;
   }
   /** Bir düğümden geçen düzenler: [[düzen sırası, içindeki yeri]] */
   gecen(i) { const O = []; for (let q = this.ds[i]; q < this.ds[i + 1]; q++) O.push([this.dp[q], this.dk[q]]); return O; }
@@ -144,10 +157,10 @@ export class Ag {
   /** Ad ya da hat numarasıyla arar: {hat: [...], yer: [{ad, tur, dugum: [...], hat: [...]}]}. Yolun iki yanındaki aynı adlı duraklar tek satır olur. */
   ara(yazi, en = 14, merkez = null) {
     const q = sade(yazi); if (!q) return { hat: [], yer: [] }; const P = q.split(' ');
-    if (!this.arama) this.arama = this.ad.map((_, i) => ' ' + sade(this.adi(i)));
+    if (!this.arama) this.arama = this.ad.map((_, i) => ` ${sade(this.adi(i))} |${ESAD[this.tur[i]]}`);
     const hat = Object.values(this.hatlar).filter(h => (/^\d+$/.test(q) ? String(h.no).startsWith(q) : P.every(p => (' ' + sade(h.ad)).includes(' ' + p)))).sort((a, b) => a.no - b.no).slice(0, /^\d+$/.test(q) ? 8 : 4), A = [];
     if (/^\d{5}$/.test(q) && this.sira.has(+q)) A.push([0, this.sira.get(+q)]);
-    if (!/^\d+$/.test(q)) for (let i = 0; i < this.n; i++) { const a = this.arama[i]; let puan = 0; for (const p of P) { const y = a.indexOf(' ' + p); if (y < 0) { puan = -1; break; } puan += y === 0 ? 0 : 1; if (a[y + 1 + p.length] !== undefined && a[y + 1 + p.length] !== ' ') puan += 0.5; } if (puan >= 0) A.push([puan - (this.tur[i] ? 1.9 : 0.4) + a.length / 200 + (merkez ? Math.min(2.5, Math.hypot(this.X[i] - merkez[0], this.Y[i] - merkez[1]) / 9000) : 0), i]); }
+    if (!/^\d+$/.test(q)) for (let i = 0; i < this.n; i++) { const a = this.arama[i], ayr = a.indexOf('|'); let puan = 0; for (const p of P) { const y = a.indexOf(' ' + p); if (y < 0) { puan = -1; break; } puan += y === 0 ? 0 : y > ayr ? 0.6 : 1; if (a[y + 1 + p.length] !== undefined && a[y + 1 + p.length] !== ' ') puan += y > ayr ? 0.1 : 0.5; } if (puan >= 0) A.push([puan - (this.tur[i] ? 1.9 : 0.4) + (ayr - 1) / 200 + (merkez ? Math.min(2.5, Math.hypot(this.X[i] - merkez[0], this.Y[i] - merkez[1]) / 9000) : 0), i]); }
     A.sort((a, b) => a[0] - b[0]); const Y = [];
     for (const [puan, i] of A) { const e = Y.find(y => y.ad === this.ad[i] && y.tur === this.tur[i] && y.dugum.some(j => Math.hypot(this.X[i] - this.X[j], this.Y[i] - this.Y[j]) < 260)); if (e) e.dugum.push(i); else if (Y.length < en * 3) Y.push({ ad: this.ad[i], tur: this.tur[i], dugum: [i], puan }); }
     return { hat, yer: Y.slice(0, en).map(y => ({ ...y, hat: this.gecenHat(y.dugum) })) };

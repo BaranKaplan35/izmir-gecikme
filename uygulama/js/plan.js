@@ -7,6 +7,7 @@ import { yayKat } from './hesap.js';
 
 const PAY = 60;                    // araca binmeden bir dakika önce orada ol
 const AKTARMA = 90 * 60;
+const EK_ARAC = 300;               // vapurdan inince bir araca daha binmek, beş dakikadan çok kazandırıyorsa önerilir
 const EN_AZ = 500;                 // bundan kısa yolu otobüsle gitmek yerine yürünür (metre)
 const YK = 1.13;                   // plan yaparken yürüyüşe konan pay: on kişiden dokuzu bu sürede yürür
 
@@ -21,8 +22,12 @@ const tabanIleri = (P, b, w) => { for (const [a, z, dk] of P) if (b <= z) { cons
 const tabanGeri = (P, b, w) => { for (let i = P.length - 1; i >= 0; i--) { const [a, z, dk] = P[i]; if (b >= a) { const s = b >= z ? z : b - w * dk; if (s >= a) return s; } } return -Infinity; };
 export const siklikDk = (P, b) => { const q = P.find(([a, z]) => b >= a - 600 && b <= z); return q ? q[2] / 60 : null; };
 
+/** Yolcunun gözünde aynı olan seferler: otobüste hat ve yön, İZBAN'da yön, vapurda gidilen iskele, metro ve tramvayda hat ve yön */
+export function yonAnahtar(A, p) { const d = A.desen[p]; return d.tip === 'oto' ? `o${d.hat}-${d.yon}` : d.tur === TUR.izban ? `i${d.yon}` : d.tur === TUR.vapur ? `v${A.kod[d.N[1]]}` : `s${p}`; }
+const vapurMu = y => y.bacak.some(b => b.tip === 'vapur');
+
 export class Plan {
-  constructor(ag) { this.a = ag; this.gor = {}; this.canli = new Map(); this.hiz = 1.25; this.ozel = {}; this.enCok = 12; this.kom = []; }
+  constructor(ag) { this.a = ag; this.gor = {}; this.canli = new Map(); this.hiz = 1.25; this.ozel = {}; this.enCok = 12; this.vapurCok = 18; this.kom = []; }
 
   /** Yürüme süresi: kuş uçuşu mesafenin 1,3 katı. İstasyona girip perona inmek bir dakika. */
   /** Saatin ve o anki trafiğin çarpanı; yarının planında şu anki trafik sayılmaz */
@@ -31,16 +36,16 @@ export class Plan {
   /** İki düğüm arası yürüyüş. Kişi bir durakla peron arasını kendisi ölçtüyse o süre geçerlidir (ozel). */
   gecis(i, j, m) { if (this.ozelVar) { const o = this.ozel[`${this.a.kod[i]}-${this.a.kod[j]}`] ?? this.ozel[`${this.a.kod[j]}-${this.a.kod[i]}`]; if (o !== undefined) return o * 60; } return this.yuru(m, i, j); }
   /** Yürüyüş ayarları değişti: hiz metre/saniye, enCok dakika, ozel {"durak-istasyon": dakika} */
-  ayar({ hiz = this.hiz, enCok = this.enCok, ozel = this.ozel }) { Object.assign(this, { hiz, enCok, ozel, ozelVar: Object.keys(ozel).length > 0, kom: [] }); }
+  ayar({ hiz = this.hiz, enCok = this.enCok, ozel = this.ozel, vapurCok = this.vapurCok }) { Object.assign(this, { hiz, enCok, ozel, vapurCok, ozelVar: Object.keys(ozel).length > 0, kom: [] }); }
   /** Yürüyerek geçilebilecek düğümler ve süreleri: [düğüm, saniye, ...] */
   komsu(i) { const k = this.kom[i]; if (k) return k; const H = this.a.komsu(i), o = new Float64Array(H.length); for (let q = 0; q < H.length; q += 2) { o[q] = H[q]; o[q + 1] = this.gecis(i, H[q], H[q + 1]); } return (this.kom[i] = o); }
 
   /* ---------- Görünüm: gün tipine göre seferler; geriye arama için ters çevrilmiş hâli ---------- */
   gorunum(tar, ters, guven) {
-    const k = `${tar}${ters}${guven}`; if (this.gor[k]) return this.gor[k]; const w = guven ? 0.9 : 0.5, cev = a => Float32Array.from(a, (_, i) => -a[a.length - 1 - i]);
+    const k = `${tar}${ters}${guven}${this.a.gunAd || ''}`; if (this.gor[k]) return this.gor[k]; const w = guven ? 0.9 : 0.5, cev = a => Float32Array.from(a, (_, i) => -a[a.length - 1 - i]);
     const D = this.a.desen.map(d => {
       if (d.tip === 'oto') { const b = guven ? d.E : d.M, v = guven ? d.G : d.M, K = d.K[tar], F = this.carpanlar(d.k, K, tar, v[v.length - 1]), Fv = guven ? this.carpanlar(d.k, K, tar, v[v.length - 1], d) : F; return ters ? { tip: 'oto', S: cev(d.S), N: d.N.slice().reverse(), K: Float64Array.from(K, (_, i) => -K[K.length - 1 - i]), F: Fv.slice().reverse(), Fv: F.slice().reverse(), bin: cev(v), var: cev(b) } : { tip: 'oto', S: d.S, N: d.N, K, F, Fv, bin: b, var: v }; }
-      if (d.tip === 'tren') { const T = d.T[tar], c = a => Float64Array.from(a, (_, i) => -a[a.length - 1 - i]); return ters ? { tip: 'tren', N: d.N.slice().reverse(), T: T.map((_, i) => { const q = T[T.length - 1 - i]; return { v: c(q.k), k: c(q.v) }; }) } : { tip: 'tren', N: d.N, T }; }
+      if (d.tip === 'tren') { const T = this.a.tren(d, tar), c = a => Float64Array.from(a, (_, i) => -a[a.length - 1 - i]); return ters ? { tip: 'tren', N: d.N.slice().reverse(), T: T.map((_, i) => { const q = T[T.length - 1 - i]; return { v: c(q.k), k: c(q.v) }; }) } : { tip: 'tren', N: d.N, T }; }
       const P = d.P[tar]; return ters ? { tip: 'sik', N: d.N.slice().reverse(), R: cev(d.R), taban: b => -tabanGeri(P, -b, w), P } : { tip: 'sik', N: d.N, R: d.R, taban: b => tabanIleri(P, b, w), P };
     });
     return (this.gor[k] = { ters, desen: D, tar, guven, pb: ters ? 0 : PAY, pv: ters ? PAY : 0 });
@@ -59,7 +64,7 @@ export class Plan {
 
   /* ---------- Arama (RAPTOR) ---------- */
   /** bas, hed: Map düğüm -> saniye. Dönen: tur sayısına göre en iyi yolculuklar */
-  ara(G, bas, hed, { tur = 4, sinir = Infinity } = {}) {
+  ara(G, bas, hed, { tur = 4, sinir = Infinity, ham = false } = {}) {
     const A = this.a, n = A.n, en = new Float64Array(n).fill(Infinity), enA = new Float64Array(n).fill(Infinity), ters = G.ters, yk = G.guven ? YK : 1, izler = [null], O = [];     // en: orada olmanın, enA: araçtan orada inmenin en erkeni
     let on = new Float64Array(n).fill(Infinity), isaret = [], hedEn = sinir;
     for (const [i, t] of bas) { on[i] = en[i] = t; isaret.push(i); }
@@ -90,17 +95,33 @@ export class Plan {
         }
       }
       // Yürüyerek aktarma
-      if (k < tur) for (const i of deg) { const t = ar[i], H = this.komsu(i); for (let q = 0; q < H.length; q += 2) { const j = H[q], u = t + H[q + 1] * yk; if (u < en[j] && u < hedEn) { en[j] = yeni[j] = u; iz.y[j] = i; is.add(j); } } }
-      izler.push(iz); if (son) O.push({ t: son.t, k, yol: this.iziSur(G, izler, k, son.i, bas) });
+      if (k < tur || ham) for (const i of deg) { const t = ar[i], H = this.komsu(i); for (let q = 0; q < H.length; q += 2) { const j = H[q], u = t + H[q + 1] * yk; if (u < en[j] && u < hedEn) { en[j] = yeni[j] = u; iz.y[j] = i; is.add(j); } } }
+      iz.t = yeni; izler.push(iz); if (son) O.push({ t: son.t, k, yol: this.iziSur(G, izler, k, son.i, bas) });
       on = yeni; isaret = [...is];
     }
-    return O;
+    return ham ? { en, izler } : O;
+  }
+  /** Ham aramada bir düğüme giden yol: son iyileştiği turdan geriye */
+  izi(G, H, i, bas) { let k = H.izler.length - 1; while (k > 0 && !(H.izler[k].t[i] < Infinity)) k--; if (!k) return []; const z = H.izler[k]; return this.iziSur(G, H.izler, k, z.y[i] >= 0 ? z.y[i] : i, bas); }
+  /**
+   * İçinde vapur olan en iyi yolculuk. İZBAN birkaç dakika erken varıyorsa genel arama vapuru hiç göstermez; oysa çoğu kişi körfezi vapurla geçmek ister.
+   * Üç parça: iskeleye kadar, ilk uygun vapur, iskeleden sonrası. Ters aramada parçalar da ters sırayla bulunur.
+   */
+  vapurla(G, bas, hed, tur = 2) {
+    const A = this.a, V = this.vapurD || (this.vapurD = A.desen.map((_, p) => p).filter(p => A.desen[p].tur === TUR.vapur)); if (!V.length) return null;
+    const H = this.ara(G, bas, new Map(), { tur, ham: true }), B = new Map();
+    for (const p of V) { const d = G.desen[p], [a, b] = d.N, h = H.en[a]; if (h === Infinity) continue; const s = d.T.findIndex(q => q.k[0] >= h + G.pb - 1); if (s < 0) continue; const t = d.T[s].v[1] + G.pv; if (!(B.get(b)?.t <= t)) B.set(b, { t, p, s, a }); }
+    const yk = G.guven ? YK : 1, ikinci = new Map(), kim = new Map(), koy = (i, t, b) => { if (!(ikinci.get(i) <= t)) { ikinci.set(i, t); kim.set(i, b); } }; let en = null;
+    for (const [b, { t }] of B) { const h = hed.get(b); if (h !== undefined && (!en || t + h < en.c)) en = { t: t + h, c: t + h, b, yol: [] }; koy(b, t, b); const K = this.komsu(b); for (let q = 0; q < K.length; q += 2) koy(K[q], t + K[q + 1] * yk, b); }
+    for (const r of this.ara(G, ikinci, hed, { tur, sinir: en ? en.c - EK_ARAC : Infinity })) if (!en || r.t + EK_ARAC * r.k < en.c) en = { t: r.t, c: r.t + EK_ARAC * r.k, yol: r.yol, b: kim.get(G.ters ? r.yol[r.yol.length - 1].inN : r.yol[0].binN) };
+    const u = en && B.get(en.b); if (!u) return null; const d = A.desen[u.p], v = { p: u.p, bin: 0, in: 1, no: G.ters ? G.desen[u.p].T.length - 1 - u.s : u.s, binN: d.N[0], inN: d.N[1] }, ilk = this.izi(G, H, u.a, bas);
+    return { t: en.t, yol: G.ters ? [...en.yol, v, ...ilk] : [...ilk, v, ...en.yol] };
   }
   iziSur(G, izler, k, i, bas) {
     const Y = [], A = this.a;
     for (; k > 0; k--) { const z = izler[k]; if (Y.length && z.y[i] >= 0) i = z.y[i]; const p = z.p[i], N = G.desen[p].N, L = N.length; Y.push(G.ters ? { p, s: z.s[i], bin: L - 1 - z.i[i], in: L - 1 - z.b[i] } : { p, s: z.s[i], bin: z.b[i], in: z.i[i] }); i = N[z.b[i]]; }
     if (!G.ters) Y.reverse();
-    for (const r of Y) { const d = A.desen[r.p]; if (d.tip === 'oto') r.K = G.ters ? -r.s : r.s; else if (d.tip === 'tren') r.no = G.ters ? d.T[G.tar].length - 1 - r.s : r.s; else r.v = G.ters ? -r.s : r.s; delete r.s; r.binN = d.N[r.bin]; r.inN = d.N[r.in]; }
+    for (const r of Y) { const d = A.desen[r.p]; if (d.tip === 'oto') r.K = G.ters ? -r.s : r.s; else if (d.tip === 'tren') r.no = G.ters ? A.tren(d, G.tar).length - 1 - r.s : r.s; else r.v = G.ters ? -r.s : r.s; delete r.s; r.binN = d.N[r.bin]; r.inN = d.N[r.in]; }
     return Y;
   }
 
@@ -110,7 +131,8 @@ export class Plan {
     const A = this.a, O = new Map(), koy = (i, t) => { if (!(O.get(i) <= t)) O.set(i, t); }, ek = (yer.ek || 0) * 60, [x, y] = this.konum(yer), R = yer.r || 0, bir = yer.dugum ? yer.dugum[0] : -1, sec = new Set(yer.dugum || []);
     for (const i of sec) koy(i, ek);
     // En çok yürünecek süre kişinin seçimi; çevrede hiçbir şey yoksa halka genişler
-    for (const dk of [this.enCok, 25, 45]) { const r = dk * 60 * this.hiz / 1.3; for (const [i, m] of A.cevre(x, y, r + R)) if (!sec.has(i)) koy(i, ek + this.yuru(Math.max(0, m - R), bir, i) + (yer.dugum ? 30 : 0)); if (O.size) break; }
+    // İskeleler seyrektir, vapura binecek kişi biraz daha uzağa yürür (vapurCok)
+    for (const dk of [this.enCok, 25, 45]) { const r = dk * 60 * this.hiz / 1.3, rv = Math.max(dk, this.vapurCok) * 60 * this.hiz / 1.3; for (const [i, m] of A.cevre(x, y, rv + R)) if (!sec.has(i) && (m <= r + R || A.tur[i] === TUR.vapur)) koy(i, ek + this.yuru(Math.max(0, m - R), bir, i) + (yer.dugum ? 30 : 0)); if (O.size) break; }
     return O;
   }
   /** Aramanın yürüyüşe bakışı: fazladan bir dakika yürümek, bir buçuk dakika erken çıkmak kadar sayılır */
@@ -121,7 +143,7 @@ export class Plan {
 
   /** Aynı araçlarla daha az yürünen iniş ve biniş durakları varsa onlara geçer; en geç çıkış saatini hesaplar. S: varılacak saat ya da null */
   duzelt(yol, E0, E1, S, tar, guven) {
-    const A = this.a, y = guven ? YK : 1, bin = (r, i) => { const d = A.desen[r.p]; return d.tip === 'oto' ? r.K + this.kat(d.k, r.K, tar) * (guven ? d.E : d.M)[i] : d.tip === 'tren' ? d.T[tar][r.no].k[i] : null; }, var_ = (r, i) => { const d = A.desen[r.p]; return d.tip === 'oto' ? r.K + this.kat(d.k, r.K, tar) * (guven ? this.genis(d, r.K, tar) * d.G[i] : d.M[i]) : d.tip === 'tren' ? d.T[tar][r.no].v[i] : null; }, uzak = (r, b, i) => i > b && (A.desen[r.p].tip !== 'oto' || A.desen[r.p].S[i] - A.desen[r.p].S[b] >= EN_AZ);
+    const A = this.a, y = guven ? YK : 1, bin = (r, i) => { const d = A.desen[r.p]; return d.tip === 'oto' ? r.K + this.kat(d.k, r.K, tar) * (guven ? d.E : d.M)[i] : d.tip === 'tren' ? A.tren(d, tar)[r.no].k[i] : null; }, var_ = (r, i) => { const d = A.desen[r.p]; return d.tip === 'oto' ? r.K + this.kat(d.k, r.K, tar) * (guven ? this.genis(d, r.K, tar) * d.G[i] : d.M[i]) : d.tip === 'tren' ? A.tren(d, tar)[r.no].v[i] : null; }, uzak = (r, b, i) => i > b && (A.desen[r.p].tip !== 'oto' || A.desen[r.p].S[i] - A.desen[r.p].S[b] >= EN_AZ);
     const Y = yol.map(r => ({ ...r }));
     // Son iniş: hedefe en yakın yürüyüş, varış saati tutuyorsa
     const z = Y[Y.length - 1], Nz = A.desen[z.p].N; let en = null;
@@ -163,7 +185,7 @@ export class Plan {
     for (const [p, bin] of A.gecen(binN)) {
       const d = A.desen[p]; let in_ = -1; for (let j = bin + 1; j < d.N.length; j++) if (d.N[j] === inN) { in_ = j; break; } if (in_ < 0) continue;
       if (d.tip === 'oto') { for (const K of this.seferler(p, tar)) { const f = this.kat(d.k, K, tar), t = K + f * d.M[bin]; if (t >= bas && t <= son) L.push({ p, bin, in: in_, K, kalk: t, erken: K + f * d.E[bin], var: K + f * d.M[in_] }); } }
-      else if (d.tip === 'tren') d.T[tar].forEach((q, no) => { if (q.k[bin] >= bas && q.k[bin] <= son) L.push({ p, bin, in: in_, no, kalk: q.k[bin], erken: q.k[bin], var: q.v[in_] }); });
+      else if (d.tip === 'tren') A.tren(d, tar).forEach((q, no) => { if (q.k[bin] >= bas && q.k[bin] <= son) L.push({ p, bin, in: in_, no, kalk: q.k[bin], erken: q.k[bin], var: q.v[in_] }); });
     }
     return L.sort((a, b) => a.kalk - b.kalk);
   }
@@ -175,7 +197,7 @@ export class Plan {
       if (!i) y = E0.get(r.binN) || 0; else if (onc === r.binN) y = 0; else { m = Math.hypot(A.X[onc] - A.X[r.binN], A.Y[onc] - A.Y[r.binN]); y = this.gecis(onc, r.binN, m); }
       yuruTop += y; const hazir = t + y, b = { ...r, tip: d.tip === 'oto' ? 'otobus' : Object.keys(TUR)[d.tur], yuru: y, hazir, hat: d.hat, yon: d.yon, son: d.son, hatAd: d.hatAd || String(d.hat), yonAd: d.yonAd || `${d.son} yönü`, durakSay: r.in - r.bin };
       if (d.tip === 'oto') { const D = this.otoDene(r.p, r.K, tar); b.kalk = D.z(r.bin, 0, 0); b.var = D.z(r.in, 0, 0); b.erken = Math.max(D.canli ? 0 : r.bin ? 0 : r.K, D.z(r.bin, -1.2816, -0.9)); b.canli = D.canli; b.gelme = D.canli ? 1 : D.r; b.bekliyor = D.bekliyor; b.gorulme = A.gorulme(d.k, r.K); b.kalkis = r.K; }
-      else if (d.tip === 'tren') { const q = d.T[tar][r.no]; b.kalk = b.erken = q.k[r.bin]; b.var = q.v[r.in]; }
+      else if (d.tip === 'tren') { const q = A.tren(d, tar)[r.no]; b.kalk = b.erken = q.k[r.bin]; b.var = q.v[r.in]; }
       else { b.siklik = siklikDk(d.P[tar], hazir - d.R[r.bin]) || d.P[tar][0]?.[2] / 60 || 10; b.kalk = hazir + b.siklik * 30; b.erken = hazir; b.var = b.kalk + d.R[r.in] - d.R[r.bin]; b.enGec = hazir + b.siklik * 60; }
       bacak.push(b); t = b.var;
     });
@@ -202,7 +224,8 @@ export class Plan {
   }
 
   /* ---------- Seçenekler ---------- */
-  imza(y) { return y.map(r => `${r.p}.${r.bin}.${r.in}.${Math.round((r.K ?? r.no ?? 0) / 10)}`).join('|'); }
+  /** Aynı araçlar mı: otobüste kalkış anı, trende ve vapurda sefer sırası; metro ve tramvayda saat aranmaz */
+  imza(y) { return y.map(r => `${r.p}.${r.bin}.${r.in}.${r.K !== undefined ? Math.round(r.K / 10) : r.no ?? 0}`).join('|'); }
   /** Yolculuğun yolcuya maliyeti, dakika cinsinden: geç kalma riski, yürüme ve aktarma da sayılır */
   maliyet(y, simdi) { return (simdi === null ? -y.cik / 60 : y.var / 60 - 0.1 * (y.cik - simdi) / 60) + 0.5 * y.yuruTop / 60 + 4 * y.bacak.length + (y.p < 0.85 ? (0.85 - y.p) * 90 : 0); }
   /** "Şu saatte orada ol". son: saniye. Adım adım verir ki ilk cevap hemen görünsün; son adımda liste tamamdır */
@@ -219,6 +242,7 @@ export class Plan {
     for (const r of geri(son, false).slice(-2)) if (r.cik > en + 120) { const y = ekle(r, false); if (y && y.p < 0.08) O.pop(); } yield this.sirala(O, null);
     // Daha erken çıkmak isteyen için
     for (let i = 0, S = son; i < 7 && this.sirala(O, null).length < 5; i++) { S -= 300 + i * 150; const once = O.length; for (const r of geri(S, true).slice(-1)) if (r.cik < en - 240) ekle(r); if (O.length > once) yield this.sirala(O, null); }
+    if (!O.some(vapurMu)) { const g = this.vapurla(geriG[1], new Map([...this.pay(E1, true)].map(([i, t]) => [i, -(son - t)])), h0), r = g && this.duzelt(g.yol, E0, E1, son, tar, true); if (r && r.cik >= enErken) { O.push(this.kur(r.yol, r.cik, nereden, nereye, tar, son)); yield this.sirala(O, null); } }
   }
   /** "Şimdi çıkıyorum". simdi: saniye */
   *cikisAdim(nereden, nereye, simdi, tar, kac = 4) {
@@ -232,6 +256,10 @@ export class Plan {
       }
       yield this.sirala(O, simdi); t = Math.max(t, bir) + 61;
     }
+    if (O.length && !O.some(vapurMu)) {
+      const r = this.vapurla(ileri, new Map([...p0].map(([q, y]) => [q, simdi + y])), h1); if (!r) return; const u = r.yol[r.yol.length - 1].inN, S = r.t - h1.get(u) + p1.get(u) + 2, g = this.vapurla(geri, new Map([...p1].map(([q, y]) => [q, -(S - y)])), h0), b = g && this.duzelt(g.yol, E0, E1, S, tar, true), z = b && b.cik >= simdi - 1 ? b : { cik: simdi, yol: this.duzelt(r.yol, E0, E1, null, tar, true).yol };
+      O.push(this.kur(z.yol, z.cik, nereden, nereye, tar)); yield this.sirala(O, simdi);
+    }
   }
   varis(...a) { let S = []; for (S of this.varisAdim(...a)); return S; }
   cikis(...a) { let S = []; for (S of this.cikisAdim(...a)); return S; }
@@ -239,12 +267,38 @@ export class Plan {
   sirala(O, simdi) {
     const M = new Map(O.map(y => [y, this.maliyet(y, simdi)])), S = [];
     for (const y of [...O].sort((a, b) => M.get(a) - M.get(b))) if (!S.some(z => (Math.abs(z.cik - y.cik) < 300 && (simdi === null || z.var < y.var + 300)) || (simdi !== null && Math.abs(z.var - y.var) < 240) || (z.cik >= y.cik - 30 && z.var <= y.var + 30 && z.p >= y.p - 0.03 && z.yuruTop <= y.yuruTop + 60))) S.push(y);
+    // Vapur öbürlerine yakınsa listede kalır: İZBAN'dan birkaç dakika geç varıyor diye düşmesin
+    if (S.length && !S.some(vapurMu)) { const v = O.filter(vapurMu).sort((a, b) => M.get(a) - M.get(b))[0]; if (v && v.p >= 0.5 && M.get(v) - M.get(S[0]) <= 38) S.push(v); }
     // Ana seçenek: yüzde 85'i geçenlerin en iyisi. Onun için çok beklemek (ya da çok erken çıkmak) gerekiyorsa, tutma ihtimali yarıdan çok olan en iyi seçenek
     for (const y of O) y.ana = false; if (S.length) { const iyi = S.find(y => y.p >= 0.85), b = S[0]; (iyi && M.get(iyi) - M.get(b) < (simdi === null ? 35 : 20) ? iyi : b.p >= 0.5 ? b : iyi || S.reduce((a, c) => (c.p > a.p ? c : a))).ana = true; }
-     const A5 = S.slice(0, 5), an = S.find(y => y.ana); if (an && !A5.includes(an)) A5[4] = an; return A5.sort((a, b) => a.cik - b.cik);
+    const A5 = S.slice(0, 5), an = S.find(y => y.ana), va = S.find(vapurMu); if (va && !A5.includes(va)) A5[4] = va; if (an && !A5.includes(an)) A5[va === A5[4] ? 3 : 4] = an; return A5.sort((a, b) => a.cik - b.cik);
   }
   /** Bugün oraya varan son yolculuğun çıkış saati */
   sonCikis(nereden, nereye, tar) { const R = this.ara(this.gorunum(tar, true, true), new Map([...this.pay(this.erisim(nereye), true)].map(([i, t]) => [i, -(27 * 3600 - t)])), this.pay(this.erisim(nereden), true)); return R.length ? { cik: -R[R.length - 1].t, yol: R[R.length - 1].yol } : null; }
+  /* ---------- Belli bir sefere yetişme ---------- */
+  /** Bir yerden tek bir durağa yürüyüş (saniye), ne kadar uzak olursa olsun */
+  yayan(yer, i) { const ek = (yer.ek || 0) * 60; if (yer.dugum?.includes(i)) return ek; const [x, y] = this.konum(yer), m = Math.hypot(this.a.X[i] - x, this.a.Y[i] - y); return ek + this.yuru(Math.max(0, m - (yer.r || 0)), yer.dugum ? yer.dugum[0] : -1, i) + (yer.dugum ? 30 : 0); }
+  /** Duraktan o yöne kalkan bütün seferler, saat sırasıyla: [{p, bin, K | no, kalk, bas, son, ugra}]. kalk: duraktan geçişi (beklenen), bas: ilk duraktan kalkışı. yon: yonAnahtar */
+  kalkanlar(dugum, yon, tar) {
+    const A = this.a, L = [], gor = new Set();
+    for (const i of dugum) for (const [p, bin] of A.gecen(i)) {
+      const d = A.desen[p]; if (bin === d.N.length - 1 || yonAnahtar(A, p) !== yon || gor.has(`${p}`)) continue; gor.add(`${p}`);
+      if (d.tip === 'oto') for (const K of this.seferler(p, tar)) L.push({ p, bin, K, kalk: K + this.kat(d.k, K, tar) * d.M[bin] * (bin ? 1 : 0), bas: K, son: d.son });
+      else if (d.tip === 'tren') A.tren(d, tar).forEach((q, no) => L.push({ p, bin, no, kalk: q.k[bin], bas: q.k[0], son: d.son, ugra: q.ugra }));
+    }
+    return L.sort((a, b) => a.kalk - b.kalk);
+  }
+  /**
+   * O sefere yetişir mi? yer: kişinin olduğu yer, s: kalkanlar() satırı, simdi: yola çıktığı an (saniye).
+   * Dönen: {yuru, kalk, erken, enGec, p, gelme, canli, bekliyor}. erken: on seferin dokuzunda aracın bundan önce geçmediği an; enGec: rahat yetişmek için en geç çıkış; p: şimdi çıkarsa yetişme ihtimali.
+   */
+  yetis(yer, s, tar, simdi, n = 240) {
+    const A = this.a, d = A.desen[s.p], yuru = this.yayan(yer, d.N[s.bin]), D = d.tip === 'oto' ? this.otoDene(s.p, s.K, tar) : null, kapi = 20; let iyi = 0, q = 0;
+    const kalk = D ? D.z(s.bin, 0, 0) : s.kalk, erken = D ? Math.max(D.canli ? 0 : s.bin ? 0 : s.K, D.z(s.bin, -1.2816, -0.9)) : s.kalk;
+    // Az denemeyle başlanır; sonuç bir renk sınırına yakınsa hepsi yapılır ki listede “ucu ucuna” yazan sefer açılınca “yetişemezsin” olmasın
+    let k = 0; for (let N = n; ; N = 240) { for (; k < N; k++) { const hazir = simdi + yuru * (1 + 0.1 * Z[q++ & 8191]), z1 = Z[q++ & 8191], z2 = Z[q++ & 8191]; if (hazir <= (D ? D.z(s.bin, z1, z2) : s.kalk - kapi)) iyi++; } if (k >= 240 || (Math.abs(iyi / k - 0.4) > 0.17 && Math.abs(iyi / k - 0.88) > 0.1)) break; }
+    return { yuru, kalk, erken, enGec: erken - PAY - yuru * YK, p: iyi / k, gelme: D ? (D.canli ? 1 : D.r) : 1, canli: D?.canli || null, bekliyor: D?.bekliyor };
+  }
   /** Yalnız yürüyerek (saniye); çok uzaksa null */
   yalnizYuru(a, b) { const [x, y] = this.konum(a), [u, v] = this.konum(b), m = Math.max(0, Math.hypot(x - u, y - v) - (a.r || 0) - (b.r || 0)); return m < 1900 ? this.yuru(m) : null; }
 }

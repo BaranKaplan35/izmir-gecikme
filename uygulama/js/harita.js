@@ -26,6 +26,8 @@ export class Harita {
     for (const c of [this.a, this.b]) { c.width = Math.round(w * this.o); c.height = Math.round(h * this.o); }
     this.ciz();
   }
+  /** iskele: [[ad, x, y]], yol: [[x, y, x, y, ...]] iskeleler arası, yolda(): [[x, y, açı]] tarifeye göre şu an denizde olan vapurlar */
+  vapurKoy(v) { this.vapur = v; this.ciz(); }
   X(x) { return (x - this.cx) * this.k + this.w / 2; } Y(y) { return this.h / 2 - (y - this.cy) * this.k; }
   /** Verilen noktaları ekrana sığdırır; pay: [üst, yan, alt] piksel */
   sigdir(N, pay = [70, 40, 150]) {
@@ -50,19 +52,22 @@ export class Harita {
     // Hatlar
     for (const y of this.hatlar) if (y !== this.sec) this.hatCiz(c, y, r.hat, 2.4);
     if (this.sec) this.hatCiz(c, this.sec, r.sec, 4);
+    // Vapur: kesik çizgi, İZBAN'dan ince
+    if (this.vapur && k > 0.012) { c.setLineDash([6, 6]); c.globalAlpha = this.plan ? 0.35 : 0.8; cizgi(this.vapur.yol, r.izban, 1.6); c.setLineDash([]); c.globalAlpha = 1; }
     // İZBAN
     cizgi(this.z.izban, r.hale, 5.5); cizgi(this.z.izban, r.izban, 3); if (this.plan) this.planCiz(c, r);
     c.font = '600 13px Sofia, sans-serif'; c.textBaseline = 'middle'; const dolu = this.planYazi = [];
     const yaz = (t, x, y, renk, hiza = 'left') => { const g = c.measureText(t).width; let x0 = hiza === 'center' ? x - g / 2 : x; if (hiza !== 'center' && x0 + g > this.w - 4) x0 = x - g - 24; if (x0 < -g || x0 > this.w || y < 0 || y > this.h || dolu.some(d => x0 < d[2] && x0 + g > d[0] && y - 8 < d[3] && y + 8 > d[1])) return; dolu.push([x0 - 5, y - 9, x0 + g + 5, y + 9]); c.textAlign = 'left'; c.lineWidth = 4; c.strokeStyle = r.hale; c.strokeText(t, x0, y); c.fillStyle = renk; c.fillText(t, x0, y); };
     if (this.plan) { c.font = '700 15px Sofia, sans-serif'; for (const [x, y, ad, t] of this.plan.nok) { if (t === 'inis') continue; yaz(ad, this.X(x) + 12, this.Y(y) - (t === 'uc' ? 0 : 13), r.sec); } c.font = '600 13px Sofia, sans-serif'; }
     for (const [, ad, x, y] of this.ist) { const X = this.X(x), Y = this.Y(y); if (X < -20 || X > this.w + 20 || Y < -20 || Y > this.h + 20) continue; c.beginPath(); c.arc(X, Y, 4.2, 0, 7); c.fillStyle = r.kara; c.fill(); c.lineWidth = 2.4; c.strokeStyle = r.izban; c.stroke(); if (k > 0.026) yaz(ad, X + 9, Y, r.izban); }
+    if (this.vapur && k > 0.012) for (const [ad, x, y] of this.vapur.iskele) { const X = this.X(x), Y = this.Y(y); if (X < -20 || X > this.w + 20 || Y < -20 || Y > this.h + 20) continue; c.beginPath(); c.rect(X - 4.5, Y - 4.5, 9, 9); c.fillStyle = r.kara; c.fill(); c.lineWidth = 2.4; c.strokeStyle = r.izban; c.stroke(); if (k > 0.02) yaz(ad, X + 10, Y, r.izban); }
     c.font = '500 14px Sofia, sans-serif'; for (const [ad, x, y, d] of this.yer) if (d === 1 || k > (d === 2 ? 0.024 : 0.045)) yaz(ad, this.X(x), this.Y(y), r.yazi, 'center'); if (this.il) for (const [ad, x, y, d] of this.il.yer) if (!(x > mx0 && x < mx1 && y > my0 && y < my1) && (d === 1 || k > 0.012)) yaz(ad, this.X(x), this.Y(y), r.yazi, 'center');
-    if (this.sec && k > 0.06) { const y = this.sec; c.font = '500 12.5px Sofia, sans-serif'; for (const d of y.durak) { const [px, py] = y.nokta(d[2]); c.beginPath(); c.arc(this.X(px), this.Y(py), 3, 0, 7); c.fillStyle = r.kara; c.fill(); c.lineWidth = 1.6; c.strokeStyle = r.sec; c.stroke(); if (k > 0.1) yaz(d[1], this.X(px) + 8, this.Y(py), r.yazi); } }
+    if (this.sec && k > 0.06) { const y = this.sec; c.font = '500 12.5px Sofia, sans-serif'; for (const d of y.durak) { const [px, py] = y.nokta(d[2]); c.beginPath(); c.arc(this.X(px), this.Y(py), 3, 0, 7); c.fillStyle = r.kara; c.fill(); c.lineWidth = 1.6; c.strokeStyle = r.sec; c.stroke(); if (k > 0.1 && !this.plan?.nok.some(q => q[2] === d[1])) yaz(d[1], this.X(px) + 8, this.Y(py), r.yazi); } }
   }
   hatCiz(c, y, renk, en) { c.strokeStyle = renk; c.lineWidth = en; c.beginPath(); y.P.forEach((p, i) => (i ? c.lineTo(this.X(p[0]), this.Y(p[1])) : c.moveTo(this.X(p[0]), this.Y(p[1])))); c.stroke(); }
   /* ---- Yolculuk ---- */
   planKoy(p) { this.plan = p; this.ciz(); }
-  planNokta() { return this.plan ? this.plan.par.flatMap(q => q.P) : []; }
+  planNokta() { return this.plan ? this.plan.par.flatMap(q => (q.dis ? [] : q.P)) : []; }
   /** İki İZBAN istasyonu arasındaki ray izi */
   rayYolu(a, b) { const i = this.ist.findIndex(x => x[0] === a), j = this.ist.findIndex(x => x[0] === b), o = []; for (let q = Math.min(i, j); q < Math.max(i, j); q++) { const p = this.z.izban[q]; for (let k = 0; k < p.length; k += 2) o.push([p[k], p[k + 1]]); } return i < j ? o : o.reverse(); }
   planCiz(c, r) {
@@ -81,6 +86,8 @@ export class Harita {
     const kap = (x, y, g, h, q) => { c.beginPath(); if (c.roundRect) c.roundRect(x - g / 2, y - h / 2, g, h, q); else c.rect(x - g / 2, y - h / 2, g, h); };
     // Uzaktan bakınca trenler üst üste biner: küçülür, yolculuk çiziliyken hiç görünmez
     const bt = Math.max(0.4, Math.min(1, this.k / 0.022)); if (this.dk !== undefined && !(this.plan && this.k < 0.02)) for (const t of yoldakiTrenler(this.veri.izban, this.dk)) { const q = this.trenYeri(t); if (!q) continue; const x = this.X(q[0]), y = this.Y(q[1]); if (x < -20 || x > this.w + 20 || y < -20 || y > this.h + 20) continue; c.save(); c.translate(x, y); c.rotate(-q[2]); c.scale(bt, bt); kap(0, 0, 27, 11, 4); c.lineWidth = 3; c.strokeStyle = r.kara; c.stroke(); c.fillStyle = r.izban; c.fill(); c.fillStyle = r.kara; for (const i of [-8, 0, 8]) c.fillRect(i - 2, -2, 4, 4); c.restore(); }
+    // Vapurlar: burnu sivri küçük gövde
+    if (this.vapur && this.k > 0.016 && !(this.plan && this.k < 0.03)) for (const [px, py, ac] of this.vapur.yolda()) { const x = this.X(px), y = this.Y(py); if (x < -20 || x > this.w + 20 || y < -20 || y > this.h + 20) continue; c.save(); c.translate(x, y); c.rotate(-ac); c.scale(bt, bt); c.beginPath(); c.moveTo(13, 0); c.lineTo(5, -5.5); c.lineTo(-10, -5.5); c.lineTo(-10, 5.5); c.lineTo(5, 5.5); c.closePath(); c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = r.kara; c.stroke(); c.fillStyle = r.izban; c.fill(); c.fillStyle = r.kara; c.fillRect(-6, -2, 8, 4); c.restore(); }
     c.textAlign = 'center'; c.textBaseline = 'middle';
     for (const o of [...this.oto].sort((a, b) => (a.sec ? 1 : 0) - (b.sec ? 1 : 0))) {
       const yol = this.yolBul(o.hat, o.yon); if (!yol) continue; const [px, py, ac] = yol.nokta(o.s), x = this.X(px), y = this.Y(py); if (x < -30 || x > this.w + 30 || y < -30 || y > this.h + 30) continue;

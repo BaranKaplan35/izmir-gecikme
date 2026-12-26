@@ -7,7 +7,7 @@ export class Yerler {
   constructor(j, A) {
     this.j = j; this.A = A; this.n = j.ad.length; const ilce = A.ham.ilce.ad.map(sade), tur = j.tur.map(([a]) => sade(a));
     // Aranan yazı: önce ad, sonra "|" ve yan bilgiler (tür, ilçe, halk arasındaki adlar). Yan bilgide bulunan söz biraz geride kalır.
-    this.metin = j.ad.map((a, i) => ` ${sade(a)} | ${tur[j.t[i]]} ${ilce[j.il[i]] || ''} ${j.ek[i] ? sade(j.ek[i]) : ''}`); this.x = new Float32Array(this.n); this.y = new Float32Array(this.n);
+    this.metin = j.ad.map((a, i) => ` ${sade(a)} | ${tur[j.t[i]]} ${ilce[j.il[i]] || ''} ${j.ek[i] ? sade(j.ek[i]) : ''}`); this.x = new Float32Array(this.n); this.y = new Float32Array(this.n); this.rayAd = new Set(A.ad.filter((_, i) => A.tur[i]).map(a => sade(a).replace(/ (iskele|gar|kara|deniz)\b.*$/, '')));
     for (let i = 0; i < this.n; i++) { const [x, y] = xy(j.e[i] / 1e4, j.b[i] / 1e4); this.x[i] = x; this.y[i] = y; }
   }
   /** Yazılan her söz, adın ya da yan bilgilerin bir sözünün başıyla tutmalı. Dönen: [{puan, i}], küçük puan önde; ölçek Ag.ara ile aynı */
@@ -17,6 +17,7 @@ export class Yerler {
       const m = this.metin[i], ayr = m.indexOf('|'); let puan = 0, adda = 0;
       for (const p of P) { const y = m.indexOf(' ' + p); if (y < 0) { puan = -1; break; } puan += y === 0 ? 0 : y < ayr ? 0.6 : 1.1; if (y < ayr) adda++; const s = m[y + 1 + p.length]; if (s !== ' ') puan += 0.4; }
       if (puan < 0) continue; if (!adda) puan += P.length > 1 ? 0.6 : 1.6; else if (ayr === q.length + 2) puan -= w[i] >= 70 ? 1.2 : 0.5;      // adın hiçbir sözü tutmadı / ad tam olarak yazıldı
+      if (adda && ayr === q.length + 2 && this.rayAd.has(q) && /^(Semt|İlçe merkezi)$/.test(this.tur(i)[0])) puan -= 1.6;      // istasyonu da olan semt: “Alsancak” yazan çoğu zaman semti söylüyor, İZBAN’a da vapura da bakılsın
       const buyuk = w[i] >= 70, u = merkez ? Math.hypot(this.x[i] - merkez[0], this.y[i] - merkez[1]) : 0;
       O.push([puan + (55 - w[i]) / 18 + ayr / 160 + (merkez ? Math.min(buyuk ? 1.2 : 2.5, u / (buyuk ? 20000 : 9000)) : 0), i]);
     }

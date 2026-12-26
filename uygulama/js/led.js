@@ -86,14 +86,17 @@ export function ledKisa(yazi, sutun) {
   let s = ledYazi(yazi); for (const [a, b] of KIS) { if (enOlc(s) <= sutun) return s; s = s.replace(a, b).trim(); }
   while (enOlc(s) > sutun && s.includes(' ')) s = s.slice(0, s.lastIndexOf(' ')); while (enOlc(s) > sutun) s = s.slice(0, -1); return s;
 }
-/** Durak panosunun satırı: numara, yön, sağda "4 DK" ya da saat. canli: solunda yeşil lamba */
-export function ledDurak(kanvas, { no, yazi, sag, canli }, en, S = 122) {
+/** Işıklı tabelada vapur: baca, kamara, gövde */
+const GEMI = ['......##.....', '......##.....', '...#######...', '...#.#.#.#...', '#############', '.###########.', '..#########..'];
+/** Durak panosunun satırı: numara, yön, sağda "4 DK" ya da saat. canli: solunda yeşil lamba; hal: yetişme lambası (yesil, sari, kirmizi) */
+export function ledDurak(kanvas, { no, yazi, sag, canli, hal }, en, S = 122) {
+  const lamba = hal || (canli ? 'yesil' : '');
   const n = new Set(), koy = (N, dx) => { for (const q of N) { const [a, r] = q.split(',').map(Number); n.add(`${a + dx},${r}`); } }, sayi = /^\d+$/.test(String(no)); let x = 6;
-  if (sayi) { koy(noktalar(no, '').n, x); x += String(no).length * 10 + 2; } else { koy(noktalar('', no).n, x - 3); x += enOlc(no) + 5; }
+  if (sayi) { koy(noktalar(no, '').n, x); x += String(no).length * 10 + 2; } else if (no === 'VAPUR') { GEMI.forEach((q, r) => [...q].forEach((b, i) => { if (b === '#') n.add(`${x + i},${r + 4}`); })); x += 19; } else { koy(noktalar('', no).n, x - 3); x += enOlc(no) + 5; }
   const sagEn = enOlc(sag.replace('.', '')) + (sag.includes('.') ? 3 : 0); let sx = S - sagEn + 1; const yer = sx - x - 5; koy(noktalar('', ledKisa(yazi, yer)).n, x - 3);
   for (const h of sag) { if (h === ' ') { sx += 3; continue; } if (h === '.') { for (const i of [0, 1]) for (const r of [9, 10]) n.add(`${sx + i},${r}`); sx += 3; continue; } koy(noktalar('', h).n, sx - 3); sx += h === 'İ' || h === 'I' ? 4 : 6; }
   const a = en / S, o = Math.min(3, window.devicePixelRatio || 1), c = kanvas.getContext('2d'), y0 = a * 0.42, daire = (X, Y) => { c.moveTo((X + .5) * a + y0, (Y + .5) * a); c.arc((X + .5) * a, (Y + .5) * a, y0, 0, 7); }, L = new Set(['0,6', '1,6', '2,6', '0,7', '1,7', '2,7', '1,5', '1,8']);
   kanvas.width = Math.round(en * o); kanvas.height = Math.round(a * 14 * o); kanvas.style.width = en + 'px'; kanvas.style.height = a * 14 + 'px'; c.scale(o, o);
-  c.fillStyle = 'rgba(255,167,38,.09)'; c.beginPath(); for (let i = 0; i < S; i++) for (let j = 0; j < 14; j++) if (!n.has(`${i},${j}`) && !(canli && L.has(`${i},${j}`))) daire(i, j); c.fill();
-  c.fillStyle = '#ffa726'; c.beginPath(); for (const q of n) { const [i, j] = q.split(',').map(Number); if (i < S) daire(i, j); } c.fill(); if (canli) { c.fillStyle = LAMBA.yesil; c.beginPath(); for (const q of L) { const [i, j] = q.split(',').map(Number); daire(i, j); } c.fill(); }
+  c.fillStyle = 'rgba(255,167,38,.09)'; c.beginPath(); for (let i = 0; i < S; i++) for (let j = 0; j < 14; j++) if (!n.has(`${i},${j}`) && !(lamba && L.has(`${i},${j}`))) daire(i, j); c.fill();
+  c.fillStyle = '#ffa726'; c.beginPath(); for (const q of n) { const [i, j] = q.split(',').map(Number); if (i < S) daire(i, j); } c.fill(); if (lamba) { c.fillStyle = LAMBA[lamba]; c.beginPath(); for (const q of L) { const [i, j] = q.split(',').map(Number); daire(i, j); } c.fill(); }
 }

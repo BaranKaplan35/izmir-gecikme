@@ -4,10 +4,14 @@ import { Ag, tabloAc, tarifeGun, TUR } from './ag.js';
 import { Plan, ucretYol } from './plan.js';
 import { Canli } from './canli.js';
 import { ledCiz, ledSatir, ledKisa } from './led.js';
+import { makasCiz } from './makas.js';
 import { Harita } from './harita.js';
 import * as YOL from './yolculuk.js';
 import * as DUR from './duraklar.js';
-import { konumSakla } from './sec.js';
+import * as SEF from './sefer.js';
+import * as YD from './yolda.js';
+import { VapurDurum } from './vapur.js';
+import { konumSakla, simge } from './sec.js';
 import { Yerler } from './yer.js';
 
 const SITE = 'https://barankaplan35.github.io/izmir-gecikme/';
@@ -84,7 +88,7 @@ function ciz() {
   const izban = h.tur === 'izban', T = izban ? trenler(V.izban, h.ist, D.taraf).filter(x => x.dk >= z.dk - 0.2) : [];
   const L0 = T.map(x => ({ ...x, kal: x.dk - z.dk, p: sec ? ihtimal(sec, x.dk - z.dk - yu) : null }));
   const hed = L0.find(x => x.dk === D.tren) || (sec ? L0.find(x => x.p >= 0.07) : L0[0]); if (D.tren && hed?.dk !== D.tren) D.tren = null;
-  yaz(sec, h, hed, L0, yu, varis50, z); $('#makas').hidden = duz; if (!duz) makas(sec, hed, yu, h);
+  yaz(sec, h, hed, L0, yu, varis50, z); $('#makas').hidden = duz; if (!duz) makas(sec, hed, yu);
   $('#tren-baslik').hidden = $('#trenler').hidden = duz; $('.yuruyus-perona').hidden = duz;
   if (!duz) {
     const bas = L0.indexOf(hed), L = L0.slice(Math.max(0, bas - 1), Math.max(0, bas - 1) + 4);
@@ -128,26 +132,12 @@ function yaz(sec, h, hed, L, yu, v50, z) {
 function oturt(k) { k.style.fontSize = '100px'; const g = document.createRange(); g.selectNodeContents(k); const w = g.getBoundingClientRect().width, en = k.parentNode.clientWidth; if (w) k.style.fontSize = Math.min(136, Math.floor(100 * en / w * 0.985)) + 'px'; }
 
 /* ---------- Makas ---------- */
-let mk = null;
-function makas(sec, hed, yu, h) {
-  const K = $('#makas'), W = K.clientWidth; if (!W) return;
-  if (!mk) { K.innerHTML = '<svg></svg><div class="isaret oto"><canvas></canvas></div><div class="isaret tren"></div>'; mk = { s: K.firstChild, o: K.children[1], t: K.children[2], no: 0 }; }
-  mk.o.hidden = !sec; mk.t.hidden = !hed; if (!sec) { mk.s.innerHTML = ''; return; }
-  if (mk.no !== D.hat) { mk.no = D.hat; ledCiz(mk.o.firstChild, D.hat, '', String(D.hat).length > 2 ? 38 : 26); }
-  const xi = W - 20, yO = 36, yT = 128, yI = 82, xJ = xi - 70, b = sec.orta + yu, ge = sec.gec + yu, en = Math.max(yu, sec.en + yu), tr = hed ? hed.kal : null;
-  let mx = Math.max(ge, tr ?? 0) + 1.5; mx = [10, 15, 20, 30, 40, 60, 90, 120, 240].find(a => a >= mx) || mx;
-  const X = d => xi - Math.max(0, d) * (xi - 26) / mx, yy = (x, y0) => { if (x <= xJ) return y0; const u = Math.min(1, (x - xJ) / (xi - xJ)); return y0 + (yI - y0) * u * u * (3 - 2 * u); };
-  const iz = (a, z, y0) => { z = Math.min(z, xi - 9); if (z <= a) return ''; let p = `M${a.toFixed(1)} ${yy(a, y0).toFixed(1)}`; if (a < xJ) p += `H${Math.min(xJ, z).toFixed(1)}`; for (let x = Math.max(a, xJ) + 2; x < z; x += 2) p += `L${x.toFixed(1)} ${yy(x, y0).toFixed(1)}`; return p + `L${z.toFixed(1)} ${yy(z, y0).toFixed(1)}`; };
-  const xb = X(b), xt = tr === null ? null : X(tr), ad = mx <= 15 ? 5 : mx <= 40 ? 10 : 20; let tik = ''; for (let d = ad; d < mx; d += ad) tik += `<path d="M${X(d)} 156v5" stroke="currentColor" stroke-width="1.5" opacity=".6"/><text x="${X(d)}" y="174" text-anchor="middle" opacity=".85">${d}${d + ad >= mx ? ' dk' : ''}</text>`;
-  let pay = ''; if (xt !== null) { const a = Math.min(xb, xt), z = Math.max(xb, xt), f = tr - b, m = Math.round(Math.abs(f)), y = m < 1 ? 'aynı anda' : f >= 0 ? `${m} dk pay` : `${m} dk geç`, dar = z - a < 92, son = z > xi - 34 ? xi - 34 : z; pay = `<path d="M${a} 60v44M${z} 60v44M${a} 82H${z}" stroke="currentColor" stroke-width="2" fill="none" opacity=".9" /><text class="pay" x="${dar ? a - 10 : (a + Math.min(z, son)) / 2}" y="${dar ? 87 : 75}" text-anchor="${dar ? 'end' : 'middle'}" style="font-weight:700;font-size:17px">${y}</text>`; }
-  mk.s.innerHTML = `<g fill="none" stroke="currentColor" stroke-linecap="round"><path d="${iz(0, X(yu), yO)}" stroke-width="3" opacity=".62"/><path d="${iz(X(yu), xi, yO)}" stroke-width="3.500" stroke-dasharray="0.1 7" opacity=".95"/><path d="${iz(0, xi, yT)}" stroke-width="3" opacity=".62"/><path d="${iz(X(ge), X(en), yO)}" stroke-width="28" opacity=".2" stroke-linecap="butt"/></g>${pay}<circle cx="${xi}" cy="${yI}" r="8" fill="none" stroke="currentColor" stroke-width="4"/>${tik}`;
-  const xo = Math.min(xb, X(yu)); mk.o.style.transform = `translate(${xo}px,${yy(xo, yO)}px)`; if (xt !== null) { mk.t.textContent = saatYaz(hed.dk); mk.t.style.transform = `translate(${xt}px,${yy(xt, yT)}px)`; }
-}
+const makas = (sec, hed, yu) => makasCiz($('#makas'), { ust: sec || null, yu, alt: hed ? hed.kal : null, altYazi: hed ? saatYaz(hed.dk) : '', im: D.hat, isaret: e => { const c = el('canvas'); e.replaceChildren(c); ledCiz(c, D.hat, '', String(D.hat).length > 2 ? 38 : 26); } });
 function liste(k, L, bos) { const u = $(k), a = document.activeElement, i = u.contains(a) ? [...u.children].findIndex(c => c.contains(a)) : -1; u.replaceChildren(...(L.length ? L : [el('li', { class: 'bosluk' }, bos)])); if (i >= 0) u.children[i]?.querySelector('button')?.focus({ preventScroll: true }); }
 
 /** Ekranın üst şeridi ve telefonun saat, pil, gezinme yazıları ekranın rengine uyar */
 function cubuk() {
-  const koyu = matchMedia('(prefers-color-scheme:dark)').matches, e = document.body.dataset.ekran, S = e === 'ana' ? $('#ana .sinyal') : e === 'yol' ? $('#y-sinyal') : null, h = S ? S.dataset.hal : 'bos';
+  const koyu = matchMedia('(prefers-color-scheme:dark)').matches, e = document.body.dataset.ekran, S = e === 'ana' ? $('#ana .sinyal') : e === 'yol' ? $('#y-sinyal') : e === 'sefer' ? $('#s-sinyal') : null, h = S ? S.dataset.hal : 'bos';
   const renk = h === 'bos' ? 'var(--peron)' : getComputedStyle(S).getPropertyValue('--z').trim();
   document.documentElement.style.setProperty('--serit', renk); document.querySelector('meta[name=theme-color]').content = h === 'bos' ? getComputedStyle(document.body).backgroundColor : renk;
   TEL?.cubuk(h === 'bos' ? koyu : h !== 'sari', koyu);
@@ -196,7 +186,17 @@ function secimKur() {
   if ($('#sec').hidden) return; panoSaat = saatYaz(zaman().dk); const q = $('#hat-ara').value.trim(), L = [], ek = h => { for (const y of [1, 2]) if (yolBul(h, y)) L.push([h, y]); };
   if (q) { if (!A) { yazi($('#sec-ad'), 'Hatlar yükleniyor'); O.agHazir.then(secimKur); hatPano($('#sec-pano'), []); return; } const R = A.ara(q).hat; R.slice(0, 5).forEach(h => ek(h.no)); yazi($('#sec-ad'), L.length ? 'Yönüne dokun' : 'Böyle bir hat yok'); }
   else { const S = D.sonHat.filter(h => yolBul(h, 1) || yolBul(h, 2)).slice(0, 4), B = [748, 749, 602, 800]; [...S, ...(S.length ? [] : B)].forEach(ek); yazi($('#sec-ad'), S.length ? 'Son baktıkların' : 'Menemen hatları'); }
-  hatPano($('#sec-pano'), L);
+  hatPano($('#sec-pano'), L); vapurPano(!q);
+}
+/** Yoldaki vapurlar: varış iskelesi ve saati; dokununca Vapurdayım açılır */
+function vapurPano(goster) {
+  const k = $('#vapurda'); if (!goster || !A) { k.hidden = true; if (!A) O.agHazir.then(() => !$('#sec').hidden && secimKur()); return; } const su = zaman().dk * 60, L = YD.yoldakiVapurlar().filter(v => v.v > su + 20).slice(0, 8); k.hidden = !L.length;
+  $('#vapur-liste').replaceChildren(...L.map(aracSatir));
+}
+/** Yolda olan vapurun ya da trenin satırı: nereden nereye, ne zaman kalktı, kaçta varır */
+function aracSatir(v) {
+  const d = A.desen[v.p], vap = d.tur === TUR.vapur, su = zaman().dk * 60;
+  return el('li', {}, el('button', { type: 'button', onclick: () => YD.rayAc(v.p, v.bas, v.bin || 0) }, el('span', { class: 'simge' }, simge(vap ? 'vapur' : 'ray')), el('span', { class: 'ad' }, vap ? `${ekli(A.ad[d.N[0]], 'den')} ${ekli(d.son, 'e')}` : `İZBAN, ${d.son} yönü`, el('small', {}, vap ? `${saatEk(saatYaz(v.bas / 60))} ${v.bas > su ? 'kalkacak' : 'kalktı'}` : `${A.ad[d.N[v.bin]]} ile ${A.ad[d.N[v.bin + 1]]} arasında`)), el('span', { class: 'saat' }, saatYaz(v.v / 60))));
 }
 function hatSec(h, y) { D.hat = h; D.yon = y; D.oto = D.tren = null; D.sonHat = [h, ...D.sonHat.filter(x => x !== h)].slice(0, 6); sakla(); kur(); git('ana'); C.bir = true; }
 /** Aramadan ya da durak panosundan bir hatta geçiş; yön bilinmiyorsa seçtirir */
@@ -211,18 +211,20 @@ function kur() {
 }
 /** Telefonun konumunu yakındaki otobüslerin yeriyle karşılaştırır; konum telefondan çıkmaz */
 async function bul() {
-  const d = $('#bul-durum'), k = $('#bul-aday'), b = $('#bul'); k.replaceChildren(); b.disabled = true; yazi(d, 'Konumun alınıyor.'); const p = await konumAl();
+  const d = $('#bul-durum'), k = $('#bul-aday'), b = $('#bul'); k.replaceChildren(); $('#bul-ray').replaceChildren(); b.disabled = true; yazi(d, 'Konumun alınıyor.'); const p = await konumAl();
   if (!p) { yazi(d, 'Konum alınamadı. Konum iznini aç ya da hat numaranı yaz.'); b.disabled = false; return; } konumSakla(p);
   yazi(d, 'Yakınındaki otobüslere bakıyorum.'); await O.agHazir; const { latitude: e, longitude: l, heading: ac, speed: hiz } = p.coords, [x, z] = xy(e, l), R = [];
-  const N = A.cevre(x, z, 900).filter(([i]) => A.tur[i] === 0).sort((a, c) => a[1] - c[1]), sor = []; for (const [i] of N) { const h = String(A.gecenHat([i])); if (!sor.some(q => q.h === h) && sor.length < 5) sor.push({ i, h }); }
+  const N = A.cevre(x, z, 900).filter(([i]) => A.tur[i] === 0).sort((a, c) => a[1] - c[1]), sor = []; rayBul(e, l); for (const [i] of N) { const h = String(A.gecenHat([i])); if (!sor.some(q => q.h === h) && sor.length < 5) sor.push({ i, h }); }
   for (const { i } of sor) { await C.durakOku(A.kod[i]); await new Promise(r => setTimeout(r, 1250)); }
   for (const o of C.oto.values()) {
     if (Date.now() - o.son > 90e3) continue; const y = yolBul(o.hat, o.yon), s = tahminiYer(o), m = y?.yer(e, l, s); if (m === null || m === undefined) continue;
     if (ac != null && !Number.isNaN(ac) && hiz > 2.5) { const f = Math.abs((((90 - y.nokta(m)[2] * 180 / Math.PI) - ac) % 360 + 540) % 360 - 180); if (f > 75) continue; }
     const u = Math.abs(m - s); if (u < 1100) R.push({ o, u });
   }
-  R.sort((a, c) => a.u - c.u); b.disabled = false; yazi(d, R.length ? 'Bunlardan biri olmalı. Seninkine dokun.' : 'Yakınında yolda otobüs görünmüyor. Hat numaranı yazabilirsin.'); hatPano(k, R.slice(0, 5).map(({ o }) => [o.hat, o.yon, o.id]), false);
+  R.sort((a, c) => a.u - c.u); b.disabled = false; hatPano(k, R.slice(0, 5).map(({ o }) => [o.hat, o.yon, o.id]), false); const v = rayBul(e, l); $('#vapurda').hidden = $('#vapurda').hidden || !!v; yazi(d, R.length || v ? 'Bunlardan biri olmalı. Seninkine dokun.' : 'Yakınında yolda bir araç görünmüyor. Hat numaranı yazabilirsin.');
 }
+/** Konum denizde ya da ray üstündeyse, tarifeye göre orada olması gereken vapur ya da tren */
+function rayBul(e, l) { const L = YD.yakinArac(e, l); $('#bul-ray').replaceChildren(...L.map(aracSatir)); return L.length; }
 const adim = f => { const h = hedef(), k = anahtar(h); D.yuru[k] = Math.max(1, Math.min(20, yuruDk(h) + f)); sakla(); ozelKoy(); ciz(); };
 /** Kişinin kendi ölçtüğü durak-peron süreleri planlayıcıya da geçer */
 function ozelKoy() { if (!P) return; const O1 = {}; for (const k in D.yuru) { const m = k.match(/^(izban|metro)(\d+)-(\d+)$/), y = yol(); if (m && y?.durak[+m[3]] && y.aktarma.some(a => anahtar(a) === k)) O1[`${y.durak[+m[3]][0]}-${m[2]}`] = D.yuru[k]; } const once = bellek.oku().ozel || {}; const yeni = { ...once, ...O1 }; bellek.yaz({ ozel: yeni }); P.ayar({ ozel: yeni }); }
@@ -233,43 +235,53 @@ const planHat = () => (haritaPlan ? [...new Set(haritaPlan.y.bacak.filter(b => b
 async function haritaKur() {
   if (H || !V) return; if (!zemin) [zemin, il] = await Promise.all([fetch('zemin.json').then(r => r.json()), fetch('il.json').then(r => r.json()).catch(() => null)]); if (H) return;
   H = new Harita($('#harita-kutu'), zemin, il, V, yolBul, id => { haritaSec = id; haritaYaz(); });
-  document.querySelectorAll('[data-y]').forEach(b => (b.onclick = () => H.yakinlas(+b.dataset.y))); haritaOdak(); haritaYaz();
+  document.querySelectorAll('[data-y]').forEach(b => (b.onclick = () => H.yakinlas(+b.dataset.y))); haritaOdak(); haritaYaz(); O.agHazir.then(vapurHarita);
+}
+/** İskeleler, vapurların yolu ve tarifeye göre şu an denizde olanlar */
+function vapurHarita() {
+  const I = A.ham.vapur.iskele.map(q => [q[1], ...xy(q[2] / 1e5, q[3] / 1e5)]), M = new Map(); for (const d of A.desen) if (d.tur === TUR.vapur) for (const q of d.T[1].concat(d.T[2])) { const N = YD.vapurYolu(A, [d.N[0], ...(q.ugra || []), d.N[1]]); for (let i = 1; i < N.length; i++) { const a = N[i - 1], b = N[i]; if (a.k !== undefined && b.k !== undefined) M.set([a.k, b.k].sort((p, r) => p - r).join(), [a, b]); else M.set(`${a.x | 0},${b.x | 0}`, [a, b]); } if (M.size > 400) break; }
+  H.vapurKoy({ iskele: I, yol: [...M.values()].map(([a, b]) => Float32Array.of(a.x, a.y, b.x, b.y)), yolda: () => YD.yoldakiVapurlar(undefined, 0).map(v => [v.x, v.y, v.ac || 0]) });
 }
 function haritaHatlar() { if (haritaPlan) return []; const L = yol() ? [D.hat] : [748, 749, 602, 800]; return L.flatMap(h => [1, 2].map(y => yolBul(h, y)).filter(Boolean)); }
-function haritaOdak() { if (!H) return; const pay = genis() ? [60, 60, 150] : [80, 46, 180]; if (haritaPlan) { H.sigdir(H.planNokta(), pay); return; } const y = yol(); H.sigdir(y ? y.P : [...Y['748-1'].P, ...Y['800-1'].P], genis() ? [60, 60, 60] : [30, 44, 130]); }
+function haritaOdak() { if (!H) return; const pay = genis() ? [60, 60, 150] : [80, 46, 180]; if (haritaPlan || (haritaSefer && H.plan)) { H.sigdir(H.planNokta(), pay); return; } const y = yol(); H.sigdir(y ? y.P : [...Y['748-1'].P, ...Y['800-1'].P], genis() ? [60, 60, 60] : [30, 44, 130]); }
 /** Yolculuğu haritada gösterir */
 /** Tablette harita yanda açık durur: yolculuk değişince kendiliğinden çizilir */
 function genisPlan(y, a, b) { if (!genis() || !A || !y) return; haritaPlan = { y, a, b }; haritaSec = null; const ac = () => { H.planKoy(planCizgi(y, a, b)); haritaOdak(); haritaYaz(); }; H ? ac() : haritaKur().then(ac); }
+/** Seçilen sefer ya da binilen vapur: durağı, oraya yürüyüş, aracın yolu. {par, nok, hat, yon, baslik, alt}; null: genel görünüş */
+let haritaSefer = null;
+function yandaGoster(p) { if (!genis() || !A || (!p && !haritaSefer)) return; haritaSefer = p; const ac = () => { if (haritaPlan) return; H.planKoy(p); haritaOdak(); haritaYaz(); }; H ? ac() : haritaKur().then(ac); }
 function haritadaGoster(y, a, b) { if (!y || !A) return; haritaPlan = { y, a, b }; haritaSec = null; const ac = () => { H.planKoy(planCizgi(y, a, b)); haritaOdak(); haritaYaz(); }; git('harita').then(ac); }
 function planCizgi(y, a, b) {
   const par = [], nok = [], N = i => [A.X[i], A.Y[i]]; let son = P.konum(a); nok.push([...son, a.ad, 'uc']);
   for (const q of y.bacak) {
     const d = A.desen[q.p], bas = N(q.binN); if (Math.hypot(bas[0] - son[0], bas[1] - son[1]) > 25) par.push({ tip: 'yuru', P: [son, bas] });
-    par.push({ tip: q.tip, P: q.tip === 'otobus' ? A.yol(q.hat, q.yon).kesit(d.S[q.bin], d.S[q.in]) : q.tip === 'izban' ? H.rayYolu(A.kod[q.binN], A.kod[q.inN]) : [...d.N].slice(q.bin, q.in + 1).map(N) }); nok.push([...bas, A.adi(q.binN), q.tip]); son = N(q.inN); nok.push([...son, A.adi(q.inN), 'inis']);
+    par.push({ tip: q.tip, P: q.tip === 'otobus' ? A.yol(q.hat, q.yon).kesit(d.S[q.bin], d.S[q.in]) : q.tip === 'izban' ? H.rayYolu(A.kod[q.binN], A.kod[q.inN]) : q.tip === 'vapur' ? YD.vapurYolu(A, [q.binN, ...(A.tren(d, y.tar)[q.no]?.ugra || []), q.inN]).map(n => [n.x, n.y]) : [...d.N].slice(q.bin, q.in + 1).map(N) }); nok.push([...bas, A.adi(q.binN), q.tip]); son = N(q.inN); nok.push([...son, A.adi(q.inN), 'inis']);
   }
   const z = P.konum(b); if (Math.hypot(z[0] - son[0], z[1] - son[1]) > 25) par.push({ tip: 'yuru', P: [son, z] }); nok.push([...z, b.ad, 'uc']); return { par, nok };
 }
 function haritaYaz() {
-  if (!H || (!genis() && document.body.dataset.ekran !== 'harita')) return; const iz = planHat(), g = [...C.oto.values()].filter(o => !iz || iz.includes(o.hat)).map(o => ({ id: o.id, hat: o.hat, yon: o.yon, s: tahminiYer(o), sec: o.id === haritaSec || (haritaSec === null && !iz && o.id === D.oto) }));
-  H.guncelle(g, zaman().dk, haritaPlan ? null : yol(), haritaHatlar()); const o = g.find(x => x.id === haritaSec), k = $('#harita-bilgi'); if (haritaSec && !o) haritaSec = null;
+  if (!H || (!genis() && document.body.dataset.ekran !== 'harita')) return; const iz = haritaSefer ? [haritaSefer.hat] : planHat(), g = [...C.oto.values()].filter(o => !iz || iz.includes(o.hat)).map(o => ({ id: o.id, hat: o.hat, yon: o.yon, s: tahminiYer(o), sec: o.id === haritaSec || (haritaSec === null && !iz && o.id === D.oto) }));
+  H.guncelle(g, zaman().dk, haritaPlan ? null : haritaSefer ? (haritaSefer.hat && yolBul(haritaSefer.hat, haritaSefer.yon)) || null : yol(), haritaSefer ? [] : haritaHatlar()); const o = g.find(x => x.id === haritaSec), k = $('#harita-bilgi'); if (haritaSec && !o) haritaSec = null;
   if (o) { const y = yolBul(o.hat, o.yon), n = y.neresi(o.s), im = `${o.id}|${n.ad}|${n.var}`; if (k.dataset.im !== im) { k.dataset.im = im; k.replaceChildren(el('strong', {}, `${o.hat}, ${y.son} yönü`), `${n.ad} ${n.var ? 'durağında' : 'yakınında'}. `, el('button', { type: 'button', class: 'yazi-dugme', onclick: () => { haritaPlan = null; H.planKoy(null); hatSec(o.hat, o.yon); D.oto = o.id; ciz(); } }, 'Bu otobüsteyim')); } }
   else if (haritaPlan) { const y = haritaPlan.y, im = `plan${y.cik}`; if (k.dataset.im !== im) { k.dataset.im = im; k.replaceChildren(el('strong', {}, `${saatEk(saatYaz(y.cik / 60))} çık, ${saatEk(saatYaz(y.var / 60))} ${haritaPlan.b.ad}`), genis() ? '' : el('button', { type: 'button', class: 'yazi-dugme', onclick: () => { haritaPlan = null; H.planKoy(null); git('yol'); } }, 'Yolculuğa dön')); } }
+  else if (haritaSefer) { const im = `sefer${haritaSefer.baslik}${haritaSefer.alt}`; if (k.dataset.im !== im) { k.dataset.im = im; k.replaceChildren(el('strong', {}, haritaSefer.baslik), haritaSefer.alt); } }
   else {
     const son = Math.max(0, ...Object.values(C.okundu)), hal = C.hata && son < Date.now() - 120e3 ? 'kesik' : g.length ? 'var' : Object.keys(C.okundu).length ? 'yok' : 'bekle';
-    if (k.dataset.im !== hal) { k.dataset.im = hal; k.replaceChildren(hal === 'var' ? el('div', { class: 'aciklama' }, el('span', {}, el('i', { class: 'o' }), 'Otobüs, canlı'), el('span', {}, el('i', { class: 't' }), 'Tren, tarifeye göre'), el('span', {}, 'Bir otobüse dokun.')) : { kesik: 'Canlı konum gelmiyor. Trenler tarifeye göre çiziliyor.', yok: 'Şu an yolda otobüs yok.', bekle: 'Otobüsler yükleniyor.' }[hal]); }
+    if (k.dataset.im !== hal) { k.dataset.im = hal; k.replaceChildren(hal === 'var' ? el('div', { class: 'aciklama' }, el('span', {}, el('i', { class: 'o' }), 'Otobüs, canlı'), el('span', {}, el('i', { class: 't' }), 'Tren'), el('span', {}, el('i', { class: 'v' }), 'Vapur'), el('p', {}, 'Tren ve vapur tarifeye göre. Bir otobüse dokun.')) : { kesik: 'Canlı konum gelmiyor. Trenler ve vapurlar tarifeye göre çiziliyor.', yok: 'Şu an yolda otobüs yok.', bekle: 'Otobüsler yükleniyor.' }[hal]); }
   }
 }
 
 /* ---------- Sayfalar ---------- */
-const KOK = { yol: '', ana: '#otobus', sec: '#sec', duraklar: '#duraklar', harita: '#harita', kayit: '#kayit', defter: '#defter', sayim: '#sayim', ara: '#ara' }, SEKME = { yol: 'yol', ara: 'yol', ana: 'ana', sec: 'ana', duraklar: 'duraklar', harita: 'harita' };
+const KOK = { yol: '', sefer: '#sefer', ray: '#ray', ana: '#otobus', sec: '#sec', duraklar: '#duraklar', harita: '#harita', kayit: '#kayit', defter: '#defter', sayim: '#sayim', ara: '#ara' }, SEKME = { yol: 'yol', ara: 'yol', sefer: 'sefer', ray: 'ana', ana: 'ana', sec: 'ana', duraklar: 'duraklar', harita: 'harita' };
 let SAY = null;
 async function git(ek, it = true) {
-  if (ek === 'ana' && !yol()) { if (D.hat && !A) { O.agHazir.then(() => document.body.dataset.ekran === 'sec' && yol() && git('ana', false)); } ek = 'sec'; } if (ek === 'ara' && !O.araBitti) ek = 'yol'; const once = document.body.dataset.ekran; if (once === 'ara' && ek !== 'ara' && O.araBitti) O.araBitti();
+  if (ek === 'ray' && !YD.acikMi()) ek = 'sec'; if (ek === 'ana' && YD.acikMi() && it && document.body.dataset.ekran !== 'sec' && document.body.dataset.ekran !== 'sefer') ek = 'ray'; if (ek === 'ana' && !yol()) { if (D.hat && !A) { O.agHazir.then(() => document.body.dataset.ekran === 'sec' && yol() && git('ana', false)); } ek = 'sec'; } if (ek === 'ara' && !O.araBitti) ek = 'yol'; const once = document.body.dataset.ekran; if (once === 'ara' && ek !== 'ara' && O.araBitti) O.araBitti();
   for (const e of document.querySelectorAll('.ekran')) e.hidden = e.id !== ek; document.body.dataset.ekran = ek;
   for (const a of document.querySelectorAll('#alt a')) a.dataset.git === SEKME[ek] ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   if (location.hash !== KOK[ek]) history[it ? 'pushState' : 'replaceState'](null, '', KOK[ek] || location.pathname + location.search); if (ek !== 'harita') scrollTo(0, 0);
-  if (genis() && (ek === 'ana' || ek === 'sec' || ek === 'duraklar') && haritaPlan) { haritaPlan = null; H?.planKoy(null); }
-  if (ek === 'yol') { YOL.ciz(); oturt($('#y-karar')); YOL.canliGeldi(); if (genis()) YOL.genisCiz(); } if (ek === 'ana') { kur(); ciz(); oturt($('#karar')); } if (ek === 'sec') secimKur(); if (ek === 'duraklar') DUR.kurEkran();
+  if (genis() && (ek === 'ana' || ek === 'sec' || ek === 'duraklar' || ek === 'sefer' || ek === 'ray') && haritaPlan) { haritaPlan = null; H?.planKoy(null); }
+  if (ek !== 'sefer' && ek !== 'ray' && ek !== 'ara') yandaGoster(null);
+  if (ek === 'yol') { YOL.ciz(); oturt($('#y-karar')); YOL.canliGeldi(); if (genis()) YOL.genisCiz(); } if (ek === 'ana') { kur(); ciz(); oturt($('#karar')); } if (ek === 'sec') secimKur(); if (ek === 'duraklar') DUR.kurEkran(); if (ek === 'sefer') SEF.kurEkran(); if (ek === 'ray') YD.kurEkran();
   if (ek === 'harita' || genis()) { await haritaKur(); H?.boyut(); if (ek === 'harita' || ek === 'ana') haritaOdak(); haritaYaz(); }
   if (ek === 'kayit') (await import('./kayit.js')).kayitKur($('#kayit'), { HAM, M }); if (ek === 'defter') (await import('./defter.js')).defterKur($('#defter')); if (ek === 'sayim') { SAY = SAY || await import('./sayim.js'); SAY.sayimOrtam(O); SAY.sayimKur($('#sayim')); } else SAY?.birak();
   if (C) C.bir = true; cubuk();
@@ -277,29 +289,30 @@ async function git(ek, it = true) {
 const adres = () => Object.keys(KOK).find(k => KOK[k] && KOK[k] === location.hash) || 'yol';
 
 /** Şu an izlenecek hatlar ve duraklar */
-function izlenecek() { const e = document.body.dataset.ekran, L = e === 'yol' ? YOL.izlenecek() : e === 'ana' && D.hat ? [D.hat] : e === 'duraklar' ? DUR.izlenen() : e === 'sayim' && SAY ? SAY.izlenecek() : []; if (e === 'harita' || genis()) for (const h of [...(planHat() || (yol() ? [D.hat] : [748, 749, 602, 800]))]) if (!L.includes(h)) L.push(h); return L; }
+function izlenecek() { const e = document.body.dataset.ekran, L = e === 'yol' ? YOL.izlenecek() : e === 'ana' && D.hat ? [D.hat] : e === 'duraklar' ? DUR.izlenen() : e === 'sefer' ? SEF.izlenen() : e === 'ray' ? YD.izlenen() : e === 'sayim' && SAY ? SAY.izlenecek() : []; if (e === 'harita' || genis()) for (const h of [...(planHat() || (yol() ? [D.hat] : [748, 749, 602, 800]))]) if (!L.includes(h)) L.push(h); return L; }
 
+const vapurKur = () => { O.vapur = new VapurDurum(A, degisti => { if (degisti) YOL.hesapla(); else YOL.ciz(); DUR.durakCiz(); SEF.ciz(); }); };
 async function basla() {
   const agIste = fetch('ag.json').then(r => r.json()); const [v, m] = await Promise.all([fetch('veri.json').then(r => r.json()), fetch('model.json').then(r => r.json())]); V = v; M = m;
   for (const h in V.hat) for (const y in V.hat[h].yon) Y[`${h}-${y}`] = new Yol(h, y, V.hat[h].yon[y]);
-  C = new Canli(yolBul, () => { ciz(); haritaYaz(); YOL.canliGeldi(); DUR.durakCiz(); });
-  Object.assign(O, { V, C, git, cubuk, oturt, tahminiYer, hatAc, yolVeri, yolaCik: YOL.yolaCik, haritadaGoster, genisPlan }); let hazirOl, yerOl; O.agHazir = new Promise(r => { hazirOl = r; }); O.yerHazir = new Promise(r => { yerOl = r; }); O.yerGoster = DUR.yerGoster; O.P = { ayar() {} };
+  C = new Canli(yolBul, () => { ciz(); haritaYaz(); YOL.canliGeldi(); DUR.durakCiz(); SEF.ciz(); YD.ciz(); });
+  Object.assign(O, { V, C, git, cubuk, oturt, tahminiYer, hatAc, yolVeri, yolaCik: YOL.yolaCik, haritadaGoster, genisPlan, yandaGoster }); let hazirOl, yerOl; O.agHazir = new Promise(r => { hazirOl = r; }); O.yerHazir = new Promise(r => { yerOl = r; }); O.yerGoster = DUR.yerGoster; O.durakAc = DUR.durakAc; O.seferAc = SEF.sec; O.rayAc = YD.rayAc; O.planla = YOL.planla; SEF.seferOrtam(O); YD.yoldaOrtam(O); O.P = { ayar() {} };
   window.__uyg = { C, D, O, get V() { return V; }, get M() { return M; }, get A() { return A; }, get P() { return P; }, Y, ciz, yolBul };
   await document.fonts?.ready; YOL.yolculukKur(O); DUR.durakKur(O);
-  document.querySelectorAll('#alt a').forEach(a => (a.onclick = e => { e.preventDefault(); const s = a.dataset.git; if (s === SEKME[document.body.dataset.ekran]) { if (s === 'duraklar') DUR.kurEkran(); else if (s === 'ana') git('sec'); scrollTo({ top: 0, behavior: 'smooth' }); } else { if (s !== 'harita' && haritaPlan) { haritaPlan = null; H?.planKoy(null); } git(s); } }));
+  document.querySelectorAll('#alt a').forEach(a => (a.onclick = e => { e.preventDefault(); const s = a.dataset.git; if (s === SEKME[document.body.dataset.ekran]) { if (s === 'duraklar') DUR.kurEkran(); else if (s === 'sefer') SEF.basaDon(); else if (s === 'ana') git('sec'); scrollTo({ top: 0, behavior: 'smooth' }); } else { if (s !== 'harita' && haritaPlan) { haritaPlan = null; H?.planKoy(null); } git(s); } }));
   $('#degistir').onclick = $('#degistir2').onclick = () => { $('#hat-ara').value = ''; git('sec'); }; $('#bul').onclick = bul; $('#yuru-az').onclick = () => adim(-1); $('#yuru-cok').onclick = () => adim(1); $('#hat-ara').oninput = secimKur; document.querySelectorAll('[data-sayfa]').forEach(a => (a.onclick = e => { e.preventDefault(); git(a.dataset.sayfa); }));
-  addEventListener('popstate', () => git(adres(), false)); matchMedia('(prefers-color-scheme:dark)').addEventListener('change', cubuk); let bt; addEventListener('resize', () => { clearTimeout(bt); bt = setTimeout(() => { secimKur(); oturt($('#karar')); oturt($('#y-karar')); ciz(); YOL.ciz(); H?.boyut(); }, 120); });
+  addEventListener('popstate', () => git(adres(), false)); matchMedia('(prefers-color-scheme:dark)').addEventListener('change', cubuk); let bt; addEventListener('resize', () => { clearTimeout(bt); bt = setTimeout(() => { secimKur(); oturt($('#karar')); oturt($('#y-karar')); for (const q of ['#s-karar', '#r-karar']) if ($(q)) oturt($(q)); ciz(); YOL.ciz(); H?.boyut(); }, 120); });
   C.baslat(izlenecek, () => 13000);
-  setInterval(() => { if (document.hidden) return; ciz(); YOL.ciz(); DUR.durakCiz(); if (document.body.dataset.ekran === 'sec' && panoSaat !== saatYaz(zaman().dk)) secimKur(); }, 1000); setInterval(() => { if (!document.hidden) haritaYaz(); }, 500); setInterval(() => { if (!document.hidden) YOL.canliGeldi(); }, 20000);
+  let vurus = 0; setInterval(() => { if (document.hidden) return; ciz(); YOL.ciz(); DUR.durakCiz(); if (++vurus % 4 === 0) { SEF.ciz(); YD.ciz(); } if (document.body.dataset.ekran === 'sec' && panoSaat !== saatYaz(zaman().dk)) secimKur(); }, 1000); setInterval(() => { if (!document.hidden) haritaYaz(); }, 500); setInterval(() => { if (!document.hidden) YOL.canliGeldi(); }, 20000);
   if (TEL) { const b = () => { const [u, a, k] = TEL.bosluk().split(','), s = document.documentElement.style; s.setProperty('--ust', u + 'px'); s.setProperty('--altb', a + 'px'); s.setProperty('--klavye', (k || 0) + 'px'); }; b(); window.telefonOlay = n => ({ bosluk: b, takip: () => { ciz(); YOL.ciz(); } })[n]?.(); }
   await git(adres(), false); TEL?.hazir();
   // Bütün ağ arkadan gelir; ekran onu beklemez
-  agIste.then(async j => { await new Promise(r => setTimeout(r, 0)); A = new Ag(j, V, M); P = new Plan(A); O.A = A; O.P = P; P.ayar({ enCok: bellek.oku().yolculuk?.yuru || 12, ozel: bellek.oku().ozel || {} }); hazirOl(); YOL.hesapla(true); if (['ana', 'sec'].includes(document.body.dataset.ekran)) git(document.body.dataset.ekran === 'sec' && adres() === 'ana' ? 'ana' : document.body.dataset.ekran, false); DUR.durakCiz(); C.bir = true;
+  agIste.then(async j => { await new Promise(r => setTimeout(r, 0)); A = new Ag(j, V, M); P = new Plan(A); O.A = A; O.P = P; P.ayar({ enCok: bellek.oku().yolculuk?.yuru || 15, vapurCok: bellek.oku().yolculuk?.yuru ? 0 : 18, ozel: bellek.oku().ozel || {} }); vapurKur(); hazirOl(); YOL.hesapla(true); if (['ana', 'sec'].includes(document.body.dataset.ekran)) git(document.body.dataset.ekran === 'sec' && adres() === 'ana' ? 'ana' : document.body.dataset.ekran, false); DUR.durakCiz(); C.bir = true;
     // Şehirdeki yerlerin adları en son gelir; yalnızca aramada kullanılır
     fetch('yer.json').then(r => r.json()).then(y => { O.YR = new Yerler(y, A); yerOl(); }).catch(() => {});
   }).catch(e => { console.log('ağ yüklenemedi', e); });
   // Modelin gece eğitilen son hâli
-  fetch(HAM + 'uygulama/model.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).then(async j => { if (!j?.tablo || j.surum === M.surum) return; if (!j.genel) j = { ...j, genel: M.genel, genelYay: M.genelYay, kendiYay: M.kendiYay, kendiEn: M.kendiEn, yaySaat: M.yaySaat, kalkis: M.kalkis, kayitli: M.kayitli, yapilan: M.yapilan, ilkDurak: M.ilkDurak, saat: M.saat, mer: M.mer }; await O.agHazir; M = j; for (const k in modBellek) delete modBellek[k]; A = new Ag(A.ham, V, M); P = new Plan(A); A.anlikKoy?.(O.trafik); O.A = A; O.P = P; if (O.YR) O.YR.A = A; P.ayar({ enCok: bellek.oku().yolculuk?.yuru || 12, ozel: bellek.oku().ozel || {} }); YOL.hesapla(); }).catch(() => {});
+  fetch(HAM + 'uygulama/model.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).then(async j => { if (!j?.tablo || j.surum === M.surum) return; if (!j.genel) j = { ...j, genel: M.genel, genelYay: M.genelYay, kendiYay: M.kendiYay, kendiEn: M.kendiEn, yaySaat: M.yaySaat, kalkis: M.kalkis, kayitli: M.kayitli, yapilan: M.yapilan, ilkDurak: M.ilkDurak, saat: M.saat, mer: M.mer }; await O.agHazir; M = j; for (const k in modBellek) delete modBellek[k]; A = new Ag(A.ham, V, M); P = new Plan(A); A.anlikKoy?.(O.trafik); O.A = A; O.P = P; if (O.YR) O.YR.A = A; vapurKur(); P.ayar({ enCok: bellek.oku().yolculuk?.yuru || 15, vapurCok: bellek.oku().yolculuk?.yuru ? 0 : 18, ozel: bellek.oku().ozel || {} }); YOL.hesapla(); }).catch(() => {});
   // Canlı trafik: iki kayıt botu yarım saatte bir yazar (model/anlik.py). Uygulama açıkken on dakikada bir bakılır.
   const trafikOku = async () => { if (document.hidden) return; const L = await Promise.all(['kayit2', 'kayit3'].map(d => fetch(HAM.replace('/main/', `/${d}/`) + 'anlik.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null))); if (!L.some(Boolean)) return; O.trafik = L; await O.agHazir; A.anlikKoy?.(L); for (const k in modBellek) delete modBellek[k]; YOL.hesapla(); };
   setTimeout(trafikOku, 1500); setInterval(trafikOku, 600e3); document.addEventListener('visibilitychange', () => { if (!document.hidden && A?.anlik && Date.now() / 1000 - A.anlik.t > 1200) trafikOku(); });

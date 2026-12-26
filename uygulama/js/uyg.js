@@ -13,6 +13,7 @@ import * as YD from './yolda.js';
 import { VapurDurum } from './vapur.js';
 import { konumSakla, simge } from './sec.js';
 import { Yerler } from './yer.js';
+import { gecerli, uygula, hedefler as gunHedef } from './tarife.js';
 
 const SITE = 'https://barankaplan35.github.io/izmir-gecikme/';
 const HAM = 'https://raw.githubusercontent.com/BaranKaplan35/izmir-gecikme/main/';
@@ -283,7 +284,7 @@ async function git(ek, it = true) {
   if (ek !== 'sefer' && ek !== 'ray' && ek !== 'ara') yandaGoster(null);
   if (ek === 'yol') { YOL.ciz(); oturt($('#y-karar')); YOL.canliGeldi(); if (genis()) YOL.genisCiz(); } if (ek === 'ana') { kur(); ciz(); oturt($('#karar')); } if (ek === 'sec') secimKur(); if (ek === 'duraklar') DUR.kurEkran(); if (ek === 'sefer') SEF.kurEkran(); if (ek === 'ray') YD.kurEkran();
   if (ek === 'harita' || genis()) { await haritaKur(); H?.boyut(); if (ek === 'harita' || ek === 'ana') haritaOdak(); haritaYaz(); }
-  if (ek === 'kayit') (await import('./kayit.js')).kayitKur($('#kayit'), { HAM, M }); if (ek === 'defter') (await import('./defter.js')).defterKur($('#defter')); if (ek === 'sayim') { SAY = SAY || await import('./sayim.js'); SAY.sayimOrtam(O); SAY.sayimKur($('#sayim')); } else SAY?.birak();
+  if (ek === 'kayit') (await import('./kayit.js')).kayitKur($('#kayit'), { HAM, M, saatler: O.tarifeYazi() }); if (ek === 'defter') (await import('./defter.js')).defterKur($('#defter')); if (ek === 'sayim') { SAY = SAY || await import('./sayim.js'); SAY.sayimOrtam(O); SAY.sayimKur($('#sayim')); } else SAY?.birak();
   if (C) C.bir = true; cubuk();
 }
 const adres = () => Object.keys(KOK).find(k => KOK[k] && KOK[k] === location.hash) || 'yol';
@@ -292,8 +293,25 @@ const adres = () => Object.keys(KOK).find(k => KOK[k] && KOK[k] === location.has
 function izlenecek() { const e = document.body.dataset.ekran, L = e === 'yol' ? YOL.izlenecek() : e === 'ana' && D.hat ? [D.hat] : e === 'duraklar' ? DUR.izlenen() : e === 'sefer' ? SEF.izlenen() : e === 'ray' ? YD.izlenen() : e === 'sayim' && SAY ? SAY.izlenecek() : []; if (e === 'harita' || genis()) for (const h of [...(planHat() || (yol() ? [D.hat] : [748, 749, 602, 800]))]) if (!L.includes(h)) L.push(h); return L; }
 
 const vapurKur = () => { O.vapur = new VapurDurum(A, degisti => { if (degisti) YOL.hesapla(); else YOL.ciz(); DUR.durakCiz(); SEF.ciz(); }); };
+/* ---------- Ağ ve kalkış saatleri ---------- */
+/** Planlayıcıyı baştan kurar: ağ, model ya da saatler değişince */
+function agKur(ham) {
+  for (const k in modBellek) delete modBellek[k]; A = new Ag(ham, V, M); P = new Plan(A); if (O.trafik) A.anlikKoy?.(O.trafik); O.A = A; O.P = P; if (O.YR) O.YR.A = A; const y = bellek.oku(); P.ayar({ enCok: y.yolculuk?.yuru || YOL.YURU, vapurCok: y.yolculuk?.yuru ? 0 : 18, ozel: y.ozel || {} }); vapurKur();
+}
+/** TRF: kullanılan tarife (tarife.json); trfGun: hangi günlerin listeleri seçili; trfSon: depoya en son ne zaman bakıldı */
+let TRF = null, trfGun = '', trfSon = 0;
+function saklananTarife() { try { return JSON.parse(localStorage.getItem('tarife') || 'null'); } catch { return null; } }
+/** Saatler depoda her gün belediyenin listesiyle karşılaştırılır. Yenisi varsa alır, saklar ve uygular; gün değişince o günün listesine geçer */
+async function tarifeYenile(bak = true) {
+  if (bak) { trfSon = Date.now(); try { const r = await fetch(HAM + 'uygulama/tarife.json', { cache: 'no-cache', signal: AbortSignal.timeout(20000) }), y = r.ok ? await r.json() : null; if (gecerli(y) && (!TRF || y.tarih > TRF.tarih || (y.tarih === TRF.tarih && JSON.stringify(y) !== JSON.stringify(TRF)))) { TRF = y; trfGun = ''; try { localStorage.setItem('tarife', JSON.stringify(y)); } catch { /* yer yok: bir dahaki açılışta yine alınır */ } } } catch { /* internet yok: eldekiyle devam */ } }
+  if (!TRF || !A || Object.values(gunHedef()).join() === trfGun) return; trfGun = uygula(A.ham, V, TRF); agKur(A.ham); if (H) vapurHarita(); ciz(); YOL.hesapla(true); DUR.durakCiz(); SEF.yenile(); YD.ciz(); haritaYaz();
+}
+O.tarifeYazi = () => (TRF ? `Kalkış saatleri belediyenin ${new Date(TRF.tarih + 'T12:00:00Z').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} listesinden` : 'Kalkış saatleri tarifeden');
+setInterval(() => { if (!document.hidden && A) tarifeYenile(Date.now() - trfSon > 3 * 3600e3); }, 300e3); document.addEventListener('visibilitychange', () => { if (!document.hidden && A) tarifeYenile(Date.now() - trfSon > 3 * 3600e3); });
+
 async function basla() {
-  const agIste = fetch('ag.json').then(r => r.json()); const [v, m] = await Promise.all([fetch('veri.json').then(r => r.json()), fetch('model.json').then(r => r.json())]); V = v; M = m;
+  const agIste = fetch('ag.json').then(r => r.json()); const [v, m, trf] = await Promise.all([fetch('veri.json').then(r => r.json()), fetch('model.json').then(r => r.json()), fetch('tarife.json').then(r => r.json()).catch(() => null)]); V = v; M = m;
+  TRF = [trf, saklananTarife()].filter(gecerli).sort((a, b) => (a.tarih < b.tarih ? 1 : -1))[0] || null; if (TRF) trfGun = uygula(null, V, TRF);
   for (const h in V.hat) for (const y in V.hat[h].yon) Y[`${h}-${y}`] = new Yol(h, y, V.hat[h].yon[y]);
   C = new Canli(yolBul, () => { ciz(); haritaYaz(); YOL.canliGeldi(); DUR.durakCiz(); SEF.ciz(); YD.ciz(); });
   Object.assign(O, { V, C, git, cubuk, oturt, tahminiYer, hatAc, yolVeri, yolaCik: YOL.yolaCik, haritadaGoster, genisPlan, yandaGoster }); let hazirOl, yerOl; O.agHazir = new Promise(r => { hazirOl = r; }); O.yerHazir = new Promise(r => { yerOl = r; }); O.yerGoster = DUR.yerGoster; O.durakAc = DUR.durakAc; O.seferAc = SEF.sec; O.rayAc = YD.rayAc; O.planla = YOL.planla; SEF.seferOrtam(O); YD.yoldaOrtam(O); O.P = { ayar() {} };
@@ -307,12 +325,12 @@ async function basla() {
   if (TEL) { const b = () => { const [u, a, k] = TEL.bosluk().split(','), s = document.documentElement.style; s.setProperty('--ust', u + 'px'); s.setProperty('--altb', a + 'px'); s.setProperty('--klavye', (k || 0) + 'px'); }; b(); window.telefonOlay = n => ({ bosluk: b, takip: () => { ciz(); YOL.ciz(); } })[n]?.(); }
   await git(adres(), false); TEL?.hazir();
   // Bütün ağ arkadan gelir; ekran onu beklemez
-  agIste.then(async j => { await new Promise(r => setTimeout(r, 0)); A = new Ag(j, V, M); P = new Plan(A); O.A = A; O.P = P; P.ayar({ enCok: bellek.oku().yolculuk?.yuru || YOL.YURU, vapurCok: bellek.oku().yolculuk?.yuru ? 0 : 18, ozel: bellek.oku().ozel || {} }); vapurKur(); hazirOl(); YOL.hesapla(true); if (['ana', 'sec'].includes(document.body.dataset.ekran)) git(document.body.dataset.ekran === 'sec' && adres() === 'ana' ? 'ana' : document.body.dataset.ekran, false); DUR.durakCiz(); C.bir = true;
+  agIste.then(async j => { await new Promise(r => setTimeout(r, 0)); if (TRF) uygula(j, null, TRF); agKur(j); hazirOl(); setTimeout(tarifeYenile, 1200); YOL.hesapla(true); if (['ana', 'sec'].includes(document.body.dataset.ekran)) git(document.body.dataset.ekran === 'sec' && adres() === 'ana' ? 'ana' : document.body.dataset.ekran, false); DUR.durakCiz(); C.bir = true;
     // Şehirdeki yerlerin adları en son gelir; yalnızca aramada kullanılır
     fetch('yer.json').then(r => r.json()).then(y => { O.YR = new Yerler(y, A); yerOl(); }).catch(() => {});
   }).catch(e => { console.log('ağ yüklenemedi', e); });
   // Modelin gece eğitilen son hâli
-  fetch(HAM + 'uygulama/model.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).then(async j => { if (!j?.tablo || j.surum === M.surum) return; if (!j.genel) j = { ...j, genel: M.genel, genelYay: M.genelYay, kendiYay: M.kendiYay, kendiEn: M.kendiEn, yaySaat: M.yaySaat, kalkis: M.kalkis, kayitli: M.kayitli, yapilan: M.yapilan, ilkDurak: M.ilkDurak, saat: M.saat, mer: M.mer }; await O.agHazir; M = j; for (const k in modBellek) delete modBellek[k]; A = new Ag(A.ham, V, M); P = new Plan(A); A.anlikKoy?.(O.trafik); O.A = A; O.P = P; if (O.YR) O.YR.A = A; vapurKur(); P.ayar({ enCok: bellek.oku().yolculuk?.yuru || YOL.YURU, vapurCok: bellek.oku().yolculuk?.yuru ? 0 : 18, ozel: bellek.oku().ozel || {} }); YOL.hesapla(); }).catch(() => {});
+  fetch(HAM + 'uygulama/model.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).then(async j => { if (!j?.tablo || j.surum === M.surum) return; if (!j.genel) j = { ...j, genel: M.genel, genelYay: M.genelYay, kendiYay: M.kendiYay, kendiEn: M.kendiEn, yaySaat: M.yaySaat, kalkis: M.kalkis, kayitli: M.kayitli, yapilan: M.yapilan, ilkDurak: M.ilkDurak, saat: M.saat, mer: M.mer }; await O.agHazir; M = j; agKur(A.ham); YOL.hesapla(); }).catch(() => {});
   // Canlı trafik: iki kayıt botu yarım saatte bir yazar (model/anlik.py). Uygulama açıkken on dakikada bir bakılır.
   const trafikOku = async () => { if (document.hidden) return; const L = await Promise.all(['kayit2', 'kayit3'].map(d => fetch(HAM.replace('/main/', `/${d}/`) + 'anlik.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null))); if (!L.some(Boolean)) return; O.trafik = L; await O.agHazir; A.anlikKoy?.(L); for (const k in modBellek) delete modBellek[k]; YOL.hesapla(); };
   setTimeout(trafikOku, 1500); setInterval(trafikOku, 600e3); document.addEventListener('visibilitychange', () => { if (!document.hidden && A?.anlik && Date.now() / 1000 - A.anlik.t > 1200) trafikOku(); });

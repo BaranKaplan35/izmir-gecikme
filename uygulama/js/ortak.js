@@ -24,7 +24,8 @@ export function ek(ad, tur) {
   if (tamlama(s)) return tur === 'e' ? 'n' + v : 'nd' + v + (tur === 'den' ? 'n' : '');
   return tur === 'e' ? (unlu ? 'y' : '') + v : (sert ? 't' : 'd') + v + (tur === 'den' ? 'n' : '');
 }
-export const ekli = (ad, tur) => `${ad}’${ek(ad, tur)}`;
+/** Sonu küçük harfle başlayan adda kesme olmaz: Konak iskelesinde, ama Alsancak’ta */
+export const ekli = (ad, tur) => `${ad}${/(^|\s)[a-zçğıöşü]\S*$/.test(ad) ? '' : '’'}${ek(ad, tur)}`;
 /** 12.25 -> 12.25’te */
 export const saatEk = (s, tur = 'de') => { const [h, m] = s.split('.').map(Number); return `${s}’${ek(String(m || h), tur)}`; };
 export const UNDE = ['', '1’inde', '2’sinde', '3’ünde', '4’ünde', '5’inde', '6’sında', '7’sinde', '8’inde', '9’unda', '10’unda'];

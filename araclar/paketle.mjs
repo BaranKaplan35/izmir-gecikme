@@ -1,6 +1,7 @@
 // sabit/ klasöründeki ham verilerden uygulamanın kullandığı tek dosyayı üretir: uygulama/veri.json
 //   node araclar/paketle.mjs
 import fs from 'node:fs';
+import { trenler } from './izban.mjs';
 const oku = a => JSON.parse(fs.readFileSync(`sabit/${a}.json`));
 const { hatlar } = JSON.parse(fs.readFileSync('hatlar.json'));
 const Q = Math.PI / 180, R = 6371000, mx = b => (b - 27.08) * Q * R * Math.cos(38.55 * Q), my = e => (e - 38.6) * Q * R;
@@ -66,17 +67,7 @@ for (const h of hatlar) {
   }
 }
 
-// İZBAN: komşu istasyon saatlerini zincirleyip tek tek trenlere çevir. tren = [ilk istasyon sırası, kalkış, varış, kalkış, varış, ...]
-const N = izb.length, tren = { g: [], k: [] };   // g: güneye (Aliağa -> Selçuk), k: kuzeye
-for (const [ad, sira] of [['g', izb], ['k', [...izb].reverse()]]) {
-  const seg = []; for (let i = 0; i + 1 < N; i++) seg.push((tar[`${sira[i].id}>${sira[i + 1].id}`] || []).map(([a, b]) => { const p = dk(a); let q = dk(b); if (q < p) q += 1440; return { p, q }; }).sort((x, y) => x.p - y.p));
-  for (let i = 0; i < seg.length; i++) for (const t of seg[i]) {
-    if (t.al) continue; const r = [i, t.p, t.q]; t.al = 1; let son = t.q;
-    for (let j = i + 1; j < seg.length; j++) { const z = seg[j].find(x => !x.al && x.p >= son && x.p <= son + 4); if (!z) break; z.al = 1; r.push(z.p, z.q); son = z.q; }
-    tren[ad].push(r);
-  }
-  tren[ad].sort((a, b) => a[1] - b[1]);
-}
+const tren = trenler(izb.map(i => i.id), tar);
 cikti.izban = { ist: izb.map(i => [i.id, AD[i.ad] || i.ad, Math.round(i.e * 1e5), Math.round(i.b * 1e5)]), ...tren };
 cikti.metro = { ist: met.istasyon.map(i => [i.id, AD[i.ad] || i.ad, Math.round(i.e * 1e5), Math.round(i.b * 1e5)]), siklik: met.siklik.map(s => [s.tarife, dk(s.bas), dk(s.bit), s.dk]) };
 fs.mkdirSync('uygulama', { recursive: true });

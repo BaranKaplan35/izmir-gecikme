@@ -172,6 +172,10 @@ export class Ag {
   gecenHat(D) { const S = new Set(); for (const i of D) for (const [p] of this.gecen(i)) if (this.desen[p].hat) S.add(this.desen[p].hat); return [...S].sort((a, b) => a - b); }
 }
 
+/** Belediyenin o güne ayırdığı liste biliniyorsa o geçerlidir: idari izinde cumartesi, bayramda pazar saatleri gibi. G: {"2027-01-01": 3} (tarife.json) */
+let OZEL = {}; export function ozelGun(G) { OZEL = G || {}; }
+/** Ulaşımın günü sabah üçte başlar. İzmir saatinden üç saat geri, UTC'nin kendisidir */
+export const hizmetGunu = t => new Date(t).toISOString().slice(0, 10);
 /** Gün tipi: 1 hafta içi, 2 cumartesi, 3 pazar ve resmî tatil. t: o günün içinden bir an (ms) */
-export function tarifeGun(t) { const d = new Date(t + 3 * 3600e3), g = d.toISOString().slice(0, 10), h = d.getUTCDay(); return TATIL.has(g) || TATIL.has(g.slice(5)) || h === 0 ? 3 : h === 6 ? 2 : 1; }
+export function tarifeGun(t) { const d = new Date(t + 3 * 3600e3), g = d.toISOString().slice(0, 10), h = d.getUTCDay(); return OZEL[g] || (TATIL.has(g) || TATIL.has(g.slice(5)) || h === 0 ? 3 : h === 6 ? 2 : 1); }
 export const tatilMi = t => { const g = new Date(t + 3 * 3600e3).toISOString().slice(0, 10); return TATIL.has(g) || TATIL.has(g.slice(5)); };

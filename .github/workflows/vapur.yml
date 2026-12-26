@@ -1,9 +1,7 @@
-# İZDENİZ vapur iskeleleri ve sefer saatleri. Haftada bir, elle ya da betik değişince; sonuç "vapur" dalında.
+# İZDENİZ vapur iskeleleri ve sefer saatleri. Haftalık yenileme artık tarife.yml içinde; bu iş elle ya da betik değişince çalışır, ham sonuç "vapur" dalında.
 name: Vapur
 
 on:
-  schedule:
-    - cron: '23 2 * * 1'
   workflow_dispatch:
   push:
     branches: [gelistir]

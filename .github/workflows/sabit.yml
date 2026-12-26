@@ -1,9 +1,7 @@
-# Güzergâh, durak ve tarifeleri tazeler: haftada bir ve elle.
+# Güzergâh, durak ve tarifelerin ham hâli: elle. Haftalık yenileme tarife.yml içinde (belediyenin dosyasında günler karışık durduğu için burada kendiliğinden yazılmaz).
 name: Tarife ve güzergâh
 
 on:
-  schedule:
-    - cron: '41 2 * * 1'
   workflow_dispatch:
   push:
     branches: [main]

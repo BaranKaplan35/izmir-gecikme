@@ -10,7 +10,10 @@ let O, S = null, im = '';      // S: {p, bas: kalkış saniyesi, bin, in, gun: o
 const st = sn => saatYaz(sn / 60), halAd = p => (p >= 0.88 ? 'yesil' : p >= 0.4 ? 'sari' : 'kirmizi');
 export function yoldaOrtam(ortam) { O = ortam; }
 function gun(t = Date.now()) { const s = zaman(t).dk * 60, bas = t - s * 1000; return { bas, g: 0, simdi: s, tar: tarifeGun(bas + 12 * 3600e3) }; }
-const sefer = () => { const G = gun(); if (!S || Math.abs(S.gun - G.bas / 1000) > 3600) return null; O.A.gunKoy(G.bas + 12 * 3600e3); const d = O.A.desen[S.p], q = O.A.tren(d, G.tar).find(q => Math.abs(q.k[0] - S.bas) < 30); return q ? { d, q, G } : null; };
+/** Saatler yenilenince düzenlerin sırası değişebilir: bindiği araç, uğradığı yerlerden yeniden bulunur */
+const imza = d => (d ? `${d.tur}|${Array.from(d.N).join()}` : '');
+function bagla() { if (S.A !== O.A) { if (S.im && imza(O.A.desen[S.p]) !== S.im) S.p = O.A.desen.findIndex(d => imza(d) === S.im); S.A = O.A; } S.im = imza(O.A.desen[S.p]); return S.p >= 0; }
+const sefer = () => { const G = gun(); if (!S || Math.abs(S.gun - G.bas / 1000) > 3600 || !bagla()) return null; O.A.gunKoy(G.bas + 12 * 3600e3); const d = O.A.desen[S.p], q = O.A.tren(d, G.tar).find(q => Math.abs(q.k[0] - S.bas) < 30); return q ? { d, q, G } : null; };
 export const acikMi = () => !!(S && O?.A && sefer());
 /** p: düzen, bas: ilk istasyondan kalkışı, bin: bindiği yer */
 export function rayAc(p, bas, bin = 0) { const d = O.A.desen[p], G = gun(); S = { p, bas, bin, in: d.N.length - 1, gun: Math.round(G.bas / 1000) }; im = ''; O.git('ray'); }

@@ -1,25 +1,51 @@
-# Kalkış saatlerini belediyeden alır. (Kurulurken: sonuç "tarife" dalında)
+# Kalkış saatleri her gün belediyenin listesiyle karşılaştırılır. Değişen varsa uygulama/tarife.json yenilenir; uygulama bu dosyayı kendisi alır, yeni sürüm gerekmez.
+# Otobüs her gün; vapur, İZBAN, metro pazartesi ve perşembe (300 küsur istek, saniyede bir).
 name: Kalkış saatleri
 
 on:
+  schedule:
+    - cron: '35 11 * * *'
+    - cron: '35 17 * * *'
   workflow_dispatch:
   push:
-    branches: [gelistir]
-    paths: ['bot/tarife.mjs']
+    branches: [main]
+    paths: ['bot/tarife.mjs', 'bot/vapur.mjs', 'araclar/tarife.mjs', 'araclar/vapur.mjs', 'araclar/izban.mjs', '.github/workflows/tarife.yml']
 
 permissions:
   contents: write
 
+concurrency:
+  group: tarife
+
 jobs:
-  al:
+  yenile:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
+    # Belediyenin sunucusu cevap vermezse bir sonraki denemeye kalır; eski saatler yerinde durur
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: main
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - run: node bot/tarife.mjs
-      - run: |
-          cd cikti; gzip -9 -k tarife-ham.json; rm tarife-ham.json; git init -q -b tarife; git config user.name konum-botu; git config user.email BaranKaplan35@users.noreply.github.com
-          git add -A; git commit -qm "Kalkış saatleri"; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" tarife
+      - name: Otobüs
+        run: node bot/tarife.mjs
+      - name: Vapur, İZBAN, metro
+        continue-on-error: true
+        run: |
+          G=$(TZ=Europe/Istanbul date +%u)
+          if [ "$GITHUB_EVENT_NAME" != schedule ] || [ "$G" = 1 ] || [ "$G" = 4 ]; then node bot/vapur.mjs; node bot/sabit.mjs && echo "BU_KOSU=1" >> "$GITHUB_ENV"; fi
+      - name: Tarifeyi çıkar
+        id: t
+        run: node araclar/tarife.mjs cikti --yaz
+      - name: Dene
+        run: node test/tarife.mjs
+      - name: Depoya yaz
+        if: steps.t.outputs.yeni == '1'
+        run: |
+          git config user.name konum-botu; git config user.email BaranKaplan35@users.noreply.github.com
+          git checkout -q -- sabit; git add uygulama/tarife.json; git diff --cached --quiet && exit 0
+          git commit -qm "${{ steps.t.outputs.ozet }}"
+          for i in 1 2 3 4 5; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 7; done

@@ -63,7 +63,7 @@ function yakinlar() {
 export function kurEkran() {
   const k = $('#sefer'); if (!k) return; panoIm = saatIm = ''; bosYenile = null; if (!O.A) { k.replaceChildren(el('div', { class: 'ic' }, el('h1', { class: 'baslik' }, 'Sefere yetiş'), el('p', { class: 'giris' }, 'Saatler yükleniyor.'))); O.agHazir.then(() => { if (document.body.dataset.ekran === 'sefer') kurEkran(); }); return; }
   yandaIm = ''; if (K.sec && dugumler(K.sec).length) { kararEkran(k); return; } O.yandaGoster?.(null); if (goz) { durakEkran(k); return; }
-  const giris = el('input', { type: 'search', placeholder: 'Hat numarası, durak ya da iskele', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'search', 'aria-label': 'Hat numarası, durak ya da iskele' }), pano = el('div', { class: 'pano' }), ust = el('div', { class: 'pano-ust' }), liste = el('ul', { class: 'satirlar arama' }), durum = el('p', { class: 'soluk', role: 'status' }), dug = el('button', { type: 'button', class: 'dugme ikinci' }), cok = el('button', { type: 'button', class: 'yazi-dugme', hidden: true, onclick: () => { hepsi = true; bos(); } }, 'Hepsini göster'); let hepsi = false;
+  const giris = el('input', { type: 'search', placeholder: 'Hat, durak ya da iskele', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'search', 'aria-label': 'Hat numarası, durak ya da iskele' }), pano = el('div', { class: 'pano' }), ust = el('div', { class: 'pano-ust' }), liste = el('ul', { class: 'satirlar arama' }), durum = el('p', { class: 'soluk', role: 'status' }), dug = el('button', { type: 'button', class: 'dugme ikinci' }), cok = el('button', { type: 'button', class: 'yazi-dugme', hidden: true, onclick: () => { hepsi = true; bos(); } }, 'Hepsini göster'); let hepsi = false;
   const baslik = (a, b) => ust.replaceChildren(el('h2', {}, a), el('span', {}, b)), bos = () => {
     const R = yakinlar(), Y = neredenY(); ust.hidden = pano.hidden = !R?.length; dug.hidden = !!burada(); yazi(dug, 'Yakınımdan ne kalkıyor?');
     if (R?.length) { baslik(Y.ad === 'Bulunduğum yer' ? 'Yakınından kalkanlar' : `${buyuk(adEk(Y, 'den'))} yetişilenler`, 'Kalkış'); pano.replaceChildren(...ledler(hepsi ? R.slice(0, 30) : ayikla(R))); } cok.hidden = hepsi || !(R?.length > 9);
@@ -155,7 +155,7 @@ export function ciz() {
     const L = O.P.kalkanlar(D, s.yon, G.tar), q = secili = bulSefer(L, s, G, Y), r = sonR = q && Y && !q.gecti && !q.yok ? O.P.yetis(Y, q, G.tar, G.simdi) : null, son = q ? L.filter(x => x.kalk > Math.max(q.kalk, G.simdi) + 45) : []; let sonra = null; if (Y && !G.g) for (const x of son.slice(0, 8)) { const w = O.P.yetis(Y, x, G.tar, G.simdi, 60); if (w.p >= 0.85) { sonra = { x, w }; break; } }
     const [k, c, h] = karar(q, r, sonra, G, Y0, Y); const S = $('#s-sinyal'); if (S.dataset.hal !== h) S.dataset.hal = h; if ($('#s-karar').textContent !== k) { $('#s-karar').textContent = k; O.oturt($('#s-karar')); } yazi($('#s-cumle'), c); O.cubuk();
     yazi($('#s-nereden'), Y0 ? Y0.ad : 'Seç'); makasYaz(q, r, G); saatler(L, q, G, Y); yanda(q ? O.A.desen[q.p].N[q.bin] : D[0], Y0, Y, q); uzak(q, r, G, Y); haber(q, r, G, son[0]);
-    yazi($('#s-dipnot'), `${oto(s.yon) ? 'Kalkış saatleri tarifeden, duraktan geçiş saati kendi modelimizden. Otobüs yola çıkınca canlı yerine bakılır.' : 'Saatler tarifeden.'} Yürüyüş haritadaki uzaklıktan hesaplanıyor; ışıkta beklersen uzar, o yüzden pay bırakıyoruz.${s.yon[0] === 'v' ? vapurNot(D[0], G) : ''} Veri: İzmir Büyükşehir Belediyesi Açık Veri Portalı.`);
+    yazi($('#s-dipnot'), `${O.tarifeYazi()}${oto(s.yon) ? ', duraktan geçiş saati kendi modelimizden. Otobüs yola çıkınca canlı yerine bakılır.' : '.'} Yürüyüş haritadaki uzaklıktan hesaplanıyor; ışıkta beklersen uzar, o yüzden pay bırakıyoruz.${s.yon[0] === 'v' ? vapurNot(D[0], G) : ''} Veri: İzmir Büyükşehir Belediyesi Açık Veri Portalı.`);
   });
 }
 function vapurNot(i, G) { const t = O.vapur?.bakildi(i); if (G.g || !t) return ''; const n = O.vapur.iptaller(i).length; return n ? ` Belediye bu iskeleden bugün ${n} seferi iptal etti.` : ` İptal bildirilmemiş, ${saatEk(saatYaz(zaman(t).dk))} bakıldı.`; }
@@ -215,4 +215,6 @@ function haber(q, r, G, sonraki) {
 /** Canlı izlenecek hat */
 export const izlenen = () => (K.sec && oto(K.sec.yon) && !K.sec.gun ? [hatNo(K.sec.yon)] : []);
 export const acikMi = () => !!(K.sec || goz);
+/** Kalkış saatleri yenilendi */
+export function yenile() { erkenB.clear(); panoIm = saatIm = uzakIm = ''; if (document.body.dataset.ekran === 'sefer') K.sec ? ciz() : bosYenile?.(); }
 export function basaDon() { K.sec = null; goz = null; sakla(); kurEkran(); }

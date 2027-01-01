@@ -59,7 +59,7 @@ export function yolculukKur(ortam) {
         el('button', { type: 'button', class: 'origin', onclick: () => yer('nereden') }, ikon('location'), el('span', { id: 'y-ilk-nereden' }), el('b', {}, 'Değiştir')), bilet,
         el('p', { class: 'privacy' }, ikon('lock'), 'Yerlerin sadece bu telefonda kalır.')),
       el('div', { class: 'extras', id: 'y-ekler' }, hizli('search', 'Başka bir yer ara', () => yer('nereye')), hizli('ticket', 'Seferim belli', () => O.git('sefer'))),
-      el('a', { id: 'indir', class: 'haberKart', href: 'indir/yetisir-miyim.apk', hidden: true }, el('strong', {}, 'Android uygulamasını indir'), el('span', {}, 'Ekran kapalıyken otobüsünü izler. Çıkma vaktinde ve ineceğin durağa yaklaşınca titrer.'))));
+      el('a', { id: 'indir', class: 'haberKart', href: 'indir/yetisir-miyim.apk', hidden: true }, el('i', {}, ikon('indir')), el('div', {}, el('strong', {}, 'Android uygulamasını indir'), el('span', {}, 'Ekran kapalıyken otobüsünü izler. Çıkma vaktinde ve ineceğin durağa yaklaşınca titrer.')))));
   // Yolculuk planı
   $('#plan').replaceChildren(
     el('section', { class: 'dark', id: 'p-bas', 'data-hal': 'bos' }, el('div', { id: 'p-manzara', class: 'manzara', 'aria-hidden': 'true' }),

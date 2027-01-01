@@ -361,6 +361,6 @@ async function basla() {
   setTimeout(trafikOku, 1500); setInterval(trafikOku, 600e3); document.addEventListener('visibilitychange', () => { if (!document.hidden && A?.anlik && Date.now() / 1000 - A.anlik.t > 1200) trafikOku(); });
   if (!TEL) { if ('serviceWorker' in navigator && location.protocol === 'https:' && document.documentElement.dataset.deneme === undefined) navigator.serviceWorker.register('sw.js').catch(() => {}); if (/Android/.test(navigator.userAgent) && document.documentElement.dataset.deneme === undefined) fetch(VERI + 'surum.json').then(r => { $('#indir').hidden = !r.ok; }).catch(() => {}); return; }
   // Uygulamanın yeni sürümü çıktıysa ilk ekranda söyle
-  fetch(SITE + 'surum.json', { cache: 'no-cache' }).then(r => r.json()).then(j => { if (j.kod > TEL.surum()) { const a = $('#yeni'); a.href = SITE + j.apk; a.replaceChildren(el('strong', {}, `Yeni sürüm hazır: ${j.surum}`), el('span', {}, `${j.yenilik} Dokun, indir ve üstüne kur.`)); a.hidden = false; } }).catch(() => {});
+  fetch(SITE + 'surum.json', { cache: 'no-cache' }).then(r => r.json()).then(j => { if (j.kod > TEL.surum()) { const a = $('#yeni'); a.href = SITE + j.apk; a.replaceChildren(el('i', {}, ikon('indir')), el('div', {}, el('strong', {}, `Yeni sürüm hazır: ${j.surum}`), el('span', {}, `${j.yenilik} Dokun, indir ve üstüne kur.`))); a.hidden = false; } }).catch(() => {});
 }
 basla();

@@ -327,28 +327,38 @@ function menuAc() {
 /** Kayıtlı yerler: değiştir ya da sil */
 function yerlerAc() {
   const Y = yerler(), nerede = { Ev: 'Evin nerede?', İş: 'İşin nerede?', Okul: 'Okulun nerede?' };
-  levhaAc('Kayıtlı yerlerin', el('ul', { class: 'liste' }, KAYIT.map(([ad]) => { const y = Y[ad], li = listeSatiri({ Ev: 'ev', İş: 'is', Okul: 'okul' }[ad], ad, y ? y.duragi || 'Kayıtlı nokta' : 'Henüz kayıtlı değil', () => levhaKapat(async () => { const once = document.body.dataset.ekran; await yerSec(O, { baslik: nerede[ad], ozel: ad }); YOL.yerlerDegisti(); git(once === 'ara' ? 'yol' : once, false); })); if (y) li.append(el('button', { type: 'button', class: 'duzelt', 'aria-label': `${ad} kaydını sil`, onclick: () => { const Z = { ...yerler() }; delete Z[ad]; bellek.yaz({ yerler: Z }); YOL.yerlerDegisti(); bildir(`${ad} kaydı silindi.`); yerlerAc(); } }, ikon('close'))); return li; })));
+  levhaAc('Kayıtlı yerlerin', el('ul', { class: 'liste' }, KAYIT.map(([ad]) => { const y = Y[ad], li = listeSatiri({ Ev: 'ev', İş: 'is', Okul: 'okul' }[ad], ad, y ? y.duragi || 'Kayıtlı nokta' : 'Henüz kayıtlı değil', () => levhaKapat(async () => { const once = document.body.dataset.ekran; await yerSec(O, { baslik: nerede[ad], ozel: ad }); YOL.yerlerDegisti(); git(once === 'ara' ? 'yol' : once, false); })); if (y) li.classList.add('duzenli'), li.append(el('button', { type: 'button', class: 'duzelt', 'aria-label': `${ad} kaydını sil`, onclick: () => { const Z = { ...yerler() }; delete Z[ad]; bellek.yaz({ yerler: Z }); YOL.yerlerDegisti(); bildir(`${ad} kaydı silindi.`); yerlerAc(); } }, ikon('close'))); return li; })));
 }
 /** Görünüm ya da deneme havası değişince açık ekran baştan çizilir */
 function yenile() { const e = document.body.dataset.ekran; YOL.ciz(); ciz(); SEF.ciz(); YD.ciz(); if (e === 'sec') manzara($('#sec-manzara'), 'gun', O.halDene || 'bos', isik()); H?.ciz(); cubuk(); }
 degisince(() => { if (C) yenile(); });
 
+/** Veri gelene kadar dokunulan düğme unutulmaz, hazır olunca basılır */
+let kuruldu = false, bekleyenDugme = null;
+const bekleyen = e => { const k = e.target.closest?.('button,a'); if (k && !kuruldu) { e.preventDefault(); e.stopImmediatePropagation(); bekleyenDugme = k; } };
+/** İlk yüz veriyi beklemez: gökyüzü, başlık ve düğmeler hemen çizilir */
+async function ilkYuz() {
+  if (TEL) { const b = () => { const [u, a, k] = TEL.bosluk().split(','), s = document.documentElement.style; s.setProperty('--ust', u + 'px'); s.setProperty('--altb', a + 'px'); s.setProperty('--klavye', (k || 0) + 'px'); }; b(); window.telefonOlay = n => ({ bosluk: b, takip: () => { if (kuruldu) { ciz(); YOL.ciz(); } } })[n]?.(); }
+  Object.assign(O, { git, cubuk, oturt, basYaz, menuAc, bildir }); gorunumIzle(); birimKoy(); addEventListener('click', bekleyen, true); if (adres() !== 'yol') return;
+  const yaziTipi = Promise.all(['700 50px MP', '700 17px DM', '400 17px DM'].map(f => document.fonts.load(f, 'Çğışö 12'))).catch(() => {}); await Promise.race([yaziTipi, new Promise(r => setTimeout(r, 350))]);
+  if (!kuruldu) { YOL.onYuz(O); cubuk(); yaziTipi.then(() => oturt($('#y-karar'))); requestAnimationFrame(() => requestAnimationFrame(() => TEL?.hazir())); }
+}
 async function basla() {
+  ilkYuz().catch(e => console.log('ilk yüz', e));
   const agIste = fetch(VERI + 'ag.json').then(r => r.json()); const [v, m, trf] = await Promise.all([fetch(VERI + 'veri.json').then(r => r.json()), fetch(VERI + 'model.json').then(r => r.json()), fetch(VERI + 'tarife.json').then(r => r.json()).catch(() => null)]); V = v; M = m;
   TRF = [trf, saklananTarife()].filter(gecerli).sort((a, b) => (a.tarih < b.tarih ? 1 : -1))[0] || null; if (TRF) trfGun = uygula(null, V, TRF);
   for (const h in V.hat) for (const y in V.hat[h].yon) Y[`${h}-${y}`] = new Yol(h, y, V.hat[h].yon[y]);
   C = new Canli(yolBul, () => { ciz(); haritaYaz(); YOL.canliGeldi(); DUR.durakCiz(); SEF.ciz(); YD.ciz(); });
-  Object.assign(O, { V, C, git, cubuk, oturt, basYaz, menuAc, bildir, tahminiYer, hatAc, yolVeri, yolaCik: YOL.yolaCik, haritadaGoster, genisPlan, yandaGoster }); let hazirOl, yerOl; O.agHazir = new Promise(r => { hazirOl = r; }); O.yerHazir = new Promise(r => { yerOl = r; }); O.yerGoster = DUR.yerGoster; O.durakAc = DUR.durakAc; O.seferAc = SEF.sec; O.rayAc = YD.rayAc; O.planla = YOL.planla; SEF.seferOrtam(O); YD.yoldaOrtam(O); O.P = { ayar() {} };
+  Object.assign(O, { V, C, tahminiYer, hatAc, yolVeri, yolaCik: YOL.yolaCik, haritadaGoster, genisPlan, yandaGoster }); let hazirOl, yerOl; O.agHazir = new Promise(r => { hazirOl = r; }); O.yerHazir = new Promise(r => { yerOl = r; }); O.yerGoster = DUR.yerGoster; O.durakAc = DUR.durakAc; O.seferAc = SEF.sec; O.rayAc = YD.rayAc; O.planla = YOL.planla; SEF.seferOrtam(O); YD.yoldaOrtam(O); O.P = { ayar() {} };
   window.__uyg = { C, D, O, get V() { return V; }, get M() { return M; }, get A() { return A; }, get P() { return P; }, Y, ciz, yolBul };
-  gorunumIzle(); birimKoy(); try { await Promise.race([Promise.all(['700 50px MP', '700 17px DM', '400 17px DM'].map(f => document.fonts.load(f, 'Çğışö 12'))), new Promise(r => setTimeout(r, 1500))]); } catch { /* yazı tipi gelmezse telefonunki kullanılır */ } YOL.yolculukKur(O); DUR.durakKur(O); document.querySelectorAll('[data-menu]').forEach(b => (b.onclick = menuAc)); document.querySelectorAll('[data-geri]').forEach(b => (b.onclick = () => git(b.dataset.geri)));
+  try { await Promise.race([Promise.all(['700 50px MP', '700 17px DM', '400 17px DM'].map(f => document.fonts.load(f, 'Çğışö 12'))), new Promise(r => setTimeout(r, 1500))]); } catch { /* yazı tipi gelmezse telefonunki kullanılır */ } YOL.yolculukKur(O); DUR.durakKur(O); document.querySelectorAll('[data-menu]').forEach(b => (b.onclick = menuAc)); document.querySelectorAll('[data-geri]').forEach(b => (b.onclick = () => git(b.dataset.geri)));
   document.querySelectorAll('#alt a').forEach(a => (a.onclick = e => { e.preventDefault(); const s = a.dataset.git; if (s === SEKME[document.body.dataset.ekran]) { const e_ = document.body.dataset.ekran; if (s === 'duraklar') DUR.basaDon(); else if (s === 'yol' && e_ !== 'yol') { SEF.basaDon(); git('yol'); } else if (s === 'ana' && e_ !== 'sec') git('sec'); scrollTo({ top: 0, behavior: 'smooth' }); } else { if (s !== 'harita' && haritaPlan) { haritaPlan = null; H?.planKoy(null); } git(s); } }));
   $('#degistir').onclick = $('#degistir2').onclick = () => { $('#hat-ara').value = ''; git('sec'); }; $('#bul').onclick = bul; $('#yuru-az').onclick = () => adim(-1); $('#yuru-cok').onclick = () => adim(1); $('#hat-ara').oninput = secimKur; document.querySelectorAll('[data-sayfa]').forEach(a => (a.onclick = e => { e.preventDefault(); git(a.dataset.sayfa); }));
   addEventListener('popstate', () => { if (!geriGeldi()) git(adres(), false); }); let bt; addEventListener('resize', () => { clearTimeout(bt); bt = setTimeout(() => { birimKoy(); secimKur(); for (const q of ['#karar', '#y-karar', '#p-karar', '#s-karar', '#r-karar']) if ($(q)?.offsetParent) oturt($(q)); ciz(); YOL.ciz(); H?.boyut(); }, 120); });
   C.baslat(izlenecek, () => 13000);
   const kaydi = () => { document.body.dataset.kaydi = scrollY > 10 ? 1 : 0; }; addEventListener('scroll', kaydi, { passive: true }); kaydi();
   let vurus = 0; setInterval(() => { if (document.hidden) return; ciz(); YOL.ciz(); DUR.durakCiz(); if (++vurus % 4 === 0) { SEF.ciz(); YD.ciz(); } if (document.body.dataset.ekran === 'sec' && panoSaat !== saatYaz(zaman().dk)) secimKur(); }, 1000); setInterval(() => { if (!document.hidden) haritaYaz(); }, 500); setInterval(() => { if (!document.hidden) YOL.canliGeldi(); }, 20000);
-  if (TEL) { const b = () => { const [u, a, k] = TEL.bosluk().split(','), s = document.documentElement.style; s.setProperty('--ust', u + 'px'); s.setProperty('--altb', a + 'px'); s.setProperty('--klavye', (k || 0) + 'px'); }; b(); window.telefonOlay = n => ({ bosluk: b, takip: () => { ciz(); YOL.ciz(); } })[n]?.(); }
-  await git(adres(), false); TEL?.hazir(); setTimeout(YOL.konumTazele, 800); document.addEventListener('visibilitychange', () => { if (!document.hidden) YOL.konumTazele(); });
+  kuruldu = true; removeEventListener('click', bekleyen, true); await git(adres(), false); TEL?.hazir(); if (bekleyenDugme?.isConnected) bekleyenDugme.click(); setTimeout(YOL.konumTazele, 800); document.addEventListener('visibilitychange', () => { if (!document.hidden) YOL.konumTazele(); });
   // Bütün ağ arkadan gelir; ekran onu beklemez
   agIste.then(async j => { await new Promise(r => setTimeout(r, 0)); if (TRF) uygula(j, null, TRF); agKur(j); hazirOl(); setTimeout(tarifeYenile, 1200); YOL.hesapla(true); if (['ana', 'sec'].includes(document.body.dataset.ekran)) git(document.body.dataset.ekran === 'sec' && adres() === 'ana' ? 'ana' : document.body.dataset.ekran, false); DUR.durakCiz(); C.bir = true;
     // Şehirdeki yerlerin adları en son gelir; yalnızca aramada kullanılır
@@ -363,4 +373,4 @@ async function basla() {
   // Uygulamanın yeni sürümü çıktıysa ilk ekranda söyle
   fetch(SITE + 'surum.json', { cache: 'no-cache' }).then(r => r.json()).then(j => { if (j.kod > TEL.surum()) { const a = $('#yeni'); a.href = SITE + j.apk; a.replaceChildren(el('i', {}, ikon('indir')), el('div', {}, el('strong', {}, `Yeni sürüm hazır: ${j.surum}`), el('span', {}, `${j.yenilik} Dokun, indir ve üstüne kur.`))); a.hidden = false; } }).catch(() => {});
 }
-basla();
+basla().catch(e => { console.log('açılamadı', e); const k = $('#y-alt'); if (!kuruldu && k) { k.hidden = false; k.textContent = 'Veriler inemedi. İnternetine bakıp yeniden aç.'; } });

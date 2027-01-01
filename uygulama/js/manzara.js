@@ -104,7 +104,7 @@ function korfez(gun, hava, isik) {
   const day = gun, id = 'k' + ++sayac, rand = zar(day ? 21 : 370), h = day ? 210 : 258, y = h - (day ? 77 : 89), sun = day ? 295 : 286, gr = day ? 39 : 51, gy = y - (day ? 52 : 67), gece = isik === 'gece', karanlik = isik !== 'gunduz', yel = hava === 'ruzgar', bora = hava === 'firtina', e = yel ? -13 : bora ? -22 : 0, r2 = zar(91);
   const pal = (x, yy, s, f) => (e ? egik(palm(x, yy, s, f), x, yy, e) : palm(x, yy, s, f));
   const gok = bora ? '' : gece ? ay(sun, gy, gr * 0.56) : `<circle cx="${sun}" cy="${gy}" r="${gr}" fill="url(#sun${id})"/>`;
-  const marti = gece || bora ? '' : yel ? gull(352, day ? 30 : 8, 0.72, 24) + gull(226, day ? 50 : 66, 0.46, -20) : day ? gull(354, 26, 0.72, 13) + gull(322, 6, 0.53, 2) + gull(246, 52, 0.43, -12) : gull(341, 4, 0.93, 10) + gull(370, 22, 0.54, 3) + gull(222, 69, 0.43, -8) + gull(191, 85, 0.58, -13);
+  const marti = gece || bora ? '' : yel ? gull(352, day ? 30 : 8, 0.72, 24) + gull(226, day ? 50 : 66, 0.46, -20) : day ? gull(354, 26, 0.72, 13) + gull(322, 6, 0.53, 2) + gull(288, 38, 0.43, -12) : gull(341, 4, 0.93, 10) + gull(370, 22, 0.54, 3) + gull(222, 69, 0.43, -8) + gull(191, 85, 0.58, -13);
   const bulut = `<g fill="#fffaea" opacity="${gece ? 0.5 : 0.94}">
  <path d="M-10 ${y - 50}h131q-12-7-29-6c-11-8-19-3-23-5q-14-21-35-7c-9-1-14 1-18 6H-10Z"/>
  <path d="M390 ${y - 79}h-135l44-4q8-6 23-4 8-9 22-6 11-18 33-11l13-5Z"/>

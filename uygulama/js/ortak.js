@@ -2,6 +2,19 @@
 export const $ = s => document.querySelector(s);
 export const el = (e, o = {}, ...c) => { const d = document.createElement(e); for (const k in o) k === 'class' ? (d.className = o[k]) : k.startsWith('on') ? (d[k] = o[k]) : o[k] === false || o[k] == null ? 0 : d.setAttribute(k, o[k] === true ? '' : o[k]); d.append(...c.flat().filter(x => x != null && x !== false)); return d; };
 export const svg = (yol, kutu = '0 0 24 24') => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', kutu); s.setAttribute('aria-hidden', 'true'); s.innerHTML = yol; return s; };
+/** Sayfadaki simge takımından biri */
+export const ikon = (ad, sinif = '') => { const s = svg(`<use href="#i-${ad}"/>`); s.setAttribute('class', `ic ${sinif}`); s.removeAttribute('viewBox'); return s; };
+/** Veri dosyalarının yeri; deneme sürümü ana sürümün dosyalarını kullanır */
+export const VERI = globalThis.document?.documentElement?.dataset.veri || '';
+const TIP = { otobus: 'bus', oto: 'bus', izban: 'train', metro: 'metro', tramvay: 'tram', vapur: 'ferry' };
+/** Aracın simgesi ve rengi: bus, train, metro, tram, ferry */
+export const aracTip = t => TIP[t] || t;
+/** Renkli hat işareti: simge ve numara ya da ad */
+export const hatIsaret = (tip, ad = '', sinif = '') => el('span', { class: `lineMark ${aracTip(tip)} ${sinif}` }, ikon(aracTip(tip)), ad === '' ? null : el('b', {}, String(ad)));
+/** Yetişme hâlinin sözü, rengiyle */
+export const HALSOZ = { yesil: 'Yetişirsin', sari: 'Ucu ucuna', kirmizi: 'Zor' };
+/** Kalkış satırı: solda hat, ortada yön, sağda saat ve hâli */
+export const kalkisSatiri = ({ tip, no = '', ad, alt = null, saat, hal = null, soz = hal ? HALSOZ[hal] : null, canli = false, secili = false, etiket = null, f = null, cls = '' }) => el('li', {}, el(f ? 'button' : 'div', { ...(f ? { type: 'button', onclick: f } : {}), class: `kalkis ${secili ? 'secili ' : ''}${cls}`, 'aria-label': etiket }, hatIsaret(tip, no), el('span', { class: 'ad' }, el('b', {}, ad), alt ? el('small', {}, alt) : null), el('span', { class: 'sag' }, el('b', { class: canli ? 'canliSaat' : '' }, saat), soz ? el('small', { class: 'hal', 'data-hal': hal }, soz) : null)));
 export const TEL = window.Telefon || null;      // Android uygulamasının içindeyken telefonun kendi işleri (titreşim, takip, paylaşma)
 export const yazi = (d, t) => { if (d.textContent !== t) d.textContent = t; };
 

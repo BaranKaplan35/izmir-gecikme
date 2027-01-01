@@ -291,3 +291,5 @@ html[data-tema=gece] #harita-bilgi{box-shadow:0 0 0 1px var(--line),0 8px 26px #
 @media (hover:hover){.primary:hover{background:var(--birincil2)}.listBtn:hover b,.quick:hover,.secondary:hover,.originDay:hover,.goal:hover,.kalkis:hover .ad b{color:var(--teal)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .still *,.still *::before,.still *::after{animation:none!important;transition:none!important}
+/* Açılırken telefonun işi çok: vapur ve sular yerleşince kıpırdamaya başlar */
+.acilis .manzara *{animation:none!important}

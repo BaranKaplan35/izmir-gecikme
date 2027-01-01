@@ -334,7 +334,7 @@ function yenile() { const e = document.body.dataset.ekran; YOL.ciz(); ciz(); SEF
 degisince(() => { if (C) yenile(); });
 
 /** Veri gelene kadar dokunulan düğme unutulmaz, hazır olunca basılır */
-let kuruldu = false, bekleyenDugme = null;
+let kuruldu = false, bekleyenDugme = null, yuz = null;
 const bekleyen = e => { const k = e.target.closest?.('button,a'); if (k && !kuruldu) { e.preventDefault(); e.stopImmediatePropagation(); bekleyenDugme = k; } };
 /** İlk yüz veriyi beklemez: gökyüzü, başlık ve düğmeler hemen çizilir */
 async function ilkYuz() {
@@ -344,7 +344,7 @@ async function ilkYuz() {
   if (!kuruldu) { YOL.onYuz(O); cubuk(); yaziTipi.then(() => oturt($('#y-karar'))); requestAnimationFrame(() => requestAnimationFrame(() => TEL?.hazir())); }
 }
 async function basla() {
-  ilkYuz().catch(e => console.log('ilk yüz', e));
+  yuz = ilkYuz().catch(e => console.log('ilk yüz', e));
   const agIste = fetch(VERI + 'ag.json').then(r => r.json()); const [v, m, trf] = await Promise.all([fetch(VERI + 'veri.json').then(r => r.json()), fetch(VERI + 'model.json').then(r => r.json()), fetch(VERI + 'tarife.json').then(r => r.json()).catch(() => null)]); V = v; M = m;
   TRF = [trf, saklananTarife()].filter(gecerli).sort((a, b) => (a.tarih < b.tarih ? 1 : -1))[0] || null; if (TRF) trfGun = uygula(null, V, TRF);
   for (const h in V.hat) for (const y in V.hat[h].yon) Y[`${h}-${y}`] = new Yol(h, y, V.hat[h].yon[y]);
@@ -373,4 +373,4 @@ async function basla() {
   // Uygulamanın yeni sürümü çıktıysa ilk ekranda söyle
   fetch(SITE + 'surum.json', { cache: 'no-cache' }).then(r => r.json()).then(j => { if (j.kod > TEL.surum()) { const a = $('#yeni'); a.href = SITE + j.apk; a.replaceChildren(el('i', {}, ikon('indir')), el('div', {}, el('strong', {}, `Yeni sürüm hazır: ${j.surum}`), el('span', {}, `${j.yenilik} Dokun, indir ve üstüne kur.`))); a.hidden = false; } }).catch(() => {});
 }
-basla().catch(e => { console.log('açılamadı', e); const k = $('#y-alt'); if (!kuruldu && k) { k.hidden = false; k.textContent = 'Veriler inemedi. İnternetine bakıp yeniden aç.'; } });
+basla().catch(async e => { console.log('açılamadı', e); await yuz; const k = $('#y-alt'); if (!kuruldu && k) { k.hidden = false; k.textContent = 'Veriler inemedi. İnternetine bakıp yeniden aç.'; } });

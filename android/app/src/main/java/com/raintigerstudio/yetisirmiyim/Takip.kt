@@ -184,7 +184,7 @@ class Takip : Service(), LocationListener {
     private fun cikBildirim(d: CikDurum?): Notification {
         val c = cik!!
         val ani = d?.cikAni ?: c.cik
-        val b = taban(SESSIZ).setOngoing(true).setOnlyAlertOnce(true).setColor(0xFF0A7A4C.toInt()).setCategory(Notification.CATEGORY_NAVIGATION)
+        val b = taban(SESSIZ).setOngoing(true).setOnlyAlertOnce(true).setColor(0xFF007773.toInt()).setCategory(Notification.CATEGORY_NAVIGATION)
             .setContentTitle(d?.baslik ?: "${saatYaz(zaman(ani).dk)} çıkış").setContentText(d?.metin ?: "${c.ad}, ${c.durak}").setSubText("${c.ad}, ${c.durak}").addAction(bitirDugme())
         if (ani > System.currentTimeMillis()) b.setShowWhen(true).setWhen(ani).setUsesChronometer(true).setChronometerCountDown(true) else b.setShowWhen(false)
         if (Build.VERSION.SDK_INT >= 31) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
@@ -198,7 +198,7 @@ class Takip : Service(), LocationListener {
 
     private fun bildirim(d: Durum?): Notification {
         val istek = istek!!
-        val renk = when (d?.hal) { Hal.SARI -> 0xFFF6B50D.toInt(); Hal.KIRMIZI -> 0xFFC4311D.toInt(); else -> 0xFF0A7A4C.toInt() }
+        val renk = when (d?.hal) { Hal.SARI -> 0xFFF6B50D.toInt(); Hal.KIRMIZI -> 0xFFC4311D.toInt(); else -> 0xFF007773.toInt() }
         val metin = d?.metin ?: "Otobüsün yeri bekleniyor."
         val b = taban(SESSIZ).setOngoing(true).setOnlyAlertOnce(true).setColor(renk).setCategory(Notification.CATEGORY_NAVIGATION)
             .setContentTitle(d?.baslik ?: "${istek.hat} izleniyor").setContentText(metin).setSubText("${istek.hat}, ${istek.durak}")
@@ -217,7 +217,7 @@ class Takip : Service(), LocationListener {
     }
 
     private fun uyar(u: Uyari, hafif: Boolean) {
-        getSystemService(NotificationManager::class.java).notify(if (hafif) NO + 2 else NO + 1, taban(if (hafif) HAZIRLIK else UYARI).setContentTitle(u.baslik).setContentText(u.metin).setStyle(Notification.BigTextStyle().bigText(u.metin)).setColor(0xFF0A7A4C.toInt()).setAutoCancel(true).setCategory(Notification.CATEGORY_ALARM).build())
+        getSystemService(NotificationManager::class.java).notify(if (hafif) NO + 2 else NO + 1, taban(if (hafif) HAZIRLIK else UYARI).setContentTitle(u.baslik).setContentText(u.metin).setStyle(Notification.BigTextStyle().bigText(u.metin)).setColor(0xFF007773.toInt()).setAutoCancel(true).setCategory(Notification.CATEGORY_ALARM).build())
         // Telefon sessizdeyken ya da bildirim kapalıyken de titresin
         val v = if (Build.VERSION.SDK_INT >= 31) getSystemService(VibratorManager::class.java).defaultVibrator else @Suppress("DEPRECATION") (getSystemService(Context.VIBRATOR_SERVICE) as Vibrator)
         val e = VibrationEffect.createWaveform(if (hafif) KISA else TITRE, -1)

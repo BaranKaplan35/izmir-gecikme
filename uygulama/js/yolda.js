@@ -1,9 +1,8 @@
 // Vapurdayım, trendeyim: saati belli araçta ne zaman ineceğin ve inince neye yetişeceğin. Bunların canlı yeri yayınlanmıyor, tarifeye bakılır.
-import { $, el, yazi, dakika, saatEk } from './ortak.js';
+import { $, el, yazi, dakika, saatEk, ikon, hatIsaret, kalkisSatiri } from './ortak.js';
 import { saatYaz, zaman, xy } from './hesap.js';
 import { tarifeGun, TUR } from './ag.js';
 import { yonAnahtar, siklikDk } from './plan.js';
-import { ledCiz } from './led.js';
 import { durakAd, buyuk, canliKoy } from './yolculuk.js';
 
 let O, S = null, im = '';      // S: {p, bas: kalkış saniyesi, bin, in, gun: o günün başı (ms)}
@@ -50,9 +49,10 @@ function inisler({ d, q, G }) {
 }
 export function kurEkran() {
   const k = $('#ray'), s = O.A && sefer(); if (!s) { S = null; O.git('sec', false); return; } im = yandaIm = ''; const { d } = s, v = d.tur === TUR.vapur;
-  k.replaceChildren(el('section', { class: 'sinyal kisa', 'data-hal': 'bos' }, el('div', { class: 'ust' }, el('span', { class: 'levha' }, el('canvas')), el('span', { class: 'ust-ad' }, d.yonAd), el('button', { type: 'button', class: 'yazi-dugme', onclick: () => { S = null; O.git('sec'); } }, 'Değiştir')), el('div', { class: 'cevap', 'aria-live': 'polite' }, el('h1', { id: 'r-karar', class: 'karar' }), el('p', { id: 'r-cumle', class: 'cumle' }))),
-    el('div', { class: 'govde' }, el('div', { class: 'secim' }, el('label', { class: 'istasyon' }, el('span', {}, 'İneceğin yer'), el('select', { id: 'r-in' }))), el('h2', {}, 'İnince ne var?'), el('ul', { id: 'r-liste', class: 'satirlar' }), el('p', { class: 'dipnot' }, `${v ? 'Vapurun' : 'Trenin'} canlı yeri yayınlanmıyor, saatler tarifeden. Otobüslerin süresi kendi modelimizden. Veri: İzmir Büyükşehir Belediyesi Açık Veri Portalı.`)));
-  const c = k.querySelector('.levha canvas'); ledCiz(c, '', v ? 'VAPUR' : 'İZBAN', v ? 66 : 60); const L = inisler(s), y = L.find(q => q.p === S.p && q.j === S.in) || L[L.length - 1]; $('#r-in').replaceChildren(...L.map(q => el('option', { value: `${q.p}|${q.j}`, selected: q === y }, O.A.ad[q.i]))); if (y) { S.p = y.p; S.in = y.j; }
+  const birak = () => { S = null; O.git('sec'); };
+  k.replaceChildren(el('section', { class: 'dark', id: 'r-bas', 'data-hal': 'bos' }, el('div', { class: 'manzara', 'aria-hidden': 'true' }), el('div', { class: 'resultbar' }, el('button', { type: 'button', class: 'round', 'aria-label': 'Başka araç seç', onclick: birak }, ikon('back')), el('span', { class: 'to seferAd' }, hatIsaret(v ? 'vapur' : 'izban', ''), el('span', {}, d.yonAd)), el('button', { type: 'button', class: 'round', 'aria-label': 'Başka araç seç', onclick: birak }, ikon('edit'))), el('div', { 'aria-live': 'polite' }, el('h1', { id: 'r-karar', 'data-en': 54 }), el('p', { id: 'r-cumle' }))),
+    el('div', { class: 'paper' }, el('div', { class: 'secim' }, el('label', { class: 'alan' }, el('span', {}, 'İneceğin yer'), el('select', { id: 'r-in' }))), el('h2', {}, 'İnince ne var?'), el('ul', { id: 'r-liste', class: 'liste' }), el('p', { class: 'dipnot' }, `${v ? 'Vapurun' : 'Trenin'} canlı yeri yayınlanmıyor, saatler tarifeden. Otobüslerin süresi kendi modelimizden. Veri: İzmir Büyükşehir Belediyesi Açık Veri Portalı.`)));
+  O.basYaz($('#r-bas'), 'bos'); O.cubuk(); const L = inisler(s), y = L.find(q => q.p === S.p && q.j === S.in) || L[L.length - 1]; $('#r-in').replaceChildren(...L.map(q => el('option', { value: `${q.p}|${q.j}`, selected: q === y }, O.A.ad[q.i]))); if (y) { S.p = y.p; S.in = y.j; }
   $('#r-in').onchange = e => { const [p, j] = e.target.value.split('|').map(Number); S.p = p; S.in = j; im = ''; ciz(); }; ciz();
 }
 /** İnilen yerin çevresinden kalkanlar ve yetişme ihtimali */
@@ -74,10 +74,10 @@ export function ciz() {
   if (document.body.dataset.ekran !== 'ray' || !$('#r-karar')) return; const s = sefer(); if (!s) { kurEkran(); return; } const { d, q, G } = s, i = d.N[S.in], v = q.v[S.in], kal = (v - G.simdi) / 60, vap = d.tur === TUR.vapur, A = O.A;
   let k, c; const once = q.k[S.bin] - G.simdi, ugra = vap ? (q.ugra || []) : []; if (once > 60) { k = `${dakika(kal).replace(/ dakika/, ' dk').replace(' saat', ' sa')}`; c = `${vap ? 'Vapur' : 'Tren'} ${saatEk(st(q.k[S.bin]))} kalkıyor, ${saatEk(st(v))} ${durakAd(i, 'de')}sin.`; } else if (kal < 0.6) { k = 'Vardın'; c = `${buyuk(durakAd(i, 'de'))}sin.`; } else { k = `${Math.round(kal)} dk`; c = `${buyuk(saatEk(st(v)))} ${durakAd(i, 'de')}sin.`; }
   c = c.replace(/([aıou])sin\./, '$1sın.'); if (ugra.length && kal > 0.6) c += ` ${ugra.map(u => A.ad[u]).join(' ve ')} iskelesine uğrar.`;
-  if ($('#r-karar').textContent !== k) { $('#r-karar').textContent = k; O.oturt($('#r-karar')); } yazi($('#r-cumle'), c); yanda(s, i);
+  O.basYaz($('#r-bas'), 'bos'); if ($('#r-karar').textContent !== k) { $('#r-karar').textContent = k; O.oturt($('#r-karar')); } yazi($('#r-cumle'), c); yanda(s, i);
   const e = [O.P.canli, O.P.simdi, O.P.baskaGun]; canliKoy(G); const L = baglantilar(i, Math.max(v, G.simdi), G); [O.P.canli, O.P.simdi, O.P.baskaGun] = e;
   const y = L.map(q => `${q.ad}${q.son}${st(q.t)}${halAd(q.p)}`).join(); if (y === im) return; im = y;
-  $('#r-liste').replaceChildren(...(L.length ? L.map(q => el('li', {}, el('button', { type: 'button', onclick: () => O.durakAc({ ad: A.adi(q.i), tur: 'dugum', kod: [A.tur[q.i] ? `${A.tur[q.i]}-${A.kod[q.i]}` : A.kod[q.i]] }) }, el('span', { class: 'lamba', 'data-hal': q.sik ? 'yesil' : halAd(q.p) }), el('span', { class: 'saat' }, q.sik ? '' : st(q.t)), el('span', { class: 'ad' }, `${q.ad}, ${q.son} yönü`, el('small', {}, q.yu < 60 ? 'Hemen yanında' : `${dakika(q.yu / 60)} yürüyüş`)), el('span', { class: 'sag' }, el('b', {}, q.sik ? 'Sık geliyor' : { yesil: 'Yetişirsin', sari: 'Ucu ucuna', kirmizi: 'Zor' }[halAd(q.p)]), q.sik ? `${String(Math.round(q.sik * 10) / 10).replace('.', ',')} dakikada bir` : q.pay >= 1 ? `${dakika(q.pay)} pay` : 'pay yok')))) : [el('li', { class: 'bosluk' }, 'İndiğin yerden bir saat içinde kalkan sefer yok.')]));
+  $('#r-liste').replaceChildren(...(L.length ? L.map(q => kalkisSatiri({ tip: q.oto ? 'otobus' : { İZBAN: 'izban', Metro: 'metro', Vapur: 'vapur' }[q.ad] || 'tramvay', no: q.oto ? q.ad : '', ad: `${q.son} yönü`, alt: `${q.yu < 60 ? 'Hemen yanında' : `${dakika(q.yu / 60)} yürüyüş`}${q.sik ? '' : q.pay >= 1 ? `, ${dakika(q.pay)} payın var` : ', payın yok'}`, saat: q.sik ? `${String(Math.round(q.sik * 10) / 10).replace('.', ',')} dk` : st(q.t), hal: q.sik ? null : halAd(q.p), soz: q.sik ? 'bir geliyor' : undefined, f: () => O.durakAc({ ad: A.adi(q.i), tur: 'dugum', kod: [A.tur[q.i] ? `${A.tur[q.i]}-${A.kod[q.i]}` : A.kod[q.i]] }) })) : [el('li', { class: 'bosluk' }, 'İndiğin yerden bir saat içinde kalkan sefer yok.')]));
 }
 /** İnilen yerin otobüsleri canlı izlensin */
 export const izlenen = () => { const s = O?.A && sefer(); return s ? O.A.cevre(O.A.X[s.d.N[S.in]], O.A.Y[s.d.N[S.in]], 420).filter(([i]) => !O.A.tur[i]).sort((a, b) => a[1] - b[1]).slice(0, 2).map(([i]) => 'd' + O.A.kod[i]) : []; };

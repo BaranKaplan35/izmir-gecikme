@@ -1,10 +1,9 @@
 // Sefer sayımı: tarifede yazan otobüs durağa gerçekten geldi mi? Kişi durakta "Geldi"ye dokunur; uygulama o seferi
 // canlıda görüp görmediğini, ilk durakta bekleyen olup olmadığını ve tahminini yanına kendisi yazar. Her şey bu telefonda kalır.
-import { $, el, yazi, TEL, dakika, saatEk } from './ortak.js';
+import { $, el, yazi, TEL, dakika, saatEk, hatIsaret } from './ortak.js';
 import { saatYaz, zaman } from './hesap.js';
 import { tarifeGun } from './ag.js';
 import { yerSec } from './sec.js';
-import { ledCiz } from './led.js';
 
 let O, S = null, tik = null, kilit = null, im = '', sonEk = 0;
 const oku = () => { try { return JSON.parse(localStorage.getItem('sayim') || '[]'); } catch { return []; } };
@@ -51,8 +50,8 @@ function ciz() {
   yazi($('#s-ozet'), `${g} geldi, ${y} gelmedi${S.bitti ? '' : `, ${b} bekleniyor`}.${y ? ` Gelmeyenlerin ${u} tanesinde ilk durakta otobüs yoktu.` : ''}`);
   const yeni = L.map(q => q.h + durumu(q, t) + (t > q.v + 8 * 60e3)).join(); if (yeni === im) return; im = yeni;
   k.replaceChildren(...L.sort((a, c) => (!!a.son - !!c.son) || (a.son ? c.v - a.v : a.v - c.v)).map(q => {
-    const c = el('canvas'); ledCiz(c, q.h, '', String(q.h).length > 2 ? 62 : 46); const tus = (ad, cls, f) => el('button', { type: 'button', class: cls, 'aria-label': `${q.h}, ${saatYaz(zaman(q.v).dk)}: ${ad}`, onclick: f }, ad);
-    return el('li', { class: q.son || '' }, el('div', { class: 's-ust' }, c, el('b', {}, saatYaz(zaman(q.v).dk)), el('span', {}, `${q.ad} yönü`, el('small', {}, durumu(q, t)))), S.bitti ? null : el('div', { class: 's-tus' }, ...(q.son ? [tus('Geri al', 'yazi-dugme', () => isaretle(q, null))] : [tus('Geldi', 'dugme', () => isaretle(q, 'geldi')), ...(t > q.v + 8 * 60e3 ? [tus('Gelmedi', 'dugme ikinci', () => isaretle(q, 'gelmedi'))] : [])])));
+    const c = hatIsaret('otobus', q.h); const tus = (ad, cls, f) => el('button', { type: 'button', class: cls, 'aria-label': `${q.h}, ${saatYaz(zaman(q.v).dk)}: ${ad}`, onclick: f }, ad);
+    return el('li', { class: q.son || '' }, el('div', { class: 's-ust' }, c, el('b', {}, saatYaz(zaman(q.v).dk)), el('span', {}, `${q.ad} yönü`, el('small', {}, durumu(q, t)))), S.bitti ? null : el('div', { class: 's-tus' }, ...(q.son ? [tus('Geri al', 'yazi-dugme', () => isaretle(q, null))] : [tus('Geldi', 'primary', () => isaretle(q, 'geldi')), ...(t > q.v + 8 * 60e3 ? [tus('Gelmedi', 'secondary kenarli', () => isaretle(q, 'gelmedi'))] : [])])));
   }));
 }
 const evh = v => (v === undefined ? '' : v ? 1 : 0), sa = t => (t ? new Date(t + 3 * 3600e3).toISOString().slice(11, 19) : '');
@@ -65,15 +64,15 @@ async function acik(v) { try { TEL?.ekranAcik?.(v); if (v && navigator.wakeLock)
 export function birak() { clearInterval(tik); tik = null; acik(false); }
 
 export async function sayimKur(k) {
-  im = ''; clearInterval(tik); if (!O.A) { k.replaceChildren(el('h1', { class: 'baslik' }, 'Sefer sayımı'), el('p', { class: 'soluk' }, 'Duraklar yükleniyor.')); await O.agHazir; if (document.body.dataset.ekran !== 'sayim') return; }
+  im = ''; clearInterval(tik); if (!O.A) { k.replaceChildren(el('h1', { class: 'buyuk' }, 'Sefer sayımı'), el('p', { class: 'soluk' }, 'Duraklar yükleniyor.')); await O.agHazir; if (document.body.dataset.ekran !== 'sayim') return; }
   S = oku().find(s => !s.bitti && Date.now() - s.id < 6 * 3600e3) || null; const durum = el('p', { class: 'soluk', role: 'status' });
   if (S) {
-    k.replaceChildren(el('h1', { class: 'baslik orta' }, S.yer), el('p', { class: 'giris', id: 's-ozet' }), el('p', { class: 'soluk' }, 'Otobüsün kapısı açılınca Geldi’ye dokun. Saatinden sekiz dakika sonra hâlâ yoksa Gelmedi düğmesi çıkar.'), el('ul', { id: 's-liste', class: 's-liste' }), durum,
-      el('div', { class: 'ikili' }, el('button', { type: 'button', class: 'dugme', onclick: () => { S.bitti = Date.now(); S.L = S.L.filter(q => q.son); sakla(); birak(); sayimKur(k); } }, 'Sayımı bitir'), el('button', { type: 'button', class: 'dugme ikinci', onclick: () => paylas(durum) }, 'Paylaş')));
+    k.replaceChildren(el('h1', { class: 'buyuk' }, S.yer), el('p', { class: 'giris', id: 's-ozet' }), el('p', { class: 'soluk' }, 'Otobüsün kapısı açılınca Geldi’ye dokun. Saatinden sekiz dakika sonra hâlâ yoksa Gelmedi düğmesi çıkar.'), el('ul', { id: 's-liste', class: 's-liste' }), durum,
+      el('div', { class: 'ikili' }, el('button', { type: 'button', class: 'primary', onclick: () => { S.bitti = Date.now(); S.L = S.L.filter(q => q.son); sakla(); birak(); sayimKur(k); } }, 'Sayımı bitir'), el('button', { type: 'button', class: 'secondary kenarli', onclick: () => paylas(durum) }, 'Paylaş')));
     ekle(); ciz(); O.C.bir = true; acik(true); tik = setInterval(ciz, 2000); return;
   }
   const L = oku().filter(s => s.bitti && s.L.length).reverse(), T = ozet(L.flatMap(s => s.L));
   const basla = async () => { const y = await yerSec(O, { hangi: 'nereden', baslik: 'Hangi duraktasın?', durak: true }); O.git('sayim', false); if (!y) return; const kod = (y.kod || []).filter(q => typeof q === 'number'); if (!kod.length) { yazi(durum, 'Bir otobüs durağı seç.'); return; } S = { id: Date.now(), yer: y.ad, kod, L: [] }; sakla(); sayimKur(k); };
-  k.replaceChildren(el('h1', { class: 'baslik' }, 'Sefer sayımı'), el('p', { class: 'giris' }, 'Tarifede yazan otobüsler gerçekten geliyor mu? Durakta say, uygulama kendi gördüğüyle karşılaştırsın.'), el('button', { type: 'button', class: 'dugme', onclick: basla }, 'Sayıma başla'), durum,
-    ...(L.length ? [el('h2', {}, 'Bugüne kadar'), el('p', {}, `${T.g + T.y} sefer sayıldı. ${T.g} geldi, ${T.y} gelmedi.${T.y ? ` Gelmeyenlerin ${T.u} tanesinde kalkıştan önce ilk durakta otobüs yoktu.` : ''}`), el('ul', { class: 'kayitlar' }, ...L.map(s => { const o = ozet(s.L), z = zaman(s.id); return el('li', {}, el('b', {}, saatYaz(z.dk)), el('span', {}, s.yer, el('small', { style: 'display:block', class: 'soluk' }, `${new Date(s.id + 3 * 3600e3).toISOString().slice(0, 10).split('-').reverse().join('.')}, ${o.g} geldi, ${o.y} gelmedi`)), el('button', { type: 'button', onclick: () => { yazL(oku().filter(x => x.id !== s.id)); sayimKur(k); } }, 'Sil')); })), el('div', { style: 'margin-top:14px' }, el('button', { type: 'button', class: 'dugme ikinci', onclick: () => paylas(durum) }, 'Dosyayı paylaş'))] : []));
+  k.replaceChildren(el('h1', { class: 'buyuk' }, 'Sefer sayımı'), el('p', { class: 'giris' }, 'Tarifede yazan otobüsler gerçekten geliyor mu? Durakta say, uygulama kendi gördüğüyle karşılaştırsın.'), el('button', { type: 'button', class: 'primary', onclick: basla }, 'Sayıma başla'), durum,
+    ...(L.length ? [el('h2', {}, 'Bugüne kadar'), el('p', {}, `${T.g + T.y} sefer sayıldı. ${T.g} geldi, ${T.y} gelmedi.${T.y ? ` Gelmeyenlerin ${T.u} tanesinde kalkıştan önce ilk durakta otobüs yoktu.` : ''}`), el('ul', { class: 'kayitlar' }, ...L.map(s => { const o = ozet(s.L), z = zaman(s.id); return el('li', {}, el('b', {}, saatYaz(z.dk)), el('span', {}, s.yer, el('small', { style: 'display:block', class: 'soluk' }, `${new Date(s.id + 3 * 3600e3).toISOString().slice(0, 10).split('-').reverse().join('.')}, ${o.g} geldi, ${o.y} gelmedi`)), el('button', { type: 'button', onclick: () => { yazL(oku().filter(x => x.id !== s.id)); sayimKur(k); } }, 'Sil')); })), el('div', { style: 'margin-top:14px' }, el('button', { type: 'button', class: 'secondary kenarli', onclick: () => paylas(durum) }, 'Dosyayı paylaş'))] : []));
 }

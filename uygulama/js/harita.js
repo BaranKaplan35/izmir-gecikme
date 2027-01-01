@@ -1,9 +1,10 @@
 // Hafif harita: zemin bir kez çizilip saklanır, üstünde yalnızca otobüsler ve trenler yenilenir.
 import { xy, yoldakiTrenler, trenGun } from './hesap.js';
+import { koyuMu } from './gorunum.js';
 const cz = p => { const o = new Float32Array(p.length); for (let i = 0; i < p.length; i += 2) { const q = xy(p[i] / 1e5, p[i + 1] / 1e5); o[i] = q[0]; o[i + 1] = q[1]; } return o; };
 const RENK = {
-  acik: { kara: '#e9edef', deniz: '#c6d6df', yol: '#ffffff', yol2: '#ffffff', ray: '#8b99a5', izban: '#16324f', hat: '#9aa7b2', sec: '#111111', yazi: '#5a6872', hale: '#e9edef', cer: '#e9edef' },
-  koyu: { kara: '#13202b', deniz: '#0a151e', yol: '#253645', yol2: '#1f2e3b', ray: '#4d6070', izban: '#8fb4d6', hat: '#46596a', sec: '#ffffff', yazi: '#93a5b3', hale: '#13202b', cer: '#3b5468' },
+  acik: { kara: '#ebe9da', deniz: '#97d9de', yol: '#fffefa', yol2: '#fffdf4', ray: '#8fa9a8', izban: '#614c93', metro: '#ae422d', tramvay: '#4b6b1e', vapur: '#006e77', hat: '#7fa9bf', sec: '#136894', yazi: '#516a70', hale: '#ebe9da', cer: '#fffefa', oto: '#136894', otoYazi: '#ffffff', uc: '#ffb64b', yuru: '#0b323d' },
+  koyu: { kara: '#12303a', deniz: '#0a212b', yol: '#264a55', yol2: '#1f404a', ray: '#4d6f76', izban: '#b9a8f2', metro: '#ffa48c', tramvay: '#b4d68f', vapur: '#6fd3c8', hat: '#3f6f88', sec: '#8ccbef', yazi: '#a0babc', hale: '#12303a', cer: '#12303a', oto: '#8ccbef', otoYazi: '#08242f', uc: '#ffb64b', yuru: '#eaf3f0' },
 };
 export class Harita {
   constructor(kutu, zemin, il, veri, yolBul, dokun) {
@@ -18,7 +19,6 @@ export class Harita {
     // Her ray parçasının uzunluk tablosu: treni üstünde yürütmek için
     this.rayC = this.z.izban.map(p => { const c = [0]; for (let i = 2; i < p.length; i += 2) c.push(c.at(-1) + Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1])); return c; });
     this.cx = 0; this.cy = -5500; this.k = 0.022; this.parmak = new Map();
-    this.koyu = matchMedia('(prefers-color-scheme: dark)'); this.koyu.addEventListener('change', () => this.ciz());
     new ResizeObserver(() => this.boyut()).observe(kutu); this.dinle(); this.boyut();
   }
   boyut() {
@@ -39,7 +39,7 @@ export class Harita {
     if (!this.w) return; cancelAnimationFrame(this.is); this.is = requestAnimationFrame(() => { this.zemin(); this.ust(); });
   }
   zemin() {
-    const c = this.a.getContext('2d'), r = RENK[this.koyu.matches ? 'koyu' : 'acik'], k = this.k, cizgi = (L, renk, en) => { c.strokeStyle = renk; c.lineWidth = en; c.beginPath(); for (const p of L) this.yolYap(c, p); c.stroke(); };
+    const c = this.a.getContext('2d'), r = RENK[koyuMu() ? 'koyu' : 'acik'], k = this.k, cizgi = (L, renk, en) => { c.strokeStyle = renk; c.lineWidth = en; c.beginPath(); for (const p of L) this.yolYap(c, p); c.stroke(); };
     c.setTransform(this.o, 0, 0, this.o, 0, 0); c.lineJoin = c.lineCap = 'round'; c.fillStyle = r.kara; c.fillRect(0, 0, this.w, this.h);
     const dol = (L, renk) => { c.fillStyle = renk; c.beginPath(); for (const p of L) this.yolYap(c, p, true); c.fill('evenodd'); }, [mx0, my0, mx1, my1] = this.kutuM, kx = this.X(mx0), ky = this.Y(my1), kg = this.X(mx1) - kx, kh = this.Y(my0) - ky, tum = kx <= 0 && ky <= 0 && kx + kg >= this.w && ky + kh >= this.h;
     if (this.il && !tum) {
@@ -53,16 +53,16 @@ export class Harita {
     for (const y of this.hatlar) if (y !== this.sec) this.hatCiz(c, y, r.hat, 2.4);
     if (this.sec) this.hatCiz(c, this.sec, r.sec, 4);
     // Vapur: kesik çizgi, İZBAN'dan ince
-    if (this.vapur && k > 0.012) { c.setLineDash([6, 6]); c.globalAlpha = this.plan ? 0.35 : 0.8; cizgi(this.vapur.yol, r.izban, 1.6); c.setLineDash([]); c.globalAlpha = 1; }
+    if (this.vapur && k > 0.012) { c.setLineDash([6, 6]); c.globalAlpha = this.plan ? 0.35 : 0.8; cizgi(this.vapur.yol, r.vapur, 1.8); c.setLineDash([]); c.globalAlpha = 1; }
     // İZBAN
     cizgi(this.z.izban, r.hale, 5.5); cizgi(this.z.izban, r.izban, 3); if (this.plan) this.planCiz(c, r);
-    c.font = '600 13px Sofia, sans-serif'; c.textBaseline = 'middle'; const dolu = this.planYazi = [];
+    c.font = '700 13px DM, sans-serif'; c.textBaseline = 'middle'; const dolu = this.planYazi = [];
     const yaz = (t, x, y, renk, hiza = 'left') => { const g = c.measureText(t).width; let x0 = hiza === 'center' ? x - g / 2 : x; if (hiza !== 'center' && x0 + g > this.w - 4) x0 = x - g - 24; if (x0 < -g || x0 > this.w || y < 0 || y > this.h || dolu.some(d => x0 < d[2] && x0 + g > d[0] && y - 8 < d[3] && y + 8 > d[1])) return; dolu.push([x0 - 5, y - 9, x0 + g + 5, y + 9]); c.textAlign = 'left'; c.lineWidth = 4; c.strokeStyle = r.hale; c.strokeText(t, x0, y); c.fillStyle = renk; c.fillText(t, x0, y); };
-    if (this.plan) { c.font = '700 15px Sofia, sans-serif'; for (const [x, y, ad, t] of this.plan.nok) { if (t === 'inis') continue; yaz(ad, this.X(x) + 12, this.Y(y) - (t === 'uc' ? 0 : 13), r.sec); } c.font = '600 13px Sofia, sans-serif'; }
+    if (this.plan) { c.font = '700 15px DM, sans-serif'; for (const [x, y, ad, t] of this.plan.nok) { if (t === 'inis') continue; yaz(ad, this.X(x) + 12, this.Y(y) - (t === 'uc' ? 0 : 13), r.sec); } c.font = '700 13px DM, sans-serif'; }
     for (const [, ad, x, y] of this.ist) { const X = this.X(x), Y = this.Y(y); if (X < -20 || X > this.w + 20 || Y < -20 || Y > this.h + 20) continue; c.beginPath(); c.arc(X, Y, 4.2, 0, 7); c.fillStyle = r.kara; c.fill(); c.lineWidth = 2.4; c.strokeStyle = r.izban; c.stroke(); if (k > 0.026) yaz(ad, X + 9, Y, r.izban); }
-    if (this.vapur && k > 0.012) for (const [ad, x, y] of this.vapur.iskele) { const X = this.X(x), Y = this.Y(y); if (X < -20 || X > this.w + 20 || Y < -20 || Y > this.h + 20) continue; c.beginPath(); c.rect(X - 4.5, Y - 4.5, 9, 9); c.fillStyle = r.kara; c.fill(); c.lineWidth = 2.4; c.strokeStyle = r.izban; c.stroke(); if (k > 0.02) yaz(ad, X + 10, Y, r.izban); }
-    c.font = '500 14px Sofia, sans-serif'; for (const [ad, x, y, d] of this.yer) if (d === 1 || k > (d === 2 ? 0.024 : 0.045)) yaz(ad, this.X(x), this.Y(y), r.yazi, 'center'); if (this.il) for (const [ad, x, y, d] of this.il.yer) if (!(x > mx0 && x < mx1 && y > my0 && y < my1) && (d === 1 || k > 0.012)) yaz(ad, this.X(x), this.Y(y), r.yazi, 'center');
-    if (this.sec && k > 0.06) { const y = this.sec; c.font = '500 12.5px Sofia, sans-serif'; for (const d of y.durak) { const [px, py] = y.nokta(d[2]); c.beginPath(); c.arc(this.X(px), this.Y(py), 3, 0, 7); c.fillStyle = r.kara; c.fill(); c.lineWidth = 1.6; c.strokeStyle = r.sec; c.stroke(); if (k > 0.1 && !this.plan?.nok.some(q => q[2] === d[1])) yaz(d[1], this.X(px) + 8, this.Y(py), r.yazi); } }
+    if (this.vapur && k > 0.012) for (const [ad, x, y] of this.vapur.iskele) { const X = this.X(x), Y = this.Y(y); if (X < -20 || X > this.w + 20 || Y < -20 || Y > this.h + 20) continue; c.beginPath(); c.rect(X - 4.5, Y - 4.5, 9, 9); c.fillStyle = r.kara; c.fill(); c.lineWidth = 2.4; c.strokeStyle = r.vapur; c.stroke(); if (k > 0.02) yaz(ad, X + 10, Y, r.vapur); }
+    c.font = '400 14px DM, sans-serif'; for (const [ad, x, y, d] of this.yer) if (d === 1 || k > (d === 2 ? 0.024 : 0.045)) yaz(ad, this.X(x), this.Y(y), r.yazi, 'center'); if (this.il) for (const [ad, x, y, d] of this.il.yer) if (!(x > mx0 && x < mx1 && y > my0 && y < my1) && (d === 1 || k > 0.012)) yaz(ad, this.X(x), this.Y(y), r.yazi, 'center');
+    if (this.sec && k > 0.06) { const y = this.sec; c.font = '400 12.5px DM, sans-serif'; for (const d of y.durak) { const [px, py] = y.nokta(d[2]); c.beginPath(); c.arc(this.X(px), this.Y(py), 3, 0, 7); c.fillStyle = r.kara; c.fill(); c.lineWidth = 1.6; c.strokeStyle = r.sec; c.stroke(); if (k > 0.1 && !this.plan?.nok.some(q => q[2] === d[1])) yaz(d[1], this.X(px) + 8, this.Y(py), r.yazi); } }
   }
   hatCiz(c, y, renk, en) { c.strokeStyle = renk; c.lineWidth = en; c.beginPath(); y.P.forEach((p, i) => (i ? c.lineTo(this.X(p[0]), this.Y(p[1])) : c.moveTo(this.X(p[0]), this.Y(p[1])))); c.stroke(); }
   /* ---- Yolculuk ---- */
@@ -72,8 +72,8 @@ export class Harita {
   rayYolu(a, b) { const i = this.ist.findIndex(x => x[0] === a), j = this.ist.findIndex(x => x[0] === b), o = []; for (let q = Math.min(i, j); q < Math.max(i, j); q++) { const p = this.z.izban[q]; for (let k = 0; k < p.length; k += 2) o.push([p[k], p[k + 1]]); } return i < j ? o : o.reverse(); }
   planCiz(c, r) {
     const yol = (P, renk, en, tire = []) => { c.strokeStyle = renk; c.lineWidth = en; c.setLineDash(tire); c.beginPath(); P.forEach((p, i) => (i ? c.lineTo(this.X(p[0]), this.Y(p[1])) : c.moveTo(this.X(p[0]), this.Y(p[1])))); c.stroke(); c.setLineDash([]); };
-    for (const q of this.plan.par) if (q.tip !== 'yuru') yol(q.P, r.hale, 11); for (const q of this.plan.par) q.tip === 'yuru' ? yol(q.P, r.sec, 4.5, [0.1, 8]) : q.tip === 'vapur' ? yol(q.P, r.izban, 4, [10, 7]) : yol(q.P, q.tip === 'otobus' ? r.sec : r.izban, 6.5);
-    for (const [x, y, , t] of this.plan.nok) { const X = this.X(x), Y = this.Y(y), b = t === 'uc' ? 8 : 5.5; c.beginPath(); c.arc(X, Y, b, 0, 7); c.fillStyle = t === 'uc' ? '#ffa726' : r.kara; c.fill(); c.lineWidth = 3; c.strokeStyle = r.sec; c.stroke(); }
+    for (const q of this.plan.par) if (q.tip !== 'yuru') yol(q.P, r.hale, 11); for (const q of this.plan.par) q.tip === 'yuru' ? yol(q.P, r.yuru, 4.5, [0.1, 8]) : q.tip === 'vapur' ? yol(q.P, r.vapur, 4.5, [10, 7]) : yol(q.P, q.tip === 'otobus' ? r.sec : r[q.tip] || r.izban, 6.5);
+    for (const [x, y, , t] of this.plan.nok) { const X = this.X(x), Y = this.Y(y), b = t === 'uc' ? 8 : 5.5; c.beginPath(); c.arc(X, Y, b, 0, 7); c.fillStyle = t === 'uc' ? r.uc : r.kara; c.fill(); c.lineWidth = 3; c.strokeStyle = r.yuru; c.stroke(); }
   }
   trenYeri({ a, b, u }) {
     const i = Math.min(a, b), p = this.z.izban[i], C = this.rayC[i]; if (!p) return null; const v = a < b ? u : 1 - u, s = v * C.at(-1); let j = 1; while (j < C.length - 1 && C[j] < s) j++;
@@ -82,18 +82,18 @@ export class Harita {
   /** oto: [{id, hat, yon, s, sec}] ; dk: şu anki dakika; sec: seçili yol, hatlar: soluk çizilecek yollar */
   guncelle(oto, dk, sec, hatlar = [], tar = 1) { this.oto = oto; this.dk = dk; this.tar = tar; if (sec !== this.sec || hatlar.length !== this.hatlar.length || hatlar.some((h, i) => h !== this.hatlar[i])) { this.sec = sec; this.hatlar = hatlar; this.ciz(); } else this.ust(); }
   ust() {
-    const c = this.b.getContext('2d'), r = RENK[this.koyu.matches ? 'koyu' : 'acik']; c.setTransform(this.o, 0, 0, this.o, 0, 0); c.clearRect(0, 0, this.w, this.h); this.yerler = [];
+    const c = this.b.getContext('2d'), r = RENK[koyuMu() ? 'koyu' : 'acik']; c.setTransform(this.o, 0, 0, this.o, 0, 0); c.clearRect(0, 0, this.w, this.h); this.yerler = [];
     const kap = (x, y, g, h, q) => { c.beginPath(); if (c.roundRect) c.roundRect(x - g / 2, y - h / 2, g, h, q); else c.rect(x - g / 2, y - h / 2, g, h); };
     // Uzaktan bakınca trenler üst üste biner: küçülür, yolculuk çiziliyken hiç görünmez
     const bt = Math.max(0.4, Math.min(1, this.k / 0.022)); if (this.dk !== undefined && !(this.plan && this.k < 0.02)) for (const t of yoldakiTrenler(trenGun(this.veri.izban, this.tar), this.dk)) { const q = this.trenYeri(t); if (!q) continue; const x = this.X(q[0]), y = this.Y(q[1]); if (x < -20 || x > this.w + 20 || y < -20 || y > this.h + 20) continue; c.save(); c.translate(x, y); c.rotate(-q[2]); c.scale(bt, bt); kap(0, 0, 27, 11, 4); c.lineWidth = 3; c.strokeStyle = r.kara; c.stroke(); c.fillStyle = r.izban; c.fill(); c.fillStyle = r.kara; for (const i of [-8, 0, 8]) c.fillRect(i - 2, -2, 4, 4); c.restore(); }
     // Vapurlar: burnu sivri küçük gövde
-    if (this.vapur && this.k > 0.016 && !(this.plan && this.k < 0.03)) for (const [px, py, ac] of this.vapur.yolda()) { const x = this.X(px), y = this.Y(py); if (x < -20 || x > this.w + 20 || y < -20 || y > this.h + 20) continue; c.save(); c.translate(x, y); c.rotate(-ac); c.scale(bt, bt); c.beginPath(); c.moveTo(13, 0); c.lineTo(5, -5.5); c.lineTo(-10, -5.5); c.lineTo(-10, 5.5); c.lineTo(5, 5.5); c.closePath(); c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = r.kara; c.stroke(); c.fillStyle = r.izban; c.fill(); c.fillStyle = r.kara; c.fillRect(-6, -2, 8, 4); c.restore(); }
+    if (this.vapur && this.k > 0.016 && !(this.plan && this.k < 0.03)) for (const [px, py, ac] of this.vapur.yolda()) { const x = this.X(px), y = this.Y(py); if (x < -20 || x > this.w + 20 || y < -20 || y > this.h + 20) continue; c.save(); c.translate(x, y); c.rotate(-ac); c.scale(bt, bt); c.beginPath(); c.moveTo(13, 0); c.lineTo(5, -5.5); c.lineTo(-10, -5.5); c.lineTo(-10, 5.5); c.lineTo(5, 5.5); c.closePath(); c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = r.kara; c.stroke(); c.fillStyle = r.vapur; c.fill(); c.fillStyle = r.kara; c.fillRect(-6, -2, 8, 4); c.restore(); }
     c.textAlign = 'center'; c.textBaseline = 'middle';
     for (const o of [...this.oto].sort((a, b) => (a.sec ? 1 : 0) - (b.sec ? 1 : 0))) {
       const yol = this.yolBul(o.hat, o.yon); if (!yol) continue; const [px, py, ac] = yol.nokta(o.s), x = this.X(px), y = this.Y(py); if (x < -30 || x > this.w + 30 || y < -30 || y > this.h + 30) continue;
-      const b = o.sec ? 1.25 : 1, kx = Math.abs(Math.cos(ac)), ky = Math.abs(Math.sin(ac)), k0 = Math.min(kx > 0.01 ? 16 * b / kx : 99, ky > 0.01 ? 9.5 * b / ky : 99) - 2; c.save(); c.translate(x, y); c.rotate(-ac); c.beginPath(); c.moveTo(k0 + 9 * b, 0); c.lineTo(k0, -6.5 * b); c.lineTo(k0, 6.5 * b); c.closePath(); c.lineWidth = 2.5; c.strokeStyle = r.hale; c.stroke(); c.fillStyle = o.sec ? '#ffa726' : '#0d0d0d'; c.fill(); c.restore();
-      kap(x, y, 32 * b, 19 * b, 5 * b); c.fillStyle = '#0d0d0d'; c.fill(); c.lineWidth = o.sec ? 2.5 : 1.5; c.strokeStyle = o.sec ? '#ffa726' : r.cer; c.stroke();
-      c.fillStyle = '#ffa726'; c.font = `800 ${16 * b}px SofiaDar, sans-serif`; c.fillText(o.hat, x, y + 1); this.yerler.push([x, y, o.id]);
+      const b = o.sec ? 1.25 : 1, kx = Math.abs(Math.cos(ac)), ky = Math.abs(Math.sin(ac)), k0 = Math.min(kx > 0.01 ? 16 * b / kx : 99, ky > 0.01 ? 9.5 * b / ky : 99) - 2; c.save(); c.translate(x, y); c.rotate(-ac); c.beginPath(); c.moveTo(k0 + 9 * b, 0); c.lineTo(k0, -6.5 * b); c.lineTo(k0, 6.5 * b); c.closePath(); c.lineWidth = 2.5; c.strokeStyle = r.hale; c.stroke(); c.fillStyle = o.sec ? r.uc : r.oto; c.fill(); c.restore();
+      kap(x, y, 33 * b, 20 * b, 7 * b); c.fillStyle = r.oto; c.fill(); c.lineWidth = o.sec ? 3 : 1.5; c.strokeStyle = o.sec ? r.uc : r.cer; c.stroke();
+      c.fillStyle = r.otoYazi; c.font = `700 ${13.5 * b}px DM, sans-serif`; c.fillText(o.hat, x, y + 1); this.yerler.push([x, y, o.id]);
     }
   }
   dinle() {

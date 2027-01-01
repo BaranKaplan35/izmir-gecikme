@@ -341,7 +341,7 @@ async function ilkYuz() {
   if (TEL) { const b = () => { const [u, a, k] = TEL.bosluk().split(','), s = document.documentElement.style; s.setProperty('--ust', u + 'px'); s.setProperty('--altb', a + 'px'); s.setProperty('--klavye', (k || 0) + 'px'); }; b(); window.telefonOlay = n => ({ bosluk: b, takip: () => { if (kuruldu) { ciz(); YOL.ciz(); } } })[n]?.(); }
   Object.assign(O, { git, cubuk, oturt, basYaz, menuAc, bildir }); gorunumIzle(); birimKoy(); addEventListener('click', bekleyen, true); if (adres() !== 'yol') return;
   const yaziTipi = Promise.all(['700 50px MP', '700 17px DM', '400 17px DM'].map(f => document.fonts.load(f, 'Çğışö 12'))).catch(() => {}); await Promise.race([yaziTipi, new Promise(r => setTimeout(r, 350))]);
-  if (!kuruldu) { YOL.onYuz(O); cubuk(); yaziTipi.then(() => oturt($('#y-karar'))); requestAnimationFrame(() => requestAnimationFrame(() => TEL?.hazir())); }
+  if (!kuruldu) { YOL.onYuz(O); cubuk(); yaziTipi.then(() => oturt($('#y-karar'))); }
 }
 async function basla() {
   yuz = ilkYuz().catch(e => console.log('ilk yüz', e));
@@ -358,7 +358,7 @@ async function basla() {
   C.baslat(izlenecek, () => 13000);
   const kaydi = () => { document.body.dataset.kaydi = scrollY > 10 ? 1 : 0; }; addEventListener('scroll', kaydi, { passive: true }); kaydi();
   let vurus = 0; setInterval(() => { if (document.hidden) return; ciz(); YOL.ciz(); DUR.durakCiz(); if (++vurus % 4 === 0) { SEF.ciz(); YD.ciz(); } if (document.body.dataset.ekran === 'sec' && panoSaat !== saatYaz(zaman().dk)) secimKur(); }, 1000); setInterval(() => { if (!document.hidden) haritaYaz(); }, 500); setInterval(() => { if (!document.hidden) YOL.canliGeldi(); }, 20000);
-  kuruldu = true; removeEventListener('click', bekleyen, true); await git(adres(), false); TEL?.hazir(); if (bekleyenDugme?.isConnected) bekleyenDugme.click(); setTimeout(YOL.konumTazele, 800); document.addEventListener('visibilitychange', () => { if (!document.hidden) YOL.konumTazele(); });
+  kuruldu = true; removeEventListener('click', bekleyen, true); await git(adres(), false); TEL?.hazir(); if (bekleyenDugme?.isConnected) bekleyenDugme.click(); setTimeout(() => document.documentElement.classList.remove('acilis'), 2500); setTimeout(YOL.konumTazele, 800); document.addEventListener('visibilitychange', () => { if (!document.hidden) YOL.konumTazele(); });
   // Bütün ağ arkadan gelir; ekran onu beklemez
   agIste.then(async j => { await new Promise(r => setTimeout(r, 0)); if (TRF) uygula(j, null, TRF); agKur(j); hazirOl(); setTimeout(tarifeYenile, 1200); YOL.hesapla(true); if (['ana', 'sec'].includes(document.body.dataset.ekran)) git(document.body.dataset.ekran === 'sec' && adres() === 'ana' ? 'ana' : document.body.dataset.ekran, false); DUR.durakCiz(); C.bir = true;
     // Şehirdeki yerlerin adları en son gelir; yalnızca aramada kullanılır

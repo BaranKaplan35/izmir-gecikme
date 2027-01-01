@@ -61,7 +61,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [36, 30]
+        api: [36, 35, 30]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

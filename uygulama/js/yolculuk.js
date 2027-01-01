@@ -41,8 +41,11 @@ export function durakAd(i, tur) { const A = O.A, s = `${A.tur[i] === 4 ? A.ad[i]
 const dugme = (cls, f, ...ic) => el('button', { type: 'button', class: cls, onclick: f }, ...ic), hizli = (s, ad, f, { id = null, alt = null } = {}) => el('button', { type: 'button', class: 'quick', id, onclick: f }, ikon(s), el('span', { class: 'ad' }, ad, alt), ikon('right', 'push'));
 export const marka = () => { const d = el('div', { class: 'brand' }); d.innerHTML = logo; d.append('Yetişir miyim?', menuDugme()); return d; };
 export const menuDugme = () => el('button', { type: 'button', class: 'round', 'aria-label': 'Menü', onclick: () => O.menuAc() }, ikon('menu'));
-export function yolculukKur(ortam) {
-  O = ortam; const bilet = el('button', { type: 'button', class: 'ticket', onclick: () => O.git('sefer') }); bilet.innerHTML = saatResmi; bilet.append(el('span', {}, el('strong', {}, 'Seferim belli'), el('small', {}, 'Kalkış saatine göre planla')), el('span', { class: 'tear' }, ikon('right')));
+/** Veri gelmeden görünen ilk yüz. Ortam daha eksiktir; aynı ekran veri gelince dolar */
+export function onYuz(ortam) { O = ortam; iskelet(); ciz(); }
+let iskeletVar = false;
+function iskelet() {
+  if (iskeletVar) return; iskeletVar = true; const bilet = el('button', { type: 'button', class: 'ticket', onclick: () => O.git('sefer') }); bilet.innerHTML = saatResmi; bilet.append(el('span', {}, el('strong', {}, 'Seferim belli'), el('small', {}, 'Kalkış saatine göre planla')), el('span', { class: 'tear' }, ikon('right')));
   // Her günkü ekran
   $('#yol').replaceChildren(
     el('section', { class: 'sky', id: 'y-gok', 'data-hal': 'bos' }, el('div', { id: 'y-manzara', class: 'manzara', 'aria-hidden': 'true' }), marka(), el('div', { 'aria-live': 'polite' }, el('h1', { id: 'y-karar', 'data-en': 51 }), el('p', { id: 'y-alt', class: 'calm' }), el('p', { id: 'y-sans', class: 'sans' }))),
@@ -59,7 +62,10 @@ export function yolculukKur(ortam) {
         el('button', { type: 'button', class: 'origin', onclick: () => yer('nereden') }, ikon('location'), el('span', { id: 'y-ilk-nereden' }), el('b', {}, 'Değiştir')), bilet,
         el('p', { class: 'privacy' }, ikon('lock'), 'Yerlerin sadece bu telefonda kalır.')),
       el('div', { class: 'extras', id: 'y-ekler' }, hizli('search', 'Başka bir yer ara', () => yer('nereye')), hizli('ticket', 'Seferim belli', () => O.git('sefer'))),
-      el('a', { id: 'indir', class: 'haberKart', href: 'indir/yetisir-miyim.apk', hidden: true }, el('strong', {}, 'Android uygulamasını indir'), el('span', {}, 'Ekran kapalıyken otobüsünü izler. Çıkma vaktinde ve ineceğin durağa yaklaşınca titrer.'))));
+      el('a', { id: 'indir', class: 'haberKart', href: 'indir/yetisir-miyim.apk', hidden: true }, el('i', {}, ikon('indir')), el('div', {}, el('strong', {}, 'Android uygulamasını indir'), el('span', {}, 'Ekran kapalıyken otobüsünü izler. Çıkma vaktinde ve ineceğin durağa yaklaşınca titrer.')))));
+}
+export function yolculukKur(ortam) {
+  O = ortam; iskelet();
   // Yolculuk planı
   $('#plan').replaceChildren(
     el('section', { class: 'dark', id: 'p-bas', 'data-hal': 'bos' }, el('div', { id: 'p-manzara', class: 'manzara', 'aria-hidden': 'true' }),

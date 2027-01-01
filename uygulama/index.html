@@ -12,6 +12,25 @@
 <link rel="preload" href="yazi/manrope-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="yazi/dm-sans-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="stil.css">
+<link rel="modulepreload" href="js/uyg.js">
+<link rel="modulepreload" href="js/ortak.js">
+<link rel="modulepreload" href="js/hesap.js">
+<link rel="modulepreload" href="js/ag.js">
+<link rel="modulepreload" href="js/plan.js">
+<link rel="modulepreload" href="js/canli.js">
+<link rel="modulepreload" href="js/makas.js">
+<link rel="modulepreload" href="js/harita.js">
+<link rel="modulepreload" href="js/gorunum.js">
+<link rel="modulepreload" href="js/yolculuk.js">
+<link rel="modulepreload" href="js/sec.js">
+<link rel="modulepreload" href="js/yer.js">
+<link rel="modulepreload" href="js/manzara.js">
+<link rel="modulepreload" href="js/levha.js">
+<link rel="modulepreload" href="js/duraklar.js">
+<link rel="modulepreload" href="js/sefer.js">
+<link rel="modulepreload" href="js/yolda.js">
+<link rel="modulepreload" href="js/vapur.js">
+<link rel="modulepreload" href="js/tarife.js">
 <script>
 // Eski tarayıcı motorlarında eksik olan birkaç küçük parça
 (function (E, A, S) {
@@ -20,6 +39,21 @@
   if (!S.replaceAll) S.replaceAll = function (a, b) { return this.split(a).join(b); };
   if (window.AbortSignal && !AbortSignal.timeout) AbortSignal.timeout = function (ms) { var c = new AbortController(); setTimeout(function () { c.abort(); }, ms); return c.signal; };
 })(Element.prototype, Array.prototype, String.prototype);
+// Esnek kutuda "gap" bilmeyen motorlar (Chrome 83 ve öncesi, iOS 14): stil dosyasındaki her aralık kenar boşluğu olarak bir daha yazılır
+(function () {
+  var k = document.createElement('div'), e = document.documentElement; k.style.cssText = 'position:absolute;display:flex;flex-direction:column;row-gap:1px'; k.innerHTML = '<i></i><i></i>'; e.appendChild(k); var bilir = k.offsetHeight === 1; e.removeChild(k); if (bilir) return;
+  var kutu = {}, yon = {}, css = '.originDay>i>.ic{margin-right:7px}.canli::before{margin-right:8px}';
+  var bak = function (M, s) { var p = s.split(/[\s>]+/).pop(), c = p.match(/[.#][\w-]+/g) || [], i; if (M[s] || M[p]) return M[s] || M[p]; for (i = c.length; i--;) if (M[c[i]]) return M[c[i]]; return ''; };
+  var gez = function (L, f, m) { for (var i = 0; i < L.length; i++) { var r = L[i]; if (r.selectorText) r.selectorText.split(',').forEach(function (s) { f(s.trim(), r.style, m); }); else if (r.media) gez(r.cssRules, f, r.media.mediaText); } };
+  var R = document.styleSheets[0].cssRules;
+  gez(R, function (s, y) { if (/flex|grid/.test(y.display)) kutu[s] = y.display; if (y.flexDirection) yon[s] = y.flexDirection; });
+  gez(R, function (s, y, m) {
+    if (!y.columnGap || /grid/.test(y.display || bak(kutu, s))) return; var g = y.columnGap, d = y.rowGap, c;
+    c = (y.flexDirection || bak(yon, s)) === 'column' ? s + '>:not(:last-child){margin-right:0;margin-bottom:' + d + '}' : s + '>:not(:last-child),' + s + '>.ic:only-child,' + s + '>i:only-child{margin-right:' + g + '}' + s + '>.uc:only-child{margin-right:0;margin-left:' + g + '}' + (y.flexWrap === 'wrap' ? s + '>*{margin-top:3px;margin-bottom:3px}' : '');
+    css += m ? '@media ' + m + '{' + c + '}' : c;
+  });
+  k = document.createElement('style'); k.textContent = css + '.round>.ic:only-child{margin:0}'; document.head.appendChild(k); e.dataset.eski = 1;
+})();
 // Gece açılınca ekran önce beyaz yanıp sönmesin: son kullanılan görünüm hemen konur, doğrusunu gorunum.js seçer
 try { document.documentElement.dataset.tema = sessionStorage.getItem('tema') || (matchMedia('(prefers-color-scheme:dark)').matches ? 'gece' : 'gunduz'); } catch (e) { document.documentElement.dataset.tema = 'gunduz'; }
 </script>

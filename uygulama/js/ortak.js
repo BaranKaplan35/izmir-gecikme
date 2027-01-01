@@ -3,7 +3,7 @@ export const $ = s => document.querySelector(s);
 export const el = (e, o = {}, ...c) => { const d = document.createElement(e); for (const k in o) k === 'class' ? (d.className = o[k]) : k.startsWith('on') ? (d[k] = o[k]) : o[k] === false || o[k] == null ? 0 : d.setAttribute(k, o[k] === true ? '' : o[k]); d.append(...c.flat().filter(x => x != null && x !== false)); return d; };
 export const svg = (yol, kutu = '0 0 24 24') => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', kutu); s.setAttribute('aria-hidden', 'true'); s.innerHTML = yol; return s; };
 /** Sayfadaki simge takımından biri */
-export const ikon = (ad, sinif = '') => { const s = svg(`<use href="#i-${ad}"/>`); s.setAttribute('class', `ic ${sinif}`); s.removeAttribute('viewBox'); return s; };
+export const ikon = (ad, sinif = '') => { const s = svg(`<use href="#i-${ad}"/>`); s.setAttribute('class', `ic${/^(next|down|right)$/.test(ad) ? ' uc' : ''} ${sinif}`); s.removeAttribute('viewBox'); return s; };
 /** Veri dosyalarının yeri; deneme sürümü ana sürümün dosyalarını kullanır */
 export const VERI = globalThis.document?.documentElement?.dataset.veri || '';
 const TIP = { otobus: 'bus', oto: 'bus', izban: 'train', metro: 'metro', tramvay: 'tram', vapur: 'ferry' };

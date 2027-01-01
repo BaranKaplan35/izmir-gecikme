@@ -1,0 +1,52 @@
+18:19:19 tamam telefonun saati ayarlandı 12.05.00
+18:19:22 kurulum Performing Streamed Install
+Success
+18:19:27 açılış TotalTime: 4765
+18:19:36 sürüm 13 0.6 boşluk 52,24,0 servis http://10.0.2.2:8787 ekran 412x915 ua Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36
+18:19:36 ağ yüklenme 11507 ms, düğüm 12036
+18:19:45 klavye boşluğu 52,24,312 sonuç 13 Seyrek Semt, Menemen. Durağa 1 dk
+18:19:47 tamam aramadan geri dönüyor 
+18:19:54 her gün 12.26’da çık | 20 dakikan var. | 20 seferin 19’unda yetişirsin.
+18:19:54 yerler Ev Dönüş İş Ekle Okul Ekle
+18:19:58 tamam geri tuşu saat levhasını kapatır 
+18:20:00 tamam plan açılır Rahat yetişirsin | 12.26’da çık, 20 dakikan var. | 20 seferin 19’unda yetişirsin.
+18:20:01 hesap süresi, ilk cevap/tamamı (ms) 162/634 26/324 80/213
+18:20:10 tamam haritadan geri dönüyor 
+18:20:18 durak panosu 747, Menemen Aktarma yönü, 0 dakika, canlı. Yetişir miyim? / 749, Ulukent yönü, 1 dakika, canlı. Yetişir miyim? / 748, Ulukent yönü, 7 dakika, canlı. Yetişir miyim? / 749, Menemen yönü, 10 dakika, canlı. Yetişir miyim? / 748, Menemen yönü, 10 dakika, canlı. Yetişir miyim?
+18:20:26 868 Yetişirsin | 12.09 gibi perondasın, 12.25 Aliağa trenine 16 dakika var.
+18:20:47 durum {"mod":"cik","ad":"619","cikDk":746.3166666666667,"bildirim":true} | ekranda 12.26’da çıkış için kurulu. Otobüs erken ya da geç gelirse saati ben kaydırırım, binince de ineceğin durağı haber veririm.
+18:20:47 tamam çıkma takibi ön planda 
+18:20:47 bildirim 12.26 çıkış, 20 dk kaldı | Aliağa İZBAN varışın 13.38.
+18:20:47 ekran kapandı mWakefulness=Dozing
+18:20:47 saat 12.16.43
+18:20:50 tamam on dakika kala haber geldi  |  || 10 dakika sonra çık | 12.26 çıkışına hazırlan. || 12.26 çıkış, 10 dk kaldı | Aliağa İZBAN varışın 13.38.
+18:20:50 saat 12.24.55
+18:21:51 tamam "Şimdi çık" ekran kapalıyken geldi 12.25.55 Şimdi çık | 619 ilk durakta bekliyor. Seyrek Belediyesi durağında 12.35 gibi. ||  |  || 10 dakika sonra çık | 12.26 çıkışına hazırlan. || 619 9 dk sonra durakta | Seyrek Belediyesi durağına yürü. 619 ilk durakta bekliyor.
+18:21:58 saat 12.35.49
+18:23:55 tamam otobüse binince iniş takibine geçti 12.37.46  |  || Şimdi çık | 619 ilk durakta bekliyor. Seyrek Belediyesi durağında 12.35 gibi. || 10 dakika sonra çık | 12.26 çıkışına hazırlan. || Yetişirsin | Ulukent Aktarma 7 dk sonra. 13.08 Aliağa trenine 20 dk payın var.
+18:23:55 tamam "İnmeye hazırlan" geldi 12.37.46  |  || Şimdi çık | 619 ilk durakta bekliyor. Seyrek Belediyesi durağında 12.35 gibi. || 10 dakika sonra çık | 12.26 çıkışına hazırlan. || Yetişirsin | Ulukent Aktarma 7 dk sonra. 13.08 Aliağa trenine 20 dk payın var.
+18:24:05 tamam takip kendiliğinden kapandı 
+18:24:05 saat 14.00.00
+18:24:25 sefer 14.45 | Yetişirsin | 14.45 vapuru için en geç 14.32’de çık, 31 dakika vaktin var. Karşıyaka Çarşı’dan Karşıyaka iskelesine 10 dakika yürüyüş.
+18:24:30 vapur takibi {"mod":"cik","ad":"Vapur","cikDk":872.2,"bildirim":true} | ekranda 14.32’de çıkış için kurulu. Vakti gelince titrerim.
+18:24:30 tamam sefer ekranından çıkma haberi kuruldu 
+18:24:30 bildirim 14.32 çıkış, 32 dk kaldı | 14.45 vapuru, Karşıyaka iskelesinden.
+18:24:30 saat 14.22.36
+18:24:38 tamam vapura on dakika kala haber geldi  |  || 10 dakika sonra çık | 14.32 çıkışına hazırlan. || 14.32 çıkış, 10 dk kaldı | 14.45 vapuru, Karşıyaka iskelesinden.
+18:24:38 saat 14.30.48
+18:25:36 tamam vapur için "Şimdi çık" geldi 14.31.46  |  || 10 dakika sonra çık | 14.32 çıkışına hazırlan. || Şimdi çık | 14.45 vapuru, Karşıyaka iskelesinden. || Vapur 13 dk sonra kalkıyor | Karşıyaka iskelesine yürü. || Şimdi çık | Vapur 14.45’te Karşıyaka iskelesinden kalkıyor.
+18:25:41 bildirim Şimdi çık | Vapur 14.45’te Karşıyaka iskelesinden kalkıyor. ||  |  || 10 dakika sonra çık | 14.32 çıkışına hazırlan. || Vapur 13 dk sonra kalkıyor | Karşıyaka iskelesine yürü.
+18:25:43 tamam haber verme bırakılınca servis kapandı 
+18:25:59 19.00 planı Rahat yetişirsin | 17.28’de çık, 2 saat 56 dakikan var. | 20 seferin 19’unda yetişirsin. | 619 numarayı kaçırsan da sonrakiyle yetişirsin.
+18:26:01 kurulu {"mod":"cik","cikDk":1048.5333333333333,"bekliyor":true}
+18:26:01 tamam alarm kuruldu, servis henüz çalışmıyor 
+18:26:04 uygulama kapalı true
+18:26:05 saat 16.48.24
+18:26:15 tamam alarm uygulama kapalıyken takibi başlattı 17.28 çıkış | 619, Seyrek Belediyesi
+18:26:17 tamam süreç öldürüldü 
+18:26:17 saat 17.24.29
+18:26:21 tamam öldürülen izleme kendiliğinden sürdü 17.28 çıkış | 619, Seyrek Belediyesi
+18:26:21 saat 17.27.20
+18:27:15 tamam sonra "Şimdi çık" geldi Şimdi çık | Seyrek Belediyesi durağında 17.37 gibi. ||  |  || 1 dakika sonra çık | 17.28 çıkışına hazırlan. || 619 10 dk sonra durakta | Seyrek Belediyesi durağına yürü.
+18:27:44 tamam çökme yok 
+18:27:44 hepsi tamam

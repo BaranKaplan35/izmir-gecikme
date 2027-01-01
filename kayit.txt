@@ -1,0 +1,52 @@
+18:19:11 tamam telefonun saati ayarlandı 12.05.00
+18:19:14 kurulum Performing Streamed Install
+Success
+18:19:16 açılış TotalTime: 2042
+18:19:22 sürüm 13 0.6 boşluk 24,48,0 servis http://10.0.2.2:8787 ekran 412x915 ua Mozilla/5.0 (Linux; Android 11; sdk_gphone_x86_64 Build/RSR1.240422.006; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/83.0.4103.106 Mobile Safari/537.36
+18:19:22 ağ yüklenme 7328 ms, düğüm 12036
+18:19:33 klavye boşluğu 24,48,282 sonuç 13 Seyrek Semt, Menemen. Durağa 1 dk
+18:19:36 tamam aramadan geri dönüyor 
+18:19:42 her gün 12.26’da çık | 20 dakikan var. | 20 seferin 19’unda yetişirsin.
+18:19:42 yerler Ev Dönüş İş Ekle Okul Ekle
+18:19:46 tamam geri tuşu saat levhasını kapatır 
+18:19:49 tamam plan açılır Rahat yetişirsin | 12.26’da çık, 20 dakikan var. | 20 seferin 19’unda yetişirsin.
+18:19:49 hesap süresi, ilk cevap/tamamı (ms) 43/159 4/34 14/70
+18:19:57 tamam haritadan geri dönüyor 
+18:20:05 durak panosu 747, Menemen Aktarma yönü, 0 dakika, canlı. Yetişir miyim? / 749, Ulukent yönü, 1 dakika, canlı. Yetişir miyim? / 748, Ulukent yönü, 7 dakika, canlı. Yetişir miyim? / 749, Menemen yönü, 10 dakika, canlı. Yetişir miyim? / 748, Menemen yönü, 10 dakika, canlı. Yetişir miyim?
+18:20:11 868 Yetişirsin | 12.10 gibi perondasın, 12.25 Aliağa trenine 15 dakika var.
+18:20:29 durum {"mod":"cik","ad":"619","cikDk":746.3,"bildirim":true} | ekranda 12.26’da çıkış için kurulu. Otobüs erken ya da geç gelirse saati ben kaydırırım, binince de ineceğin durağı haber veririm.
+18:20:29 tamam çıkma takibi ön planda 
+18:20:29 bildirim 12.26 çıkış, 20 dk kaldı | Aliağa İZBAN varışın 13.38. || Serial console enabled | Performance is impacted. To disable, check bootloader.
+18:20:30 ekran kapandı mWakefulness=Asleep
+18:20:30 saat 12.16.42
+18:20:40 tamam on dakika kala haber geldi 9 dakika sonra çık | 12.26 çıkışına hazırlan. || 12.26 çıkış, 9 dk kaldı | Aliağa İZBAN varışın 13.38. || Serial console enabled | Performance is impacted. To disable, check bootloader.
+18:20:40 saat 12.24.54
+18:21:41 tamam "Şimdi çık" ekran kapalıyken geldi 12.25.54 Şimdi çık | 619 ilk durakta bekliyor. Seyrek Belediyesi durağında 12.35 gibi. || 9 dakika sonra çık | 12.26 çıkışına hazırlan. || 619 9 dk sonra durakta | Seyrek Belediyesi durağına yürü. 619 ilk durakta bekliyor. || Serial console enabled | Performance is impacted. To disable, check bootloader.
+18:21:48 saat 12.35.48
+18:23:43 tamam otobüse binince iniş takibine geçti 12.37.43 Şimdi çık | 619 ilk durakta bekliyor. Seyrek Belediyesi durağında 12.35 gibi. || 9 dakika sonra çık | 12.26 çıkışına hazırlan. || Yetişirsin | Ulukent Aktarma 7 dk sonra. 13.08 Aliağa trenine 20 dk payın var. || Serial console enabled | Performance is impacted. To disable, check bootloader.
+18:23:43 tamam "İnmeye hazırlan" geldi 12.37.43 Şimdi çık | 619 ilk durakta bekliyor. Seyrek Belediyesi durağında 12.35 gibi. || 9 dakika sonra çık | 12.26 çıkışına hazırlan. || Yetişirsin | Ulukent Aktarma 7 dk sonra. 13.08 Aliağa trenine 20 dk payın var. || Serial console enabled | Performance is impacted. To disable, check bootloader.
+18:23:54 tamam takip kendiliğinden kapandı 
+18:23:54 saat 14.00.00
+18:24:14 sefer 14.45 | Yetişirsin | 14.45 vapuru için en geç 14.32’de çık, 31 dakika vaktin var. Karşıyaka Çarşı’dan Karşıyaka iskelesine 10 dakika yürüyüş.
+18:24:19 vapur takibi {"mod":"cik","ad":"Vapur","cikDk":872.1833333333333,"bildirim":true} | ekranda 14.32’de çıkış için kurulu. Vakti gelince titrerim.
+18:24:19 tamam sefer ekranından çıkma haberi kuruldu 
+18:24:19 bildirim 14.32 çıkış, 32 dk kaldı | 14.45 vapuru, Karşıyaka iskelesinden. || Serial console enabled | Performance is impacted. To disable, check bootloader.
+18:24:19 saat 14.22.35
+18:24:27 tamam vapura on dakika kala haber geldi 10 dakika sonra çık | 14.32 çıkışına hazırlan. || 14.32 çıkış, 10 dk kaldı | 14.45 vapuru, Karşıyaka iskelesinden. || Serial console enabled | Performance is impacted. To disable, check bootloader.
+18:24:27 saat 14.30.47
+18:25:27 tamam vapur için "Şimdi çık" geldi 14.31.47 Şimdi çık | Vapur 14.45’te Karşıyaka iskelesinden kalkıyor. || 10 dakika sonra çık | 14.32 çıkışına hazırlan. || Vapur 13 dk sonra kalkıyor | Karşıyaka iskelesine yürü. || Serial console enabled | Performance is impacted. To disable, check bootloader.
+18:25:32 bildirim Şimdi çık | Vapur 14.45’te Karşıyaka iskelesinden kalkıyor. || 10 dakika sonra çık | 14.32 çıkışına hazırlan. || Vapur 13 dk sonra kalkıyor | Karşıyaka iskelesine yürü. || Serial console enabled | Performance is impacted. To disable, check bootloader.
+18:25:35 tamam haber verme bırakılınca servis kapandı 
+18:25:50 19.00 planı Rahat yetişirsin | 17.28’de çık, 2 saat 56 dakikan var. | 20 seferin 19’unda yetişirsin. | 619 numarayı kaçırsan da sonrakiyle yetişirsin.
+18:25:53 kurulu {"mod":"cik","cikDk":1048.5333333333333,"bekliyor":true}
+18:25:53 tamam alarm kuruldu, servis henüz çalışmıyor 
+18:25:57 uygulama kapalı true
+18:25:57 saat 16.48.24
+18:26:07 tamam alarm uygulama kapalıyken takibi başlattı 17.28 çıkış | 619, Seyrek Belediyesi || Serial console enabled | Performance is impacted. To disable, check bootloader.
+18:26:09 tamam süreç öldürüldü 
+18:26:09 saat 17.24.29
+18:26:13 tamam öldürülen izleme kendiliğinden sürdü 17.28 çıkış | 619, Seyrek Belediyesi
+18:26:13 saat 17.27.20
+18:27:01 tamam sonra "Şimdi çık" geldi Şimdi çık | Seyrek Belediyesi durağında 17.37 gibi. || 1 dakika sonra çık | 17.28 çıkışına hazırlan. || 619 10 dk sonra durakta | Seyrek Belediyesi durağına yürü. || Serial console enabled | Performance is impacted. To disable, check bootloader.
+18:27:31 tamam çökme yok 
+18:27:31 hepsi tamam

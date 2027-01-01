@@ -19,8 +19,8 @@ android {
         applicationId = "com.raintigerstudio.yetisirmiyim"
         minSdk = 26
         targetSdk = 36
-        versionCode = 12
-        versionName = "0.5.3"
+        versionCode = 13
+        versionName = "0.6"
         // Yalnızca öykünücüdeki denemede açılır: ekranın içi dışarıdan sorulabilsin
         buildConfigField("boolean", "DENEME", "${project.hasProperty("deneme")}")
         manifestPlaceholders["duzMetin"] = "${project.hasProperty("deneme")}"      // yalnız denemedeki sahte servis http kullanır
